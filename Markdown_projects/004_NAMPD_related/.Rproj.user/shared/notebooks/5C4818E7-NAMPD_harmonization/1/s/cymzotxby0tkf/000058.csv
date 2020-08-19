@@ -1,0 +1,2 @@
+"0",""
+"0","points(Climate$Longitude[sites.with.LYCOCOMP],Climate$Latitude[sites.with.LYCOCOMP], col = alpha(cols[3],alphav[3])) # Na"

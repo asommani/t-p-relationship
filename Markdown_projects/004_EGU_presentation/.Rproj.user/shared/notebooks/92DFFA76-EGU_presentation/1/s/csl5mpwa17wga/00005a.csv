@@ -1,0 +1,2 @@
+"0","cols <- c(""black"",""Maroon"",""darkblue"",""coral"")"
+"0","plot(corels.in.loveclim[""MNT"",,],xaxt='n', ylim = c(-1,1), col= cols[1],  pch=3)"

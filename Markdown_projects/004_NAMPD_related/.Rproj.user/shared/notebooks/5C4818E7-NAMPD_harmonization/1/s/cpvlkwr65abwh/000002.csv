@@ -1,0 +1,7 @@
+"0","library(analogue) #library with the NAMPD"
+"0","library(readxl)"
+"0","library(stringr)"
+"0","library(maps)"
+"0","library(scales)"
+"0","library(rioja)"
+"0","library(geosphere)"

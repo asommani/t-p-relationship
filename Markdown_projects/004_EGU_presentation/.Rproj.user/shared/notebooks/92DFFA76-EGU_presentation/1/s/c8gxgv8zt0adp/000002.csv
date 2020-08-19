@@ -1,0 +1,8 @@
+"0","BBC_time_mask <- abs(as.numeric(dimnames(BBC)[[3]])) > mis_transitions[2]*0.001 & abs(as.numeric(dimnames(BBC)[[3]])) < mis_transitions[5]*0.001"
+"0",""
+"0","for (site in dimnames(corels.in.BBC)[[1]]){"
+"0","    for (filt in dimnames(corels.in.BBC)[[2]]){"
+"0","      corels.in.BBC[site,filt,] <- cor(BBC.insight[site,""Tann"",BBC_time_mask,filt],BBC.insight[site,""Pann"",BBC_time_mask,filt])"
+"0","    }"
+"0","  }"
+"0",""

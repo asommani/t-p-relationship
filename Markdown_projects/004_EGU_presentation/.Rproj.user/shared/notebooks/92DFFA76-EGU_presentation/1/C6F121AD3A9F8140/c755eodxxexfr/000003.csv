@@ -1,0 +1,5 @@
+"0","# For Monticchio I will use the with EMPD"
+"0","MNT_WAPLS <- list()"
+"0","for (i in 1:length(climate_variables)){"
+"0"," MNT_WAPLS[[i]] <- WAPLS(sqrt(EMPD_prc), EMPD_climate_meta[EMPD_selected_subsets$distances_to_MNT < distance_to_site, climate_variables[i]])"
+"0","}"

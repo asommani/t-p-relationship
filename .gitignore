@@ -1,0 +1,36 @@
+#gitignore file for my folder in gitlab
+
+# Latex log files #
+###################
+*.aux
+*.bbl
+*.blg
+*.lof
+*.log
+*.lot
+*.out
+*.gz
+*.toc
+
+# Others#
+###########
+#*.zip
+
+
+
+## I want to exclude:
+# datasets
+# naturalearth
+# nature_astronomy
+# pollenpcn-data
+
+
+
+# To exclude:
+**/datasets
+**/naturalearth
+**/pollenpcn-data
+**/nature_astronomy
+sirius_folder_ordering_rules.txt
+.RData
+.Rhistory

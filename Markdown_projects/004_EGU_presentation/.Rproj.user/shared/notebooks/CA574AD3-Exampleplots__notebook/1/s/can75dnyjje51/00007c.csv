@@ -1,0 +1,3 @@
+"0","legend('topleft', legend=c('Calibration dataset','WA reconstructed','WAPLS reconstructed'),"
+"0","       col=c('black','red','blue'),pch=1, cex=1)"
+"0",""

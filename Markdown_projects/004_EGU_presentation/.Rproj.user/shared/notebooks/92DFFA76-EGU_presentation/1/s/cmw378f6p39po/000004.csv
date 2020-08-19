@@ -1,0 +1,5 @@
+"0","# monticchio"
+"0","to.take <- c(""<100yrs"",""centennial"",""<1000yrs"",""detrended"",""millennial"",""filtered"",""trend"" ,""unfiltered"")"
+"0",""
+"0","labs_x_axis <- c(""<0.1ka"",""(0.1ka-1ka)"",""<1ka"",""<2ka"",""(1ka-10ka)"",""(2ka-10ka)"","">10ka"",""timeseries"")"
+"0",""

@@ -1,0 +1,2 @@
+"0","FAR_prc<- FAR_prc[FAR_foss.time$CLAM_best != -9999.0,]"
+"0","FAR_foss.time <- FAR_foss.time[FAR_foss.time$CLAM_best != -9999.0,]"

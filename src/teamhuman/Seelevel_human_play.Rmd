@@ -1,0 +1,109 @@
+---
+title: "Seelevel_Human"
+output: html_document
+---
+
+```{r setup, include=FALSE}
+rm(list=ls())
+knitr::opts_chunk$set(echo = TRUE)
+basedrive="/stacywork"
+#basedrive="/mnt/ssh/dumbledore/stacywork"
+#basedrive="/Users/annarella/OneDrive/STACY_Tesi"
+
+```
+
+## Data
+
+Topography ETOPO5 reconstruction taken from https://data.nodc.noaa.gov/cgi-bin/iso?id=gov.noaa.ngdc.mgg.dem:3141
+
+TODO: Seelevel [1] taken from  Grant, K., Rohling, E., Bar-Matthews, M. et al. Rapid coupling between ice volume and polar temperature over the past 150,000 years. Nature 491, 744–747 (2012) doi:10.1038/nature11593, https://www.nature.com/articles/nature11593 
+
+
+```{r cars}
+library(zoo)
+library(ncdf4)
+library(fields)
+library(mapdata)
+library(maps)
+library(readr)
+library(scales)
+library(RColorBrewer)
+```
+
+```{r Load the dataset}
+ncf<-ncdf4::nc_open(paste0(basedrive,"/teamhuman/data_th/_etopo5.nc"))
+#print(ncf)
+```
+
+
+```{r, fig.width=15, fig.height=10}
+top <- ncvar_get(ncf,varid = "ROSE") #heights in meters
+lon <- ncvar_get(ncf,varid = "ETOPO05_X") #longitude in deg east
+lat <- ncvar_get(ncf,varid = "ETOPO05_Y") #latitude in deg north
+
+#eurocentric longitude (such that deg take also negative values)
+lon <- c(lon[(length(lon)/2): (length(lon))] -360, lon[0: (length(lon)/2 -1)]) 
+top <- top[c((length(lon)/2): (length(lon)),0:(length(lon)/2 -1)), 0:length(lat)]
+```
+```{r, fig.width=10, fig.height=6}
+mypalette <-colorRampPalette(c("#08306B" ,"#08306B" ,"#08306B" ,brewer_pal(palette = "Blues",direction = -1)(7), terrain.colors(8),"#F2F2F2FF","#F2F2F2FF","#F2F2F2FF"))(100)
+
+pal2<- c(colorRampPalette(brewer_pal(palette = "Blues",direction = -1)(7)[-7])(19),terrain.colors(9),"#F2F2F2FF","#F2F2F2FF","#F2F2F2FF","#F2F2F2FF","#F2F2F2FF","#F2F2F2FF","#F2F2F2FF","#F2F2F2FF","#F2F2F2FF","#F2F2F2FF")
+
+
+
+#mypall <-c(colorRampPalette(brewer_pal(palette = "Blues",direction = -1)(7)[-7])(41) ,"#00A600FF", "#3EBB00FF", "#8BD000FF", "#8BD000FF","#8BD000FF" ,"#E6E600FF","#E6E600FF","#E6E600FF" ,"#E8C32EFF","#E8C32EFF" ,"#EBB25EFF", "#EBB25EFF","#EDB48EFF","tan3","tan3","tan4","tan4","tan4","tan4", "#F0C9C0FF",rep("#F2F2F2FF",20))
+
+mypall <-c(colorRampPalette(brewer_pal(palette = "Blues",direction = -1)(7)[-7])(300), colorRampPalette(c(terrain.colors(20)[-c(16:20)],rep("tan3",6),rep("tan4",6)))(100) ,rep("#F2F2F2FF",200))
+image.plot(lon, lat, top, legend.lab="height [m]", col= mypall, zlim = c(-8000, 8000)) + title ("Topogrophy ETOPO05")
+
+terrain.colors(9) # "#00A600FF", "#3EBB00FF", "#8BD000FF" ,"#E6E600FF" ,"#E8C32EFF" ,"#EBB25EFF", "#EBB25EFF","#EDB48EFF",#EDB48EFF, "#F0C9C0FF", "#F2F2F2FF", 
+brewer_pal(palette = "Blues",direction = -1)(9) # "#08306B" "#08519C" "#2171B5" "#4292C6" "#6BAED6" "#9ECAE1" "#C6DBEF" "#DEEBF7" "#F7FBFF"
+
+image.plot(lon, lat, top, legend.lab="height [m]", col= mypalle, zlim = c(-8000, 8000)) + title ("Topogrophy ETOPO05")
+#map(add=TRUE, database = "world", col = "black", interior = FALSE)
+```
+
+```{r Plot the map for a degree range}
+tar_lon <- c(0, 35) #target longitude, default c(-10, 45)
+tar_lat <- c(30, 50) #target lattitude, default c(20, 60)
+
+lon_idx <- c(which.min(abs(lon - tar_lon[1])): which.min(abs(lon - tar_lon[2])))
+lat_idx <- c(which.min(abs(lat - tar_lat[1])): which.min(abs(lat - tar_lat[2])))
+
+image.plot(lon[lon_idx], lat[lat_idx], top[lon_idx, lat_idx], legend.lab="height [m]") + title("European Topography") 
+map(add=TRUE, database = "world", col = "black", interior = FALSE)
+```
+
+```{r}
+sealevel <- read_csv(paste0(basedrive,"/teamhuman/data_th/sealevel.csv"))#age given in yrs BP 
+sealevel$age <- sealevel$age/(1000) + 1.95 #we convert it into its age in kyrs (not BP anymore but B.C.)
+plot(sealevel$age, sealevel$val)
+```
+
+```{r}
+closest <- function(target_vector, df, col_target){
+  match <- c()
+  for (i in target_vector){
+    match <- append(match, col_target[which.min(abs(i - col_target))])
+  }
+  df[col_target %in% match,] 
+} 
+
+past_levels <- closest(c(-10.000, -20.000, -30.000, -40.000, -50.000, -60.000, -70.000, -80.000), sealevel, sealevel$age)
+
+#png(paste0(basedrive,"/teamhuman/plots_th/Seelevels_Mediterranean_Sea.png"), width=525, height=375)
+cbPalette <- c(alpha("seagreen4", alpha = round(past_levels$val / min(past_levels$val), 2))[1:2], alpha("darkgreen", alpha = round(past_levels$val / min(past_levels$val), 2))[3:4], alpha("darkblue", alpha = round(past_levels$val / min(past_levels$val), 2))[5:6], alpha("royalblue4", alpha = round(past_levels$val / min(past_levels$val), 2))[7:8])
+contour(lon[lon_idx], lat[lat_idx], top[lon_idx, lat_idx], levels=past_levels$val, col = cbPalette, drawlabels = FALSE,  xlab="longitude [°E]", ylab="latitude [°N]")
+legend("topright", legend=c("10.000","20.000", "30.000", "40.000", "50.000", "60.000", "70.000", "80.000"), lty = 1, col = cbPalette, horiz = FALSE, ncol=4, bty="n", title="Age in years", xpd=TRUE, cex = 0.8) #moving legend around inset = c(-0.2, 0.5)
+title("Shorelines")
+map(add=TRUE, database = "world", col = "black", interior = FALSE)
+#dev.off
+```
+```{r}
+
+```
+
+
+
+Note that the `echo = FALSE` parameter was added to the code chunk to prevent printing of the R code that generated the plot.

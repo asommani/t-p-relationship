@@ -1,0 +1,1225 @@
+---
+title: "Harmonize ACER's sites in North America with NAMPD"
+author: "Anna"
+date: "4/21/2020"
+output: html_document
+---
+Harmonize NAMPD and the Acer fossil sites in North america!
+
+I want as output 3 files:
+the NAMPD_moderndata
+the XXX_fossildata for each site
+and to be improved, the XXX_meta, where one can to subsets for sites and list down other meta information about the site reconstruction. (Equivalent to EMPD_selected_subsets)
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+
+# Basedrvie 
+#rm(list = ls(all.names = TRUE)) #will clear all objects including hidden objects.
+#gc() #free up memrory and report the memory usage.
+#basedrive="/stacywork"
+#basedrive="/mnt/ssh/dumbledore/stacywork"
+basedrive = '/Users/annarella/Dropbox'
+projectdir <- paste0(basedrive,"/sirius/temp/NAMPD_related")
+plotsdir <- paste0(projectdir,"/NAMPDplots")
+if (!file.exists(plotsdir)){
+  dir.create(file.path(plotsdir))
+}
+```
+```{r other data, include=FALSE}
+#Example file of EMPD-MNT
+load(paste0(basedrive, "/sirius/datasets/MNT-EMPD_data_for_reconstructions/MNT_moderndata.RData"))
+#rm(EMPD_climate_meta, EMPD_prc, EMPD_selected_subsets, MNT_foss.time, MNT_prc)
+```
+```{r libraries, include=FALSE}
+library(analogue) #library with the NAMPD
+library(readxl)
+library(stringr)
+library(maps)
+library(scales)
+library(rioja)
+library(geosphere)
+```
+```{r functions, include=FALSE}
+do_percentages <- function(cnt){
+  znorm <- rowSums(cnt) #total count per site
+  prcent <- (cnt/znorm)*100 # (divition is along the rows) #normalization and percentage
+  # Check
+  print(sum(round(rowSums(prcent),0) == 100) == dim(prcent)[1])  #TRUE == all good
+  return(prcent)
+}
+'%!in%' <- function(x,y)!('%in%'(x,y))
+```
+### Load data
+
+In the analogue package we can find the NAMPD database (North American Modern Pollen)
+And load it through:
+```{r NAMPD pollen data loading}
+#library(analogue)
+#?Pollen
+data(Pollen) #Pollen dataset
+Pollen_analogue.pkg = Pollen
+rm(Pollen)
+#View(Pollen_analogue.pkg)
+# The first column of the pollen dataframe is the site ID
+```
+Climate and location data Loading:
+
+I have already put NAMPD Climate and Location together in the datafile "NAMPD_Climate.RData" (variable name: Climate).
+Where I have already: 
+2) Changed the colnames of the modern climate as used in Monticchio.
+3) add the Location data in the climate database as done with Monticchio.  ^^
+
+```{r NAMPD Climate and Location data loading}
+#data(Climate) #Climate data, already in my .Rdata
+#data(Location) # Location data, already in my .Rdata
+#data(Biome) # Biome data (~ vegetation type), not usefull to me
+
+load("/Users/annarella/OneDrive/STACY_Tesi/sirius/datasets/ACER_NAMPD_reconstructions/NAMPD_Climate.RData")
+# "Climate"
+cruelev <- read.table(paste0(basedrive,'/sirius/datasets/Modern_climates/crudata/grid_10min_elv.dat'))
+colnames(cruelev) <- c('Latitude','Longitude','Elevation')
+#latitude, longitude, 12 monthly means of precip, 12 monthly CVs of precip (Coefficient of Variation)
+cruprecip <- read.table(paste0(basedrive,'/sirius/datasets/Modern_climates/crudata/grid_10min_pre.dat'))
+colnames(cruprecip) <- c('Latitude','Longitude','Pjan','Pfeb','Pmar','Papr','Pmay','Pjun','Pjul','Paug','Psep','Poct','Pnov','Pdec',paste0('CV ',c('Pjan','Pfeb','Pmar','Papr','Pmay','Pjun','Pjul','Paug','Psep','Poct','Pnov','Pdec')))
+#Temperature
+#latitutde, longitude, 12 monthly values
+crutemp <- read.table(paste0(basedrive,'/sirius/datasets/Modern_climates/crudata/grid_10min_tmp.dat'))
+colnames(crutemp) <- c('Latitude','Longitude','Tjan','Tfeb','Tmar','Tapr','Tmay','Tjun','Tjul','Taug','Tsep','Toct','Tnov','Tdec')
+
+```
+```{r fossil pollen data loading}
+# Fargher Lake, Washington
+load(paste0(basedrive,"/sirius/datasets/MT_fossil_data/FAR_fossil.RData")) 
+#rm(FAR_foss.poll.cnt,FAR_foss.poll.prc,FAR_foss.time)
+rm(FAR_foss.poll.cnt)
+
+# Little Lake, Oregon
+load(paste0(basedrive,"/sirius/datasets/MT_fossil_data/LIT_fossil.RData")) 
+#rm(LIT_foss.poll.cnt,LIT_foss.poll.prc,LIT_foss.time)
+rm(LIT_foss.poll.cnt)
+
+# Lake Tulane, Florida
+load(paste0(basedrive,"/sirius/datasets/MT_fossil_data/TUL_fossil.RData")) 
+#rm(TUL_foss.poll.cnt,TUL_foss.poll.prc,TUL_foss.time)
+rm(TUL_foss.poll.cnt)
+
+coord_TUL <- c(-81.504,27.586, 36) #lon, lat, elevation
+coord_LIT <- c(-123.584,44.168, 217)
+coord_FAR <- c(-122.519,45.886, 200)
+```
+
+### Initial data correction:
+
+**1) ID correction:**
+in the NAMPD the Samplenames (Sitenames), are given as numeric ID.
+```{r ID check}
+# check if it is the same... 
+all(rownames(Pollen_analogue.pkg) == Pollen_analogue.pkg$ID2)
+sum(rownames(Pollen_analogue.pkg) != Pollen_analogue.pkg$ID2)
+sum(rownames(Pollen_analogue.pkg) == Pollen_analogue.pkg$ID2)
+
+```
+The Problem is that, they may differ! 
+And the fact that is a number will give problems in R...
+Let's create a new ID to be saved in the Climate! as (ID1)
+And remove the ID2 from the pollen since it is very annoying.
+```{r ID correction}
+Climate$ID1 <- rownames(Pollen_analogue.pkg)
+Pollen_analogue <- Pollen_analogue.pkg[,-1]
+rm(Pollen_analogue.pkg)
+all(rownames(Pollen_analogue)==rownames(Climate))
+```
+
+**2) Transform the modern pollen in percentage [NAMPD_prc_analogue].**
+```{r start percentage the NAMPD Pollen}
+NAMPD_prc_analogue <- do_percentages(Pollen_analogue) #NA!?
+sum(is.na(Pollen_analogue)) #there are NA values... 
+#find NAs
+#which(is.na(Pollen_analogue),arr.ind = T)
+# in col 66
+# from row 4697 to 4770
+#View(Pollen_analogue[4696:4771,65:67])
+# LARREA has some NA values...
+sum(Pollen_analogue[,"LARREA"], na.rm = T)
+# it is not a so common taxa.
+# I think I can simply put the NA values to 0
+```
+However is weird, I think some values are in percentage...
+```{r check if something was already given in percentage..}
+already.prc = which(Pollen_analogue<1 & Pollen_analogue>0,arr.ind = T)
+#unique(sort(already.prc[,1])) #rows with at least a not integer value percent? 
+
+#View(Pollen_analogue[unique(sort(already.prc[,1])),])
+sommarighe <- rowSums(Pollen_analogue[unique(sort(already.prc[,1])),])
+rowSums(Pollen_analogue[unique(sort(already.prc[,1])),])[1:10]
+#sommarighe[which(sommarighe<100)]
+#Pollen_analogue[c(4630,4643),]
+# PINUSX 0.5 --> fai 1? 
+
+#sommarighe[which(sommarighe>100)]
+#Pollen_analogue[c(484,712,4826,4833),]
+rm(sommarighe)
+```
+They don't sum up to 100 :(.
+However, I decided to just ignore this and treat them as count/percentage mixed with counts.
+It should make to much of a difference in my percentage data frame.
+
+```{r substituting the NA value with 0}
+Pollen_analogue[is.na(Pollen_analogue)]<-0
+```
+```{r percentage the NAMPD Pollen}
+NAMPD_prc_analogue <- do_percentages(Pollen_analogue) # GOOD
+```
+
+
+**3) round out the c("Tann","Tdjf","Tmam","Tjja","Tson")**
+```{r round T in Climate}
+toberounded <- c("Tann","Tdjf","Tmam","Tjja","Tson")
+#View(Climate[,toberounded])
+#View(round(Climate[,toberounded],1))
+Climate[,toberounded] <- round(Climate[,toberounded],1)
+```
+
+## Names Harmonization
+
+```{r}
+NAMPDnames = sort(colnames(NAMPD_prc_analogue))
+FARnames = colnames(FAR_foss.poll.prc)
+TULnames = colnames(TUL_foss.poll.prc)
+LITnames = colnames(LIT_foss.poll.prc)
+
+print("NAMPD,FAR,TUL,LIT length:")
+for(i in list(NAMPDnames,FARnames,TULnames,LITnames)){print(length(i))}
+
+ACERNAMnames = c(LITnames,TULnames,FARnames)
+#length(ACERNAM)
+#length(unique(ACERNAM)) #there are 82 repetitions ^^
+
+ACERNAMnames <- sort(unique(ACERNAMnames))
+
+print("ACERNAMnames, NAMPD, length:")
+length(ACERNAMnames)
+length(NAMPDnames)
+```
+Choosing harm2 for ACER names, more general
+```{r ACER harmoniz}
+ACER_harm2.mo <- read_excel(paste0(basedrive,"/sirius/datasets/ACER_data/harmonization_MO/taxa/harmonized_taxa_2.xlsx"))
+ACER_harm1.mo <- read_excel(paste0(basedrive,"/sirius/datasets/ACER_data/harmonization_MO/taxa/harmonized_taxa_1.xlsx"))
+
+
+ACERNAM <- data.frame(taxon = ACERNAMnames, harm2.mo=ACER_harm2.mo[which(ACER_harm2.mo$taxon %in% ACERNAMnames),]$taxon_harmonized)
+ACERNAM$FARocc <- rep(NA, length(ACERNAM$taxon))
+ACERNAM$LITocc <- rep(NA, length(ACERNAM$taxon))
+ACERNAM$TULocc <- rep(NA, length(ACERNAM$taxon))
+
+#aggiungo dato sulle occorrenze
+for (i in colnames(FAR_foss.poll.prc)){ACERNAM[ACERNAM$taxon == i,]$FARocc <- sum(FAR_foss.poll.prc[,i])}
+for (i in colnames(LIT_foss.poll.prc)){ACERNAM[ACERNAM$taxon == i,]$LITocc <- sum(LIT_foss.poll.prc[,i])}
+for (i in colnames(TUL_foss.poll.prc)){ACERNAM[ACERNAM$taxon == i,]$TULocc <- sum(TUL_foss.poll.prc[,i])}
+
+#check che è giusto
+round(sum(LIT_foss.poll.prc)) == round(sum(ACERNAM$LITocc, na.rm = TRUE))
+
+length(unique(ACERNAM$harm2.mo))
+# da 209 a 177! :D
+unique(ACERNAM$harm2.mo)[1:10]
+
+rm(ACER_harm1.mo,ACER_harm2.mo)
+```
+
+```{r load full names in NAMPD}
+realNAMPDnames <- read_excel(paste0(projectdir,"/NAMPD_plants_names.xlsx"), col_names = FALSE)
+colnames(realNAMPDnames) <- c("symbnames","fulltaxanames")
+realNAMPDnames$taxa <- rep(NA,length(realNAMPDnames$symbnames))
+realNAMPDnames$common.name <- rep(NA,length(realNAMPDnames$symbnames))
+
+
+for (t in realNAMPDnames$fulltaxanames){
+ realNAMPDnames$taxa[realNAMPDnames$fulltaxanames == t] <- strsplit(t," - ")[[1]][1]
+  realNAMPDnames$common.name[realNAMPDnames$fulltaxanames == t] <- strsplit(t," - ")[[1]][2]
+}
+taxaNAMPD <- sort(realNAMPDnames$taxa)
+
+#add occurences
+all(realNAMPDnames$symbnames == colnames(NAMPD_prc_analogue))
+realNAMPDnames$occurrences <- round(colSums(NAMPD_prc_analogue),1)
+realNAMPDnames$colNo. <- rownames(realNAMPDnames)
+```
+```{r}
+realNAMPDnames = realNAMPDnames[order(realNAMPDnames$taxa),]
+```
+
+
+```{r ACER constructing mapped names}
+ACERNAM$cleanednames <- rep(NA, length(ACERNAM$taxon))
+
+test.map.cf = str_remove(ACERNAM$taxon, "cf ")
+test.map.type = str_remove(test.map.cf," type")
+#test.map.type
+ACERNAM$cleanednames <- test.map.type
+ACERNAM$mappednames <- rep("",length(ACERNAM$taxon)) 
+
+ACERNAM$is.cleaname.in.NAMPD <- ACERNAM$cleanednames %in% taxaNAMPD
+ACERNAM$to.remove <- rep(FALSE, length(ACERNAM$taxon))
+ACERNAM$comments <- rep("",length(ACERNAM$taxon)) 
+
+for (i in c(1:length(ACERNAM$cleanednames))){
+  if (ACERNAM$is.cleaname.in.NAMPD[i]){
+    ACERNAM$mappednames[i] <- ACERNAM$cleanednames[i]
+  }
+}
+
+writexl::write_xlsx(ACERNAM, paste0(projectdir,"/ACERNAM_to_harm.xlsx"))
+# correcting manually in the exel file
+```
+
+### Checking for taxa in order to give proper harmonization!
+#### Lycopodiae
+```{r Analizza la distribuzione dei Lycopodium in NAMPD}
+lyco.names <- NAMPDnames[grep("LYCO",NAMPDnames)]
+sites.with.LYCOANNO <- NAMPD_prc_analogue[,lyco.names[1]]!=0
+sites.with.LYCOCLAV <- NAMPD_prc_analogue[,lyco.names[2]]!=0
+sites.with.LYCOCOMP <- NAMPD_prc_analogue[,lyco.names[3]]!=0
+sites.with.LYCOPODX <- NAMPD_prc_analogue[,lyco.names[4]]!=0
+sites.with.LYCOSELA <- NAMPD_prc_analogue[,lyco.names[5]]!=0
+
+cols = c("blue","green","red","yellow","black")
+alphav = c(0.7,0.7,0.7,0.9,0.7)
+
+plot(c(-140, -60), c(20,73), type = "n", xlab="longitude", ylab="latitude [°N]", main="Lycopodium distribution")
+map(database = "world", add = TRUE, col = "black", interior = FALSE)
+legend("bottomleft", legend = realNAMPDnames$taxa[grep("LYCO",NAMPDnames)], col = cols, pch =1)
+
+points(Climate$Longitude[sites.with.LYCOCOMP],Climate$Latitude[sites.with.LYCOCOMP], col = alpha(cols[3],alphav[3])) # Na
+points(Climate$Longitude[sites.with.LYCOCLAV],Climate$Latitude[sites.with.LYCOCLAV], col = alpha(cols[2],alphav[2])) #Na
+
+points(Climate$Longitude[sites.with.LYCOANNO],Climate$Latitude[sites.with.LYCOANNO], col = alpha(cols[1],alphav[1])) #Na and greendland
+points(Climate$Longitude[sites.with.LYCOSELA],Climate$Latitude[sites.with.LYCOSELA], col = alpha(cols[4],alphav[4])) #mainly greendland and alaska
+
+points(Climate$Longitude[sites.with.LYCOPODX],Climate$Latitude[sites.with.LYCOPODX], col = alpha(cols[5],alphav[5])) # mainly NA
+
+rm(sites.with.LYCOANNO,sites.with.LYCOCLAV,sites.with.LYCOCOMP,sites.with.LYCOPODX,sites.with.LYCOSELA)
+```
+Lycopodium undifferentiated, clavatum and complanatum have a similar distribution.
+c("LYCOCLAV","LYCOCOMP","LYCOPODX")
+While annotium and selago are very different from the undifferentiated and in super mega cold areas.
+
+I will then merge together c("LYCOCLAV","LYCOCOMP","LYCOPODX") in "Lycopodiaceae"
+and leave unchanged the others.
+
+```{r correct lycopodia names in NAMPD}
+# reordaer NAMPD
+realNAMPDnames <- realNAMPDnames[,c("colNo.","symbnames","fulltaxanames","occurrences","common.name","taxa")]
+realNAMPDnames$taxa.to.correct <- rep(NA, length(realNAMPDnames$taxa))
+realNAMPDnames$taxa.to.correct[realNAMPDnames$symbnames %in% c("LYCOCLAV","LYCOCOMP","LYCOPODX")] <- "Lycopodiaceae"
+```
+```{r Lycopodiaceae in Tulane}
+plot(as.numeric(rownames(TUL_foss.poll.prc)),TUL_foss.poll.prc[,"Lycopodiaceae"],'o')
+```
+#### Pinus
+```{r check Pinus in NAMPD}
+pinus.names <- NAMPDnames[grep("PIN",NAMPDnames)]
+sites.with.PINDIPLO <- NAMPD_prc_analogue[,pinus.names[1]]!=0
+sites.with.PINHAPLO <- NAMPD_prc_analogue[,pinus.names[2]]!=0
+sites.with.PINUSX <- NAMPD_prc_analogue[,pinus.names[3]]!=0
+
+
+cols = c("blue","red","black")
+alphav = c(0.7,0.7,0.7)
+
+plot(c(-140, -60), c(20,73), type = "n", xlab="longitude", ylab="latitude [°N]", main="Pinus distribution")
+map(database = "world", add = TRUE, col = "black", interior = FALSE)
+legend("bottomleft", legend = c("Pinus Diplo","Pinus Haplo","Pinusx"), col = cols, pch =1)
+
+points(Climate$Longitude[sites.with.PINDIPLO],Climate$Latitude[sites.with.PINDIPLO], col = alpha(cols[1],alphav[1])) #Na and greendland
+
+points(Climate$Longitude[sites.with.PINHAPLO],Climate$Latitude[sites.with.PINHAPLO], col = alpha(cols[2],alphav[2])) #Na
+
+points(Climate$Longitude[sites.with.PINUSX],Climate$Latitude[sites.with.PINUSX], col = alpha(cols[3],alphav[3])) # Na
+
+
+rm(sites.with.PINDIPLO,sites.with.PINHAPLO,sites.with.PINUSX)
+
+```
+Pinus haploxylon (Soft pines) seems to be living in a very specific latitudinal range between 50-40 degree lat!
+While the Pinus diploxylon is present in all latitudes in North America.
+However, the generic Pinus cover everything. 
+
+I guess I will simply merge all the Pinus subgenus in "Pinus".
+
+```{r correct Pinus in NAMPD}
+realNAMPDnames$taxa.to.correct[realNAMPDnames$symbnames %in% pinus.names] <- "Pinus"
+```
+
+#### Polygonaceae
+```{r Polygonaceae/Polygonum in NAMPD correction}
+polyg.names <- realNAMPDnames$taxa[grep("Polygon",realNAMPDnames$taxa)]
+polyg.symb <- realNAMPDnames$symbnames[realNAMPDnames$taxa %in% polyg.names]
+
+cols = c("black","blue","red","green")
+alphav = c(0.7,0.7,0.7,0.7)
+
+plot(c(-140, -60), c(20,73), type = "n", xlab="longitude", ylab="latitude [°N]", main="Pinus distribution")
+map(database = "world", add = TRUE, col = "black", interior = FALSE)
+legend("bottomleft", legend = polyg.names, col = cols, pch =1)
+
+for (i in c(1:length(polyg.names))){
+sites_with_taxon <- NAMPD_prc_analogue[,polyg.symb[i]]!=0
+points(Climate$Longitude[sites_with_taxon],Climate$Latitude[sites_with_taxon], col = alpha(cols[i],alphav[i]))
+}
+
+points(c(coord_FAR[1],coord_LIT[1],coord_TUL[1]),c(coord_FAR[2],coord_LIT[2],coord_TUL[2]), pch=3, col='Maroon', cex=2, lwd =2)
+```
+I will leave Polygonaceae as Polygonaceae.
+
+I change "Polygonum undifferentiated" as "Polygonum"
+
+"Polygonum bistortoides" as "Bistorta bistortoides"
+"Polygonum viviparum" as "Bistorta vivipara"
+
+```{r}
+realNAMPDnames$taxa.to.correct[realNAMPDnames$taxa == "Polygonum undifferentiated"] <- "Polygonum"
+
+realNAMPDnames$taxa.to.correct[realNAMPDnames$taxa == "Polygonum bistortoides"] <- "Bistorta bistortoides"
+realNAMPDnames$taxa.to.correct[realNAMPDnames$taxa == "Polygonum viviparum"	] <- "Bistorta vivipara"
+
+realNAMPDnames$taxa.to.correct[realNAMPDnames$taxa == "Selaginella -Club moss"	] <- "Selaginella"
+
+```
+
+#### Urticales
+There is a weird super general "Urticales" taxon name and I want to check if I can simply put it under the name of "Urticaceae"
+```{r check Urticales in TULANE}
+taxa.to.check <- as.character(ACERNAM$taxon[grep("Urtica",ACERNAM$cleanednames)])
+ft <- as.numeric(rownames(TUL_foss.poll.prc))
+cols = c("black","blue","red")
+#"Urtica type" "Urticaceae"  "Urticales"
+plot(0,type = 'l', col='black',
+       ylim =c(0,0.7),
+       xlim= c(0,60000),
+       main = "Urtica*",
+       xlab = 'a',ylab="%")
+       #xaxt='n', yaxt='n', xlab = 'ka',ylab=ylab)
+for (i in c(1:length(taxa.to.check))){
+lines(ft,TUL_foss.poll.prc[,taxa.to.check[i]],'l', col= cols[i])
+}
+legend("top", legend = taxa.to.check, col = cols, lty  = 1)
+
+cor(TUL_foss.poll.prc[,taxa.to.check[1]],TUL_foss.poll.prc[,taxa.to.check[2]])
+cor(TUL_foss.poll.prc[,taxa.to.check[2]],TUL_foss.poll.prc[,taxa.to.check[3]])
+cor(TUL_foss.poll.prc[,taxa.to.check[3]],TUL_foss.poll.prc[,taxa.to.check[1]])
+# not correlated
+```
+Yes, I will simply put all of them under "Urticaceae".
+
+#### Tsuga
+In FAR and LIT lake Tsuga is given as Tsuga heterophylla and Tsuga mertensiana.
+While in TUL lake it is only given as Tsuga.
+
+In NAMPD we find all the three of them, however the Tsuga undifferentiated is way more numerous.
+
+```{r check for Tsuga distribution in NAMPD}
+tsuga.names <- realNAMPDnames$taxa[grep("Tsuga",realNAMPDnames$taxa)]
+tsuga.symb <- realNAMPDnames$symbnames[realNAMPDnames$taxa %in% tsuga.names]
+
+cols = c("black","blue","red")
+alphav = c(0.7,0.7,0.7)
+
+plot(c(-140, -60), c(20,73), type = "n", xlab="longitude", ylab="latitude [°N]", main="Tsuga distribution")
+map(database = "world", add = TRUE, col = "black", interior = FALSE)
+legend("bottomleft", legend = tsuga.names, col = cols, pch =1)
+
+for (i in c(1:length(tsuga.names))){
+sites_with_taxon <- NAMPD_prc_analogue[,tsuga.symb[i]]!=0
+points(Climate$Longitude[sites_with_taxon],Climate$Latitude[sites_with_taxon], col = alpha(cols[i],alphav[i]))
+}
+
+
+plot(c(-130, -100), c(30,60), type = "n", xlab="longitude", ylab="latitude [°N]", main="Tsuga distribution")
+map(database = "world", add = TRUE, col = "black", interior = FALSE)
+legend("bottomleft", legend = tsuga.names[c(1,2,3)], col = cols[c(1,2,3)], pch =1)
+for (i in c(1,2,3)){
+sites_with_taxon <- NAMPD_prc_analogue[,tsuga.symb[i]]!=0
+points(Climate$Longitude[sites_with_taxon],Climate$Latitude[sites_with_taxon], col = alpha(cols[i],alphav[i]))
+}
+points(c(coord_FAR[1],coord_LIT[1],coord_TUL[1]),c(coord_FAR[2],coord_LIT[2],coord_TUL[2]), pch=3, col='black', cex=2, lwd =2)
+```
+It looks like in sites in West north america, Tsuga is being mainly carefully divided into heterophylla and mertensiana,
+while in the other sites Tsuga has just been given as Tsuga.
+Since Little lake (LIT) and Fargher lake (FAR) are both in north-west america, and both have being carefully divided in 
+tsuga heterophylla and mertensiana, I will keep the division for them.
+As well as the general name "Tsuga" for lake Tulane.
+```{r check tsuga in fossil datasets}
+plot(as.numeric(FAR_foss.time$CLAM_best[-c(1:4,129,130)]),FAR_foss.poll.prc[-c(1:4,129,130),tsuga.names[3]],'o', cex=0.5, col="red",main="Fargher lake, Tsuga", ylab = "%", xlab="a", xlim=c(60000,10000),ylim = c(0,55))
+lines(as.numeric(rownames(FAR_foss.poll.prc)),FAR_foss.poll.prc[,tsuga.names[2]],'o',col='blue', cex=0.5)
+legend("topright", legend = tsuga.names[c(3,2)], col = c("red","blue"), lty=1)
+
+plot(as.numeric(rownames(LIT_foss.poll.prc)),LIT_foss.poll.prc[,tsuga.names[3]],'o', cex=0.5, col="red",main="Little lake, Tsuga", ylab = "%", xlab="a", xlim=c(60000,10000),ylim = c(0,55))
+lines(as.numeric(rownames(LIT_foss.poll.prc)),LIT_foss.poll.prc[,tsuga.names[2]],'o', cex=0.5,col='blue')
+legend("topright", legend = tsuga.names[c(3,2)], col = c("red","blue"), lty=1)
+
+plot(as.numeric(rownames(TUL_foss.poll.prc)),TUL_foss.poll.prc[,tsuga.names[1]],'o', cex=0.5, col="black",main="Tulane lake, Tsuga", ylab = "%", xlab="a", xlim=c(60000,0))
+```
+Tsuga heterophylla looks like having being very predominant between 40 and 25 ka ago in Little lake.
+and between 45 and 35 ka ago in Fargher lake. 
+Fargher lake is slightly Northern than Little lake. 
+
+
+
+
+
+### Finishing the harmonized table
+```{r create column mapped names in realNAMPDnames}
+realNAMPDnames$mappednames <- rep(NA,length(realNAMPDnames$taxa))
+for (i in c(1:length(realNAMPDnames$taxa))){
+  if (is.na(realNAMPDnames$taxa.to.correct[i])){
+    realNAMPDnames$mappednames[i]<- realNAMPDnames$taxa[i]
+  } else if (!is.na(realNAMPDnames$taxa.to.correct[i])){
+    realNAMPDnames$mappednames[i]<- realNAMPDnames$taxa.to.correct[i]
+  }
+}
+
+```
+
+```{r change name ACERNAM}
+ACERNAM_previous <- ACERNAM
+rm(ACERNAM)
+```
+```{r load corrected harm table ACER-NAMPD}
+Manually_harmonized_table <- read_excel(paste0(projectdir,"/ACERNAM_harm_correction.xlsx"))
+
+# column befor changing stuff are the same
+# sub <- Manually_harmonized_table[,colnames(ACERNAM_previous)[c(1,2,6,8)]]
+# sub2 <- ACERNAM_previous[,colnames(ACERNAM_previous)[c(1,2,6,8)]]
+# all(sub2 == sub)
+# rm(sub2,sub)
+
+taxon.to.remove <- Manually_harmonized_table$taxon[Manually_harmonized_table$to.remove]
+#ACERNAM_corr$comments[ACERNAM_corr$to.remove]
+ACERNAM_corr <- Manually_harmonized_table[!Manually_harmonized_table$to.remove,]
+
+# check that the one that were right since the beginning are still right
+mask.right.since.beginnin <- ACERNAM_corr$cleanednames %in% realNAMPDnames$mappednames
+all(ACERNAM_corr[mask.right.since.beginnin,]$cleanednames == ACERNAM_corr[mask.right.since.beginnin,]$cleanednames)
+# all good
+
+mask.just.now.in.nampd <- ACERNAM_corr$mappednames %in% realNAMPDnames$mappednames & !mask.right.since.beginnin
+
+mask.in.NAMPD <- ACERNAM_corr$mappednames %in% realNAMPDnames$mappednames
+
+mask.porcoddio <- !mask.in.NAMPD & ACERNAM_corr$mappednames!=ACERNAM_corr$cleanednames
+#check that the ones to whom I have changed the name are now in the nampd names
+# mask.porcoddio should be empty! good! :)
+
+ACERNAM_corr$is.mapped <- mask.in.NAMPD
+
+# checking that the unmapped ones are the one with the same name still
+all(ACERNAM_corr[!ACERNAM_corr$is.mapped,]$mappednames == ACERNAM_corr[!ACERNAM_corr$is.mapped,]$cleanednames)
+#View(ACERNAM_corr[mask.porcoddio,])
+```
+```{r final harmonization tables}
+# drop down useless columns
+ACER_harm <- ACERNAM_corr[,c("taxon","mappednames","is.mapped","FARocc","LITocc","TULocc","comments")]
+NAMPD_harm <- realNAMPDnames[,c("symbnames","mappednames","colNo.")]
+length(unique(NAMPD_harm$mappednames))
+length(unique(NAMPD_harm$symbnames))
+length(unique(ACER_harm$mappednames))
+length(unique(ACER_harm$taxon))
+length(unique(ACER_harm$mappednames[ACER_harm$is.mapped]))
+```
+#### aggregate NAMPD
+```{r aggregate the NAMPD table}
+# newNAMPD is the new matrix
+# NAMPD_prc_analogue the old pollen matrix
+# NAMPD_harm the harmonization table
+
+#create new matrix
+newNAMPD <- matrix(0,nrow = dim(NAMPD_prc_analogue)[1], ncol = length(unique(NAMPD_harm$mappednames)))
+
+# define new colnames
+colnames(newNAMPD) <- unique(NAMPD_harm$mappednames)
+# same rownames 
+rownames(newNAMPD) <- rownames(NAMPD_prc_analogue)
+
+for (oldname in colnames(NAMPD_prc_analogue)){ #loop on the old nomenclature
+  poll_vector_to_add <- NAMPD_prc_analogue[,oldname] #save pollen vector data
+  new_name <- NAMPD_harm[NAMPD_harm$symbnames == oldname,]$mappednames # find corresponding mapped name
+  newNAMPD[,new_name] <- newNAMPD[,new_name] + poll_vector_to_add #add it to the harmonized matrix
+}
+
+newNAMPD <- as.data.frame(newNAMPD)
+#View(newNAMPD)
+```
+
+
+#### Remove aquatic taxa from the fossil dataframes and redo percentages
+```{r}
+#View(Manually_harmonized_table)
+taxon.to.remove
+
+remove.aquatix.taxa <- function(fp, taxon.to.remove){return(fp[,colnames(fp) %!in% taxon.to.remove])}
+
+FAR_foss.poll.prc <- do_percentages(remove.aquatix.taxa(FAR_foss.poll.prc,taxon.to.remove))
+LIT_foss.poll.prc <- do_percentages(remove.aquatix.taxa(LIT_foss.poll.prc,taxon.to.remove))
+TUL_foss.poll.prc <- do_percentages(remove.aquatix.taxa(TUL_foss.poll.prc,taxon.to.remove))
+```
+
+```{r define function foe merging the new fossil datasets}
+harmonize.acer.fp <- function(fp.to.be.harmonized,harm_table){
+  
+taxon.in.fp <- harm_table$taxon %in% colnames(fp.to.be.harmonized)
+new.colnames <- unique(harm_table[taxon.in.fp,]$mappednames)
+
+print(paste0("From ",sum(taxon.in.fp)," unharm taxa, to ",length(new.colnames), " harmonized"))
+
+newfp <- matrix(0,nrow = dim(fp.to.be.harmonized)[1], ncol = length(new.colnames))
+colnames(newfp) <- new.colnames
+rownames(newfp) <- rownames(fp.to.be.harmonized)
+
+for (oldname in colnames(fp.to.be.harmonized)){
+  poll_vector_to_add <- fp.to.be.harmonized[,oldname] #save pollen vector data
+  new_name <- harm_table[harm_table$taxon == oldname,]$mappednames # find corresponding name
+  newfp[,new_name] <- newfp[,new_name] + poll_vector_to_add
+}
+
+# perc.mapped <- sum(harm_table$TULocc[taxon.in.fp & harm_table$is.mapped])
+# perc.unmapped <- sum(harm_table$TULocc[taxon.in.fp & !harm_table$is.mapped])
+# print(paste0(round(perc.unmapped*100/perc.mapped,3),"% of total pollen that is not present (not possible to map taxon name) in NAMPD"))
+
+return(as.data.frame(newfp))
+}
+#rm(fp.to.be.harmonized,harm_table,taxon.in.fp,new.colnames, newfp, poll_vector_to_add,new_name,perc.mapped,perc.unmapped)
+```
+
+
+```{r merge the fossil datasets}
+print("Fargher Lake")
+FAR_prc <- harmonize.acer.fp(FAR_foss.poll.prc,ACER_harm)
+print("")
+print("Little Lake")
+LIT_prc <- harmonize.acer.fp(LIT_foss.poll.prc,ACER_harm)
+print("")
+print("Tulane Lake")
+TUL_prc <- harmonize.acer.fp(TUL_foss.poll.prc,ACER_harm)
+```
+Fargher Lake, percent unmapped: 0.316%
+Little lake, percent unmapped: 0.327%
+Lake Tulane, percent unmapped: 0.739%
+
+
+
+## Check names order for WAPLS
+```{r}
+library(rioja)
+```
+```{r}
+data(IK)
+spec <- IK$spec
+SumSST <- IK$env$SumSST
+core <- IK$core
+
+fit <- WAPLS(spec, SumSST)
+#fit
+pred <- predict(fit, core)
+#View(fit)
+#View(core)
+#View(spec)
+#colnames(core)
+#colnames(spec)
+## If doesn't work it's good news:
+# pred_no_species_in_common <- predict(fit, core[,c(23:28)])
+# pred_no_species_in_common
+# points 23:28 are not in the training set
+
+pred2 <- predict(fit, core[,c(22,1,6,4,10:16, 27)])
+pred3 <- predict(fit, core[,c(1,4,6,22,16,15,13,14,12,10,11, 28)])
+all(pred2$fit == pred3$fit, na.rm = TRUE)
+rm(IK, spec, SumSST, core, fit, pred, pred2,pred3)
+```
+Cool so the WAPLS function actually care for the names to correspond, and doesn't care about the order of them!!
+Good.
+
+I don't need to change the order of stuff then! :)
+
+## Age corrections
+
+#### Use CLAM age also for Fargher lake!
+only 6 unrelevant points in Fargher lake have the CLAM missing!
+I will remove them and use the rest of the core for my reconstructions
+```{r removing rows}
+FAR_prc<- FAR_prc[FAR_foss.time$CLAM_best != -9999.0,]
+FAR_foss.time <- FAR_foss.time[FAR_foss.time$CLAM_best != -9999.0,]
+```
+```{r adding the right Clam best}
+rownames(FAR_prc) <- FAR_foss.time$CLAM_best
+```
+
+#### Do new age in lake Tulane
+new_age with mix of original_age (for Holocene) and CLAM_best for the rest of the core
+
+In the Tulane core the CLAM correction is available only from 8k to the end of the core.
+So, it is missing in the Holocene.
+However at the "beginning" of the core (8k-20k) the discrepancy between the original_age and the CLAM_best is very little, and becomes larger the deeper one goes in the core.
+Hence I assume that taking for the Holocene, the original_age part, and for the rest of the core the CLAM_best is reasonable, and will not bring systematic biases in the reconstructions.
+```{r TUL new age}
+#View(TUL_foss.time)
+TUL_foss.time$new_age <- rep(NA, length(TUL_foss.time$CLAM_best))
+
+TUL_foss.time$new_age <- c(TUL_foss.time$original_age[TUL_foss.time$CLAM_best == -9999.0],
+                           TUL_foss.time$CLAM_best[TUL_foss.time$CLAM_best != -9999.0])
+
+# plot differences between Clam and original time
+plot(TUL_foss.time$original_age, main= "The two age model (blue CLAM, black original age)")
+points(TUL_foss.time$CLAM_best, col = 'blue')
+
+plot(TUL_foss.time$original_age[TUL_foss.time$CLAM_best != -9999.0],
+     TUL_foss.time$original_age[TUL_foss.time$CLAM_best != -9999.0]-TUL_foss.time$CLAM_best[TUL_foss.time$CLAM_best != -9999.0], ylab = "Difference original_age - CALM (yrs)", xlab = "years ago (CLAM)", main = "Difference between the two age models")
+
+plot(TUL_foss.time$original_age[TUL_foss.time$CLAM_best != -9999.0],
+     abs(TUL_foss.time$original_age[TUL_foss.time$CLAM_best != -9999.0]-TUL_foss.time$CLAM_best[TUL_foss.time$CLAM_best != -9999.0]), ylab = "Absolute difference original_age - CALM (yrs)", xlab = "years ago (CLAM)", main = "Absolute difference between the two age models")
+```
+The more recent the corresponding age is, the less the two models differ:
+I think is then fairly reasonable to use the original age for the Holocene points, where the CLAM dating is not present.
+
+```{r rename the column in TULANE}
+rownames(TUL_prc) <- TUL_foss.time$new_age
+```
+
+## Prepare the metadata
+
+### NAMPD final
+```{r NAMPD final Rdata}
+NAMPD_climate <- Climate
+NAMPD_prc <- newNAMPD
+range(NAMPD_climate$Longitude)
+range(NAMPD_climate$Latitude)
+```
+
+
+```{r load mapping stuff}
+source(file=paste0(basedrive,"/sirius/scr/SHL/Original_Kira_e_miei_appunti/functions/circlevector.R"))
+library(graphics)
+library(raster)
+library(rgdal) #for axes plotting
+library(grDevices)
+mondo <- brick(paste0(basedrive,"/sirius/naturalearth/HYP_HR_SR_OB_DR/HYP_HR_SR_OB_DR.tif"))
+
+```
+
+
+```{r NAMPD map, fig.width=10, fig.height=8}
+#plot(c(-167, -14), c(20,83), type = "n", xlab="longitude", ylab="latitude [°N]", main="NAMPD sites")
+#map(database = "world", add = TRUE, col = "black", interior = FALSE)
+extent <- c(-168,-14,20,83)
+plotRGB(mondo,ext = extent(extent), interpolate= TRUE, axes=TRUE, xlab="Longitude",ylab="Latitude")
+
+points(Climate$Longitude,Climate$Latitude)
+points(coord_LIT[1],coord_LIT[2], col="magenta", pch=3, lwd = 2, cex=2)
+points(coord_FAR[1],coord_FAR[2], col="maroon", pch=3, lwd = 2, cex=2)
+points(coord_TUL[1],coord_TUL[2], col="orange", pch=3, lwd = 2, cex=2)
+
+lines(mycirc(c(coord_FAR[1],coord_FAR[2]),3500*1000),col="maroon")
+lines(mycirc(c(coord_LIT[1],coord_LIT[2]),3500*1000),col="magenta")
+lines(mycirc(c(coord_TUL[1],coord_TUL[2]),3500*1000),col="orange")
+x <- c(-90:-10)
+lines(x, -x+8,col="forestgreen")
+
+legend("topleft", legend = c("I will exclude site above this line","3500km from Fargher Lake","3500km from Little Lake","3500km from Lake Tulane"), col = c("forestgreen","maroon","magenta","orange"), lty  =1, bty='n')
+
+```
+I will remove the sites in Greenland
+```{r remove sites in Greendland}
+sum(Climate$Latitude > -Climate$Longitude + 8)
+mask_for_removing_greendland_sites <- Climate$Latitude < -Climate$Longitude + 8
+
+NAMPD_climate <- Climate[mask_for_removing_greendland_sites,]
+NAMPD_prc <- newNAMPD[mask_for_removing_greendland_sites,]
+all(as.numeric(rownames(NAMPD_prc)) == NAMPD_climate$ID1)
+
+```
+```{r save NAMPD}
+save(NAMPD_climate,NAMPD_prc, file=paste0(projectdir,"/NAMPD_for_reconstruciton.RData"))
+```
+
+```{r NAMPD map2, fig.width=10, fig.height=8}
+#plot(c(-167, -14), c(20,83), type = "n", xlab="longitude", ylab="latitude [°N]", main="NAMPD sites")
+#map(database = "world", add = TRUE, col = "black", interior = FALSE)
+extent <- c(-168,-14,20,83)
+plotRGB(mondo,ext = extent(extent), interpolate= TRUE, axes=TRUE, xlab="Longitude",ylab="Latitude")
+
+points(NAMPD_climate$Longitude,NAMPD_climate$Latitude)
+points(coord_LIT[1],coord_LIT[2], col="magenta", pch=3, lwd = 2, cex=2)
+points(coord_FAR[1],coord_FAR[2], col="maroon", pch=3, lwd = 2, cex=2)
+points(coord_TUL[1],coord_TUL[2], col="orange", pch=3, lwd = 2, cex=2)
+
+lines(mycirc(c(coord_FAR[1],coord_FAR[2]),3500*1000),col="maroon")
+lines(mycirc(c(coord_LIT[1],coord_LIT[2]),3500*1000),col="magenta")
+lines(mycirc(c(coord_TUL[1],coord_TUL[2]),3500*1000),col="orange")
+lines(x, -x+8,col="forestgreen")
+
+legend("topleft", legend = c("I will exclude site above this line","3500km from Fargher Lake","3500km from Little Lake","3500km from Lake Tulane"), col = c("forestgreen","maroon","magenta","orange"), lty  =1, bty='n')
+
+```
+### FAR final
+Add metadata of site coordinates, distance from mode, ISR, which taxa is in NAMPD and which not
+
+```{r FAR final Rdata}
+#FAR_prc
+#FAR_foss.time
+FAR_meta <- list()
+FAR_meta[[1]] <- coord_FAR
+
+FARdistances <- rep(0,dim(NAMPD_climate)[1])
+
+for (i in c(1:dim(NAMPD_climate)[1])){
+  FARdistances[i] <- distGeo(c(NAMPD_climate$Longitude[i],NAMPD_climate$Latitude[i]),coord_FAR[c(1,2)])
+}
+
+#names(FARdistances) <- rownames(NAMPD_climate)
+FAR_meta[[2]] <- FARdistances
+
+### ISR
+FAR_meta[[3]] <- as.numeric(rownames(FAR_prc))[-1]-as.numeric(rownames(FAR_prc)[-c(length(rownames(FAR_prc)))])
+
+### taxa is mapped to NAMPD
+FAR_meta[[4]] <- colnames(FAR_prc) %in% ACER_harm$mappednames[ACER_harm$is.mapped]
+
+names(FAR_meta) <- c("coordinate","distances from NAMPD sites","ISR","taxa is mapped")
+```
+```{r FAR add modern climate data in the metafile (only CRU for now)}
+tnames <- c("Tjan"    ,  "Tfeb"   ,   "Tmar"    ,  "Tapr"    ,  "Tmay"     , "Tjun"   ,   "Tjul"   ,   "Taug"     ,"Tsep"  ,    "Toct"  ,    "Tnov"   ,   "Tdec")
+pnames <- c('Pjan','Pfeb','Pmar','Papr','Pmay','Pjun','Pjul','Paug','Psep','Poct','Pnov','Pdec')
+
+
+deg = 0.1
+mask <- (cruelev$Latitude > coord_FAR[2] - deg & cruelev$Latitude <  coord_FAR[2] + deg) & (cruelev$Longitude > coord_FAR[1] - deg & cruelev$Longitude <  coord_FAR[1] + deg)
+cruelev[mask,]
+far_point <- cruelev[mask,]
+
+maskt <- (crutemp$Latitude > coord_FAR[2] - deg & crutemp$Latitude <  coord_FAR[2] + deg) & (crutemp$Longitude > coord_FAR[1] - deg & crutemp$Longitude <  coord_FAR[1] + deg)
+crutemp[maskt,]
+t_far <- crutemp[maskt,]
+
+maskp <- (cruprecip$Latitude > coord_FAR[2] - deg & cruprecip$Latitude <  coord_FAR[2] + deg) & (cruprecip$Longitude > coord_FAR[1] - deg & cruprecip$Longitude <  coord_FAR[1] + deg)
+cruprecip[maskp,]
+p_far <- cruprecip[maskp,]
+```
+```{r FAR add CRU data in the metafile}
+# Do the useful CRU tables:
+t_far$Tann <- round(rowMeans(t_far[,tnames]),1)
+t_far$Tdjf <- round(rowMeans(t_far[,tnames[c(1,2,12)]]),1)
+t_far$Tmam <- round(rowMeans(t_far[,tnames[c(3:5)]]),1)
+t_far$Tjja <- round(rowMeans(t_far[,tnames[c(6:8)]]),1)
+t_far$Tson <- round(rowMeans(t_far[,tnames[c(9:11)]]),1)
+t_far$MTWA <- round(as.numeric(t_far[names(which.max(t_far[,tnames]))]),1)
+t_far$MTCO <- round(as.numeric(t_far[names(which.min(t_far[,tnames]))]),1)
+
+t_far <- t_far[,c('Tann','Tdjf','Tmam','Tjja','Tson','Tjan','Tfeb','Tmar','Tapr','Tmay','Tjun','Tjul','Taug','Tsep','Toct','Tnov','Tdec','MTWA','MTCO')]
+rownames(t_far) <- 'CRU_Temp'
+
+CRU_site_P <- as.numeric(p_far[,c(3:14)])
+CRU_Ps <- c(sum(CRU_site_P),sum(CRU_site_P[c(12,1,2)]),sum(CRU_site_P[c(3:5)]),sum(CRU_site_P[c(6:8)]),sum(CRU_site_P[c(9:11)]),CRU_site_P)
+CRU_site_PCV <- as.numeric(p_far[,c(15:26)]*0.01) # CV given in percentages
+#Coefficient of Variation = The Coefficient Variation is simply the standard deviation divided by the average annual rainfall.
+CRU_site_Psd <- CRU_site_P*CRU_site_PCV
+CRU_sds <- c(sqrt(sum(CRU_site_Psd**2)),sqrt(sum(CRU_site_Psd[c(1,2,12)]**2)),sqrt(sum(CRU_site_Psd[c(3:5)]**2)),sqrt(sum(CRU_site_Psd[c(6:8)]**2)),sqrt(sum(CRU_site_Psd[c(9:11)]**2)),CRU_site_Psd)
+CRU_CVs <- round(CRU_sds/CRU_Ps,3)
+
+Prec_CRU_FAR <- as.data.frame(rbind(CRU_Ps,CRU_sds,CRU_CVs))
+colnames(Prec_CRU_FAR) <- c('Pann','Pdjf','Pmam','Pjja','Pson','Pjan','Pfeb','Pmar','Papr','Pmay','Pjun','Pjul','Paug','Psep','Poct','Pnov','Pdec')
+Prec_CRU_FAR$MPWA<- Prec_CRU_FAR[,5+as.numeric(which.max(t_far[tnames]))]
+Prec_CRU_FAR$MPCO <- Prec_CRU_FAR[,5+as.numeric(which.min(t_far[tnames]))]
+Prec_CRU_FAR$MPWT <- Prec_CRU_FAR[,5+as.numeric(which.max(Prec_CRU_FAR[1,pnames]))]
+Prec_CRU_FAR$MPDR <- Prec_CRU_FAR[,5+as.numeric(which.min(Prec_CRU_FAR[1,pnames]))]
+
+t_far$MTWT <- t_far[,5+as.numeric(which.max(Prec_CRU_FAR[1,pnames]))]
+t_far$MTDR <- t_far[,5+as.numeric(which.min(Prec_CRU_FAR[1,pnames]))]
+
+
+FAR_meta[[5]] <- t_far
+FAR_meta[[6]] <- Prec_CRU_FAR
+
+names(FAR_meta)[5:6] <- c("Temp_CRU","Prec_CRU")
+
+```
+```{r save FAR}
+save(FAR_prc,FAR_foss.time,FAR_meta, file=paste0(projectdir,"/FAR_data_for_reconstruciton.RData"))
+```
+
+
+### LIT final
+```{r LIT final Rdata}
+#LIT_prc
+#LIT_foss.time
+LIT_meta <- list()
+LIT_meta[[1]] <- coord_LIT
+
+LITdistances <- rep(0,dim(NAMPD_climate)[1])
+
+for (i in c(1:dim(NAMPD_climate)[1])){
+  LITdistances[i] <- distGeo(c(NAMPD_climate$Longitude[i],NAMPD_climate$Latitude[i]),coord_LIT[c(1,2)])
+}
+
+#names(LITdistances) <- rownames(NAMPD_climate)
+LIT_meta[[2]] <- LITdistances
+
+### ISR
+LIT_meta[[3]] <- as.numeric(rownames(LIT_prc))[-1]-as.numeric(rownames(LIT_prc)[-c(length(rownames(LIT_prc)))])
+
+### taxa is mapped to NAMPD
+LIT_meta[[4]] <- colnames(LIT_prc) %in% ACER_harm$mappednames[ACER_harm$is.mapped]
+
+names(LIT_meta) <- c("coordinate","distances from NAMPD sites","ISR","taxa is mapped")
+```
+```{r LIT add modern climate data in the metafile (only CRU for now)}
+
+# Extract the closest site to the lake
+deg = 0.1
+mask <- (cruelev$Latitude > coord_LIT[2] - deg & cruelev$Latitude <  coord_LIT[2] + deg) & (cruelev$Longitude > coord_LIT[1] - deg & cruelev$Longitude <  coord_LIT[1] + deg)
+cruelev[mask,]
+# For little lake taking the one with elevation more similar to Little Lake
+# i.e. the one at 289 m.s.l.m.
+# is it though the further away
+distGeo(coord_LIT[1:2],cruelev[mask,c(2,1)])
+
+### for little lake:
+potential.points <- cruelev[mask,]
+potential.points <-  as.numeric(potential.points[1,])
+
+mask_little_lake <- crutemp$Latitude == potential.points[1] & crutemp$Longitude == potential.points[2]
+crutemp[mask_little_lake,]
+t_little_lake <- crutemp[mask_little_lake,]
+
+mask_little_lakep <- cruprecip$Latitude == potential.points[1] & cruprecip$Longitude == potential.points[2]
+cruprecip[mask_little_lakep,]
+p_little_lake <- cruprecip[mask_little_lakep,]
+
+# Do the useful dataframes 
+
+t_little_lake$Tann <- round(rowMeans(t_little_lake[,tnames]),1)
+t_little_lake$Tdjf <- round(rowMeans(t_little_lake[,tnames[c(1,2,12)]]),1)
+t_little_lake$Tmam <- round(rowMeans(t_little_lake[,tnames[c(3:5)]]),1)
+t_little_lake$Tjja <- round(rowMeans(t_little_lake[,tnames[c(6:8)]]),1)
+t_little_lake$Tson <- round(rowMeans(t_little_lake[,tnames[c(9:11)]]),1)
+t_little_lake$MTWA <- round(as.numeric(t_little_lake[names(which.max(t_little_lake[,tnames]))]),1)
+t_little_lake$MTCO <- round(as.numeric(t_little_lake[names(which.min(t_little_lake[,tnames]))]),1)
+
+t_little_lake <- t_little_lake[,c('Tann','Tdjf','Tmam','Tjja','Tson','Tjan','Tfeb','Tmar','Tapr','Tmay','Tjun','Tjul','Taug','Tsep','Toct','Tnov','Tdec','MTWA','MTCO')]
+rownames(t_little_lake) <- 'CRU_Temp'
+
+CRU_site_P <- as.numeric(p_little_lake[,c(3:14)])
+CRU_Ps <- c(sum(CRU_site_P),sum(CRU_site_P[c(12,1,2)]),sum(CRU_site_P[c(3:5)]),sum(CRU_site_P[c(6:8)]),sum(CRU_site_P[c(9:11)]),CRU_site_P)
+CRU_site_PCV <- as.numeric(p_little_lake[,c(15:26)]*0.01) # CV given in percentages
+#Coefficient of Variation = The Coefficient Variation is simply the standard deviation divided by the average annual rainfall.
+CRU_site_Psd <- CRU_site_P*CRU_site_PCV
+CRU_sds <- c(sqrt(sum(CRU_site_Psd**2)),sqrt(sum(CRU_site_Psd[c(1,2,12)]**2)),sqrt(sum(CRU_site_Psd[c(3:5)]**2)),sqrt(sum(CRU_site_Psd[c(6:8)]**2)),sqrt(sum(CRU_site_Psd[c(9:11)]**2)),CRU_site_Psd)
+CRU_CVs <- round(CRU_sds/CRU_Ps,3)
+
+Prec_CRU_LIT <- as.data.frame(rbind(CRU_Ps,CRU_sds,CRU_CVs))
+colnames(Prec_CRU_LIT) <- c('Pann','Pdjf','Pmam','Pjja','Pson','Pjan','Pfeb','Pmar','Papr','Pmay','Pjun','Pjul','Paug','Psep','Poct','Pnov','Pdec')
+Prec_CRU_LIT$MPWA<- Prec_CRU_LIT[,5+as.numeric(which.max(t_little_lake[tnames]))]
+Prec_CRU_LIT$MPCO <- Prec_CRU_LIT[,5+as.numeric(which.min(t_little_lake[tnames]))]
+Prec_CRU_LIT$MPWT <- Prec_CRU_LIT[,5+as.numeric(which.max(Prec_CRU_LIT[1,pnames]))]
+Prec_CRU_LIT$MPDR <- Prec_CRU_LIT[,5+as.numeric(which.min(Prec_CRU_LIT[1,pnames]))]
+
+t_little_lake$MTWT <- t_little_lake[,5+as.numeric(which.max(Prec_CRU_LIT[1,pnames]))]
+t_little_lake$MTDR <- t_little_lake[,5+as.numeric(which.min(Prec_CRU_LIT[1,pnames]))]
+
+
+LIT_meta[[5]] <- t_little_lake
+LIT_meta[[6]] <- Prec_CRU_LIT
+
+names(LIT_meta)[5:6] <- c("Temp_CRU","Prec_CRU")
+```
+```{r save LIT}
+save(LIT_prc,LIT_foss.time,LIT_meta, file=paste0(projectdir,"/LIT_data_for_reconstruciton.RData"))
+```
+
+### TUL final
+
+```{r TUL final Rdata}
+#TUL_prc
+#TUL_foss.time
+TUL_meta <- list()
+TUL_meta[[1]] <- coord_TUL
+
+TULdistances <- rep(0,dim(NAMPD_climate)[1])
+
+for (i in c(1:dim(NAMPD_climate)[1])){
+  TULdistances[i] <- distGeo(c(NAMPD_climate$Longitude[i],NAMPD_climate$Latitude[i]),coord_TUL[c(1,2)])
+}
+
+#names(TULdistances) <- rownames(NAMPD_climate)
+TUL_meta[[2]] <- TULdistances
+
+### ISR
+TUL_meta[[3]] <- as.numeric(rownames(TUL_prc))[-1]-as.numeric(rownames(TUL_prc)[-c(length(rownames(TUL_prc)))])
+
+### taxa is mapped to NAMPD
+TUL_meta[[4]] <- colnames(TUL_prc) %in% ACER_harm$mappednames[ACER_harm$is.mapped]
+
+names(TUL_meta) <- c("coordinate","distances from NAMPD sites","ISR","taxa is mapped")
+```
+```{r TUL add modern climate data in the metafile (only CRU for now)}
+deg = 0.08
+mask <- (cruelev$Latitude > coord_TUL[2] - deg & cruelev$Latitude <  coord_TUL[2] + deg) & (cruelev$Longitude > coord_TUL[1] - deg & cruelev$Longitude <  coord_TUL[1] + deg)
+cruelev[mask,]
+distGeo(coord_TUL[1:2],cruelev[mask,c(2,1)])
+tul_point <- cruelev[mask,]
+
+maskt <- (crutemp$Latitude > coord_TUL[2] - deg & crutemp$Latitude <  coord_TUL[2] + deg) & (crutemp$Longitude > coord_TUL[1] - deg & crutemp$Longitude <  coord_TUL[1] + deg)
+crutemp[maskt,]
+t_tul <- crutemp[maskt,]
+
+maskp <- (cruprecip$Latitude > coord_TUL[2] - deg & cruprecip$Latitude <  coord_TUL[2] + deg) & (cruprecip$Longitude > coord_TUL[1] - deg & cruprecip$Longitude <  coord_TUL[1] + deg)
+cruprecip[maskp,]
+p_tul <- cruprecip[maskp,]
+```
+```{r TUL add CRU climate data }
+t_tul$Tann <- round(rowMeans(t_tul[,tnames]),1)
+t_tul$Tdjf <- round(rowMeans(t_tul[,tnames[c(1,2,12)]]),1)
+t_tul$Tmam <- round(rowMeans(t_tul[,tnames[c(3:5)]]),1)
+t_tul$Tjja <- round(rowMeans(t_tul[,tnames[c(6:8)]]),1)
+t_tul$Tson <- round(rowMeans(t_tul[,tnames[c(9:11)]]),1)
+t_tul$MTWA <- round(as.numeric(t_tul[names(which.max(t_tul[,tnames]))]),1)
+t_tul$MTCO <- round(as.numeric(t_tul[names(which.min(t_tul[,tnames]))]),1)
+
+t_tul <- t_tul[,c('Tann','Tdjf','Tmam','Tjja','Tson','Tjan','Tfeb','Tmar','Tapr','Tmay','Tjun','Tjul','Taug','Tsep','Toct','Tnov','Tdec','MTWA','MTCO')]
+rownames(t_tul) <- 'CRU_Temp'
+
+CRU_site_P <- as.numeric(p_tul[,c(3:14)])
+CRU_Ps <- c(sum(CRU_site_P),sum(CRU_site_P[c(12,1,2)]),sum(CRU_site_P[c(3:5)]),sum(CRU_site_P[c(6:8)]),sum(CRU_site_P[c(9:11)]),CRU_site_P)
+CRU_site_PCV <- as.numeric(p_tul[,c(15:26)]*0.01) # CV given in percentages
+#Coefficient of Variation = The Coefficient Variation is simply the standard deviation divided by the average annual rainfall.
+CRU_site_Psd <- CRU_site_P*CRU_site_PCV
+CRU_sds <- c(sqrt(sum(CRU_site_Psd**2)),sqrt(sum(CRU_site_Psd[c(1,2,12)]**2)),sqrt(sum(CRU_site_Psd[c(3:5)]**2)),sqrt(sum(CRU_site_Psd[c(6:8)]**2)),sqrt(sum(CRU_site_Psd[c(9:11)]**2)),CRU_site_Psd)
+CRU_CVs <- round(CRU_sds/CRU_Ps,3)
+
+Prec_CRU_TUL <- as.data.frame(rbind(CRU_Ps,CRU_sds,CRU_CVs))
+colnames(Prec_CRU_TUL) <- c('Pann','Pdjf','Pmam','Pjja','Pson','Pjan','Pfeb','Pmar','Papr','Pmay','Pjun','Pjul','Paug','Psep','Poct','Pnov','Pdec')
+Prec_CRU_TUL$MPWA<- Prec_CRU_TUL[,5+as.numeric(which.max(t_tul[tnames]))]
+Prec_CRU_TUL$MPCO <- Prec_CRU_TUL[,5+as.numeric(which.min(t_tul[tnames]))]
+Prec_CRU_TUL$MPWT <- Prec_CRU_TUL[,5+as.numeric(which.max(Prec_CRU_TUL[1,pnames]))]
+Prec_CRU_TUL$MPDR <- Prec_CRU_TUL[,5+as.numeric(which.min(Prec_CRU_TUL[1,pnames]))]
+
+t_tul$MTWT <- t_tul[,5+as.numeric(which.max(Prec_CRU_TUL[1,pnames]))]
+t_tul$MTDR <- t_tul[,5+as.numeric(which.min(Prec_CRU_TUL[1,pnames]))]
+
+
+TUL_meta[[5]] <- t_tul
+TUL_meta[[6]] <- Prec_CRU_TUL
+
+names(TUL_meta)[5:6] <- c("Temp_CRU","Prec_CRU")
+```
+```{r save TUL}
+save(TUL_prc,TUL_foss.time,TUL_meta, file=paste0(projectdir,"/TUL_data_for_reconstruciton.RData"))
+```
+
+
+## Test first reconstructions!
+```{r}
+waplstann <- WAPLS(NAMPD_prc, NAMPD_climate$Tann)
+waplspann <- WAPLS(NAMPD_prc, NAMPD_climate$Pann)
+waplspjja <- WAPLS(NAMPD_prc, NAMPD_climate$Pjja)
+waplspdjf <- WAPLS(NAMPD_prc, NAMPD_climate$Pdjf)
+waplstjja <- WAPLS(NAMPD_prc, NAMPD_climate$Tjja)
+waplstdjf <- WAPLS(NAMPD_prc, NAMPD_climate$Tdjf)
+source(file=paste0(basedrive,'/sirius/scr/functions/plot_mont_rec_components.R'))
+load(paste0(basedrive, "/sirius/datasets/Events/EVENTS.RData"))
+```
+```{r}
+fp <- LIT_prc
+name <- "Little"
+model <- waplstann
+type <- "Tann"
+
+pred <- predict(model,fp)
+plot_components(pred,
+                type, title = paste0(name," lake ",type),
+                x=as.numeric(rownames(fp))*0.001,
+                line.type = 'o', xlim = round(range(as.numeric(rownames(fp))*0.001)),
+                mean.line = TRUE, add_mod_clim = FALSE, legendbool = T)
+abline(v =do_event_onsets*0.001, col= alpha('purple', 0.4), lty = 4)
+
+```
+```{r}
+fp <- LIT_prc
+name <- "Little"
+model <- waplspann
+type <- "Pann"
+
+pred <- predict(model,fp)
+plot_components(pred,
+                type, title = paste0(name," lake ",type),
+                x=as.numeric(rownames(fp))*0.001,
+                line.type = 'o', xlim = round(range(as.numeric(rownames(fp))*0.001)),
+                mean.line = TRUE, add_mod_clim = FALSE, legendbool = T)
+abline(v =do_event_onsets*0.001, col= alpha('purple', 0.4), lty = 4)
+
+```
+
+
+```{r}
+fp <- FAR_prc
+name <- "Fargher"
+model <- waplstann
+type <- "Tann"
+
+pred <- predict(model,fp)
+
+plot_components(pred,
+                type, title = paste0(name," lake ",type),
+                x=as.numeric(rownames(fp))*0.001,
+                line.type = 'o', xlim =round(range(as.numeric(rownames(fp))*0.001)),
+                mean.line = TRUE, add_mod_clim = FALSE, legendbool = T)
+abline(v =do_event_onsets*0.001, col= alpha('purple', 0.4), lty = 4)
+abline(h = FAR_meta$Temp_CRU$Tann, col = alpha('green',0.5))
+```
+```{r}
+fp <- FAR_prc
+name <- "Fargher"
+model <- waplspann
+type <- "Pann"
+
+pred <- predict(model,fp)
+
+plot_components(pred,
+                type, title = paste0(name," lake ",type),
+                x=as.numeric(rownames(fp))*0.001,
+                line.type = 'o', xlim =round(range(as.numeric(rownames(fp))*0.001)),
+                mean.line = TRUE, add_mod_clim = FALSE, legendbool = T)
+abline(v =do_event_onsets*0.001, col= alpha('purple', 0.4), lty = 4)
+abline(h = FAR_meta$Prec_CRU$Pann, col = alpha('green',0.5))
+
+```
+
+```{r}
+fp <- TUL_prc
+name <- "Tulane"
+model <- waplstann
+type <- "Tann"
+
+pred <- predict(model,fp)
+plot_components(pred,
+                type, title = paste0(name," lake ",type),
+                x=as.numeric(rownames(fp))*0.001,
+                line.type = 'o', xlim = c(0,60),
+                mean.line = TRUE, add_mod_clim = FALSE, legendbool = T)
+abline(v =do_event_onsets*0.001, col= alpha('purple', 0.4), lty = 4)
+abline(h = TUL_meta$Temp_CRU$Tann, col = alpha('green',0.5))
+
+```
+```{r}
+fp <- TUL_prc
+name <- "Tulane"
+model <- waplspann
+type <- "Pann"
+
+pred <- predict(model,fp)
+plot_components(pred,
+                type, title = paste0(name," lake ",type),
+                x=as.numeric(rownames(fp))*0.001,
+                line.type = 'o', xlim = c(0,60),
+                mean.line = TRUE, add_mod_clim = FALSE, legendbool = T)
+abline(v =do_event_onsets*0.001, col= alpha('purple', 0.4), lty = 4)
+abline(h = TUL_meta$Prec_CRU$Pann, col = alpha('green',0.5))
+
+```
+```{r,fig.width= 8, fig.height=5}
+fp <- LIT_prc
+name <- "Little"
+model <- waplstann
+type <- "Tann"
+
+pred <- predict(model,fp)
+plot_components(pred,
+                type, title = "Little lake black, Fargher lake blue, Tann", components.to.plot = 2, colscomp = c("black","black"),
+                x=as.numeric(rownames(fp))*0.001,
+                line.type = 'o', xlim = c(10,55), ylim = c(-4,11),
+                mean.line = TRUE, add_mod_clim = FALSE, legendbool = F)
+abline(v =do_event_onsets*0.001, col= alpha('purple', 0.4), lty = 4)
+
+fp <- FAR_prc
+name <- "Fargher"
+model <- waplstann
+type <- "Tann"
+
+pred <- predict(model,fp)
+par(new=TRUE)
+plot_components(pred,
+                type, title = NULL,
+                x=as.numeric(rownames(fp))*0.001, components.to.plot = 2, colscomp = c("blue","blue"),
+                line.type = 'o', xlim =c(10,55), ylim = c(-4,11),
+                mean.line = TRUE, add_mod_clim = FALSE, legendbool = F)
+abline(v =do_event_onsets*0.001, col= alpha('purple', 0.4), lty = 4)
+abline(h = FAR_meta$Temp_CRU$Tann, col = alpha('blue',0.5))
+abline(h = LIT_meta$Temp_CRU$Tann, col = alpha('black',0.5))
+
+```
+
+```{r, fig.width= 8, fig.height=5}
+fp <- LIT_prc
+name <- "Little"
+model <- waplspann
+type <- "Pann"
+
+pred <- predict(model,fp)
+plot_components(pred,
+                type, title = "Little lake black, Fargher lake blue, Pann", components.to.plot = 2, colscomp = c("black","black"),
+                x=as.numeric(rownames(fp))*0.001,
+                line.type = 'o', xlim = c(10,55), ylim = c(500,3000),
+                mean.line = TRUE, add_mod_clim = FALSE, legendbool = F)
+abline(v =do_event_onsets*0.001, col= alpha('purple', 0.4), lty = 4)
+
+fp <- FAR_prc
+name <- "Fargher"
+
+
+pred <- predict(model,fp)
+par(new=TRUE)
+plot_components(pred,
+                type, title = NULL,
+                x=as.numeric(rownames(fp))*0.001, components.to.plot = 2, colscomp = c("blue","blue"),
+                line.type = 'o', xlim =c(10,55), ylim = c(500,3000),
+                mean.line = TRUE, add_mod_clim = FALSE, legendbool = F)
+abline(v =do_event_onsets*0.001, col= alpha('purple', 0.4), lty = 4)
+abline(h = FAR_meta$Prec_CRU$Pann, col = alpha('blue',0.5))
+abline(h = LIT_meta$Prec_CRU$Pann, col = alpha('black',0.5))
+
+```
+
+
+
+
+
+
+
+
+
+
+
+
+### Other
+Roba passata da martina:
+```
+## Martina's table
+MNT_Martina <- read_excel(paste0(basedrive,"/sirius/datasets/From_Martina/Kopie_von_MNT_names.xlsx"))
+
+#standard corrections:
+##MNT
+# Renaming the 'Potentilla type', Potentilla because in EMPD is just given as Potentilla
+MNT_Martina[which(MNT_Martina$`my recommendation` == 'Potentilla type'),]$`my recommendation` <- 'Potentilla'
+# Removing the column 8 and moving my reccomendation next to MappedNames
+MNT_Martina <- MNT_Martina[,c("Fullnames","MappedNames","my recommendation","groupid","occ.prc","by.Genus","by.Family","by.Order")]
+# Removing the row 'Herbs' I have decided to remove them from the MNT_pollen
+# because they are too generic, however, I keep the percentage (i.e. now the rows doesn't sum up to 100%)
+MNT_Martina<- MNT_Martina[which(MNT_Martina$Fullnames != 'Herbs'),]
+#View(MNT_Martina)
+
+print(MNT_Martina[which(MNT_Martina$Fullnames %in% ACERNAM),]$`my recommendation`)
+#No Particular reccomendations from the ones given by martina! 
+```
+
+
+

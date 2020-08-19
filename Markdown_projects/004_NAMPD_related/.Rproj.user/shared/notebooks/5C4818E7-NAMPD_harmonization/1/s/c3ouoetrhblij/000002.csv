@@ -1,0 +1,8 @@
+"0","Climate$ID1 <- rownames(Pollen_analogue.pkg)"
+"0","Pollen_analogue <- Pollen_analogue.pkg[,-1]"
+"0","rm(Pollen_analogue.pkg)"
+"0","all(rownames(Pollen_analogue)==rownames(Climate))"
+"1","[1]"
+"1"," TRUE"
+"1","
+"

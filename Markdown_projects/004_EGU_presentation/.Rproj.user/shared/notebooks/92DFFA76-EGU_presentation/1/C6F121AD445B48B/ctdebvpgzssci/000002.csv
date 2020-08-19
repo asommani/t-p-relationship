@@ -1,0 +1,2 @@
+"0","mondo <- brick(paste0(basedrive,""/sirius/naturalearth/HYP_HR_SR_OB_DR/HYP_HR_SR_OB_DR.tif""))"
+"0","coord_MNT <- c(15.605,40.931,656)"

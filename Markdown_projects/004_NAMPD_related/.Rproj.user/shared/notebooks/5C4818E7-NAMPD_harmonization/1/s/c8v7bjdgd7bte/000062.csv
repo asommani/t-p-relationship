@@ -1,0 +1,5 @@
+"0",""
+"0","for (i in c(1:length(tsuga.names))){"
+"0","sites_with_taxon <- NAMPD_prc_analogue[,tsuga.symb[i]]!=0"
+"0","points(Climate$Longitude[sites_with_taxon],Climate$Latitude[sites_with_taxon], col = alpha(cols[i],alphav[i]))"
+"0","}"

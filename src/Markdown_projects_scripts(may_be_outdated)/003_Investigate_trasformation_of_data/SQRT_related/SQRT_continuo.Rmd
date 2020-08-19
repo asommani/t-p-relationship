@@ -1,0 +1,246 @@
+---
+title: "Square root illumination & WAPLS without xval"
+author: "Anna"
+date: "4/20/2020"
+output: html_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+
+# Basedrvie 
+#rm(list = ls(all.names = TRUE)) #will clear all objects including hidden objects.
+#gc() #free up memrory and report the memory usage.
+#basedrive="/stacywork"
+#basedrive="/mnt/ssh/dumbledore/stacywork"
+basedrive = '/Users/annarella/Dropbox'
+plotsdir <- paste0(basedrive,"/sirius/Markdown/SQRT_continuo")
+if (!file.exists(plotsdir)){
+  dir.create(file.path(plotsdir))
+}
+```
+```{r libraries, include=FALSE}
+library(scales)
+library(rioja)
+```
+
+```{r data loading, include=FALSE}
+# Modern EMPD Climatology
+load(paste0(basedrive, "/sirius/datasets/MNT-EMPD_data_for_reconstructions/MNT_moderndata.RData"))
+load(paste0(basedrive,'/sirius/datasets/MNT-EMPD_data_for_reconstructions/MNT_modernclimate.Rdata'))
+load(paste0(basedrive, "/sirius/datasets/Events/EVENTS.RData"))
+
+# Past Predictions with all sites
+#modelsWAPLS
+load(paste0(basedrive,'/sirius/datasets/MNT-EMPD_data_for_reconstructions/saved_WAPLS_models/MNT_all_sites.Rdata'))
+source(file=paste0(basedrive,'/sirius/scr/functions/plot_mont_rec_components.R'))
+```
+
+## Question: Should I actually also square root the pollen taxa when doing a reconstruction?? 
+### I think I should actually do that for consistency.
+## ANSWER: YES you should square root also the taxa
+
+```{r SQRT omparison, fig.width = 11, fig.height=9}
+reltax <- colSums(MNT_prc) > length(rownames(MNT_prc))*0.08
+MIS234_mask <- as.numeric(rownames(MNT_prc)) > mis_transitions[2] & as.numeric(rownames(MNT_prc)) < mis_transitions[5]
+ft <- as.numeric(rownames(MNT_prc))
+
+comps.to.plot <- c(1:2)
+predictions <- rep(list(NA),12)
+ranges <- rep(list(NA),12)
+waplsmodelsl <- rep(list(NA),6)
+types = c("Pann","Tann","Pjja","Tjja","Pdjf","Tdjf")
+names(ranges)<- c("Pann","Pann sqrt","Tann","Tann sqrt","Pjja","Pjja sqrt","Tjja","Tjja sqrt","Pdjf","Pdjf sqrt","Tdjf","Tdjf sqrt")
+names(predictions) <- c("Pann","Pann sqrt","Tann","Tann sqrt","Pjja","Pjja sqrt","Tjja","Tjja sqrt","Pdjf","Pdjf sqrt","Tdjf","Tdjf sqrt")
+names(waplsmodelsl)<- types
+
+i = 1
+#time_mask <- MIS234_mask
+time_mask <- rep(TRUE, length(ft))
+xlimi = c(10,100)
+par(mfrow=c(2,1))
+
+for (type in types){
+waplsmodel <- WAPLS(sqrt(EMPD_prc), EMPD_climate_meta[,type])
+ppp <- predict(waplsmodel,MNT_prc[time_mask,reltax])
+ppsq <- predict(waplsmodel,sqrt(MNT_prc[time_mask,reltax]))
+
+for (component.to.compare in comps.to.plot){
+  
+ylimi <- round(range(ppp$fit[,comps.to.plot]),0)
+
+plot_components(ppp,
+                type, title = paste0(type, "; squared in blue ; comp.no: ",component.to.compare),
+                x=as.numeric(rownames(MNT_prc)[time_mask])*0.001,
+                ylimi = ylimi, xlimi = xlimi,
+                components.to.plot = c(component.to.compare),
+                colscomp = rep("black",5),
+                line.type = 'o',
+                mean.line = TRUE, add_mod_clim = TRUE, which_mod_clim = "ClimExpl", legendbool = F)
+par(new= TRUE) #add blue line
+plot_components(ppsq,
+                type, title = NULL,
+                x=as.numeric(rownames(MNT_prc)[time_mask])*0.001,
+                ylimi = ylimi, xlimi = xlimi,
+                components.to.plot = c(component.to.compare),
+                colscomp = rep("blue",5),
+                line.type = 'o',
+                mean.line = TRUE, add_mod_clim = FALSE, legendbool = F, yaxis = FALSE)
+
+abline(v =do_event_onsets*0.001, col= alpha('purple', 0.4), lty = 4)
+
+#legend('top',legend = c("taxa","sqrt(taxa)","Do events") , lty=c(1,1,4), col=c(alpha('black',0.7),alpha('blue',0.7),alpha('purple',0.4)),bty='n')
+}
+ranges[[i]] <- range(ppp)
+predictions[[i]] <- ppp
+i <- i+1
+waplsmodelsl[[i/2]] <- waplsmodel
+ranges[[i]] <- range(ppsq)
+predictions[[i]]<- ppsq
+i <- i +1
+
+}
+
+
+```
+```{r}
+print(ranges)
+```
+We see that square rooting the fossil pollen changes the results significantly: 
+The reconstruction are less extreme!
+The model is probably less subjective to outliers!
+And Precipitations are less likely to be negative!!
+
+```{r}
+apply(predictions$`Pdjf sqrt`$fit,2,range)
+apply(predictions$Pdjf$fit,2,range)
+```
+```{r}
+sort(predictions$`Pdjf sqrt`$fit[,2])[1:10]
+sort(predictions$Pdjf$fit[,2])[1:10]
+```
+
+Feeding the model the same square rooted taxa incredibly improves the negative-values problem!
+
+
+
+## QUESTION: Can I just use the model-fitted values instead of the cross-validation prediction for investigating my data since the cross-validation is heavily time consuming?
+## ANSWER: Yes indeed!
+- Commented out cause the cross-validation takes a lot of time...
+```
+{r commented out - review RMSE & RMSEP i.e. fitted value vs predicted via cv, include = FALSE}
+
+
+
+## RMSE & RMSEP in WAPLS
+# # Simple model, no cross validation cv
+PannWAPLSeasy <- WAPLS(sqrt(EMPD_prc), EMPD_climate_meta$Pann)
+# # Add cv
+# # !!! needs time, I'll comment out
+PannWAPLS.cv <- crossval(PannWAPLSeasy)
+all(PannWAPLS.cv$fitted.values == PannWAPLSeasy$fitted.values) # good! x,D
+#
+#
+# # Test... what happens if I predict in this whay?
+PredictPannweasy <- predict(PannWAPLSeasy, sqrt(EMPD_prc))
+all(PannWAPLSeasy$fitted.values == PredictPannweasy$fit) #TURE
+# #those "prediction" are  the $fitted.values!
+#
+#
+# #RMSE same for PannWAPLSeasy
+ RMSEtest <- sqrt(colMeans( (PannWAPLS.cv$x - PannWAPLS.cv$fitted.values)**2 ))
+ model_residuals <- PannWAPLS.cv$x - PannWAPLS.cv$fitted.values
+# #RMSEP
+# #check
+ all(PannWAPLS.cv$x - PannWAPLS.cv$predicted == PannWAPLS.cv$residuals.cv) #TRUE
+ RMSEPtest <- sqrt(colMeans( (PannWAPLS.cv$residuals.cv)**2  ))
+
+## the cross validation predicted values behave very similar to the model-fitted ones:
+## for a matter of time-saving I can just work with the model-fitted values!
+
+
+# ## Why WAPLS gives me back normally distributed data?
+# # Because of the normally distributed residuals Hypothesis to be proven in the future...
+ model_residuals <- PannWAPLS.cv$x - PannWAPLS.cv$fitted.values
+ cv_residuals <- PannWAPLS.cv$residuals.cv
+#
+# #plots for proving that I can just use the fitted values for investigating the distributions
+ par(mfrow = c(2,2))
+ hist(model_residuals, breaks= 60, freq = FALSE,ylim = c(0,0.0025))
+ hist(cv_residuals,border = 'blue', add=TRUE, breaks= 60, freq = FALSE)
+ hist(PannWAPLS.cv$x, breaks= 60, freq = FALSE, ylim = c(0,0.0025))
+ hist(PannWAPLS.cv$fitted.values[,1],border = 'blue', add=TRUE, breaks= 40, freq = F)
+ hist(PannWAPLS.cv$predicted[,1],border = 'purple', add=TRUE, breaks= 40, freq = F)
+#
+ hist(PannWAPLS.cv$x, breaks= 60, freq = FALSE, ylim = c(0,0.0025))
+ hist(PannWAPLS.cv$fitted.values[,2],border = 'blue', add=TRUE, breaks= 40, freq = F)
+ hist(PannWAPLS.cv$predicted[,2],border = 'purple', add=TRUE, breaks= 40, freq = F)
+#
+ hist(PannWAPLS.cv$x, breaks= 60, freq = FALSE, ylim = c(0,0.0025))
+ hist(PannWAPLS.cv$fitted.values[,3],border = 'blue', add=TRUE, breaks= 40, freq = F)
+ hist(PannWAPLS.cv$predicted[,3],border = 'purple', add=TRUE, breaks= 40, freq = F)
+
+```
+
+###  Idea for future: check the distribution of pollen, and how the square root (pseudo-Anscombe transform) transform them. By looking at how gaussian the distribution of pollen looks after trasformation, and check if a proper Anscombe transform would be better.
+```{r Investigate Anscombe transform}
+#TO DO
+
+```
+
+## MAT Modern Analogue
+
+```{r}
+type = "Pann"
+
+```
+```{r}
+```
+```{r}
+waplsmodelslist <- list()
+waplspredlist <- list()
+matmodelslist <- list()
+matpredlist <- list()
+no.nn = 10
+
+for (i in c(1:length(types))){
+type = types[i]
+print(type)
+waplsmodel <- WAPLS(sqrt(EMPD_prc), EMPD_climate_meta[,type])
+waplsmodelslist[[i]] <- waplsmodel
+
+waplspred <- predict(waplsmodel,sqrt(MNT_prc[,reltax]))
+waplspredlist[[i]] <- waplspred
+
+matmodel <- MAT(sqrt(EMPD_prc), EMPD_climate_meta[,type], k=no.nn) #takes time
+matmodelslist[[i]] <- matmodel
+matpred <- predict(matmodel,sqrt(MNT_prc[,reltax]))
+matpredlist[[i]] <- matpred
+}
+names(waplsmodelslist) <- types
+names(waplspredlist) <- types
+names(matmodelslist) <- types
+names(matpredlist) <- types
+rm(waplspred,waplsmodel,matmodel,matpred)
+```
+
+
+```{r, fig.width=10, fig.height=8}
+pdf(paste0(plotsdir,"/Wa_Wapls_Mat.pdf"),width = 10, height  = 8)
+par(mfrow=c(2,1))
+for (type in types){
+print(type)
+waplspred <-waplspredlist[[type]]
+matpred <- matpredlist[[type]]
+ylimi <- round(range(c(range(waplspred$fit[,comps.to.plot]),range(matpred$fit[,1]))),0)
+
+plot_components(waplspred,type,title=paste0(type,": WA black, WAPLS(2nd) blue, MAT(k=",no.nn,") red") ,components.to.plot = 1, legendbool = FALSE, add_mod_clim = T, which_mod_clim = "ClimExpl", ylimi = ylimi,mean.line = T,line.type = 'o')
+par(new= TRUE)
+plot_components(waplspred,type,title=NULL ,components.to.plot = 2, legendbool = FALSE, add_mod_clim = F, ylimi = ylimi,mean.line = T,line.type = 'o')
+par(new= TRUE)
+plot_components(matpred,type,title=NULL ,components.to.plot = 1, legendbool = FALSE, colscomp = "red", add_mod_clim = F, ylimi = ylimi, mean.line = T,line.type = 'o')
+abline(v =do_event_onsets*0.001, col= alpha('purple', 0.4), lty = 4)
+}
+dev.off()
+```
+

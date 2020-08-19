@@ -1,0 +1,6 @@
+"0","proxycol <- 'red'"
+"0","proxysymb <- 1"
+"0","modelsymb <- 3"
+"0","modelcol <- 'blue'"
+"0","par(mar=c(5.1, 7, 4.1, 2.1), las = 1)"
+"0","plot(MNT.proxy.insight[-8]+7,xaxt='n', ylim = c(0,8), yaxt='n',xlab='',ylab='', col=proxycol, pch=proxysymb )"

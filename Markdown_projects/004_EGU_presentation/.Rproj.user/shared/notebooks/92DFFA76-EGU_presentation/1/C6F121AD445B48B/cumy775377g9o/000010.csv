@@ -1,0 +1,2 @@
+"0","xtick<-seq(0,100, by=10)"
+"0","  axis(1, at=xtick, labels = T)"

@@ -1,0 +1,1 @@
+"0","points(LIT.proxy.insight[-8]+3,xaxt='n', ylim = c(0,8), yaxt='n',xlab='',ylab='', col=proxycol, pch=proxysymb )"

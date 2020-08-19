@@ -1,0 +1,29 @@
+{
+    "collab_server" : "",
+    "contents" : "",
+    "created" : 1587490915099.000,
+    "dirty" : false,
+    "encoding" : "UTF-8",
+    "folds" : "",
+    "hash" : "1923657010",
+    "id" : "627AC94F",
+    "lastKnownWriteTime" : 1588011027,
+    "last_content_update" : 1588011027422,
+    "path" : "~/Dropbox/sirius/temp/NAMPD_related/NAMPD_harmonization.Rmd",
+    "project_path" : "NAMPD_harmonization.Rmd",
+    "properties" : {
+        "chunk_output_type" : "inline",
+        "cursorPosition" : "485,8",
+        "ignored_words" : "ACER's,Acer,moderndata,fossildata,annarella,Dropbox,sirius,NAMPDplots,datasets,RData,datafile,colnames,Monticchio,OneDrive,Tesi,Samplenames,Sitenames,prc,Tann,Tdjf,Tmam,Tjja,Tson,ACERNAMnames,xlsx,Roba,passata,da,martina,Kopie,von,Potentilla,Fullnames,MappedNames,groupid,occ,dataframes,unharm,Fargher,unmapped,unrelevant,scr,Kira,miei,appunti,circlevector,naturalearth,tif,forestgreen,topleft,reconstruciton,Tjan,Tfeb,Tmar,Tapr,Tmay,Tjun,Tjul,Taug,Tsep,Toct,Tnov,Tdec,Pjan,Pfeb,Pmar,Papr,Pmay,Pjun,Pjul,Paug,Psep,Poct,Pnov,Pdec,Pann,Pdjf,Pmam,Pjja,Pson,Prec,mont,crudata,elv,dat,pre,tmp,symbnames,fulltaxanames,Lycopodiae,Lycopodium,bottomleft,clavatum,complanatum,annotium,selago,Lycopodiaceae,colNo,Pinus,Diplo,Haplo,Pinusx,haploxylon,diploxylon,subgenus,Polygonaceae,Polygonum,bistortoides,Bistorta,viviparum,vivipara,Selaginella,Urticales,Urticaceae,Urtica,Tsuga,heterophylla,mertensiana,tsuga,topright,ka,mappednames,FARocc,LITocc,TULocc\n",
+        "last_setup_crc32" : "937627F7d16339e4",
+        "scrollLine" : "475",
+        "tempName" : "Untitled1"
+    },
+    "read_only" : false,
+    "read_only_alternatives" : [
+    ],
+    "relative_order" : 1,
+    "source_on_save" : false,
+    "source_window" : "",
+    "type" : "r_markdown"
+}

@@ -1,0 +1,8 @@
+"0",""
+"0","fp <- FAR_prc"
+"0","name <- ""Fargher"""
+"0","model <- waplstann"
+"0","type <- ""Tann"""
+"0",""
+"0","pred <- predict(model,fp)"
+"0","par(new=TRUE)"

@@ -1,0 +1,2 @@
+"0",""
+"0","plot(as.numeric(rownames(LIT_foss.poll.prc)),LIT_foss.poll.prc[,tsuga.names[3]],'o', cex=0.5, col=""red"",main=""Little lake, Tsuga"", ylab = ""%"", xlab=""a"", xlim=c(60000,10000),ylim = c(0,55))"

@@ -1,0 +1,4 @@
+"0","t_little_lake <- crutemp[mask_little_lake,]"
+"0",""
+"0","mask_little_lakep <- cruprecip$Latitude == potential.points[1] & cruprecip$Longitude == potential.points[2]"
+"0","cruprecip[mask_little_lakep,]"

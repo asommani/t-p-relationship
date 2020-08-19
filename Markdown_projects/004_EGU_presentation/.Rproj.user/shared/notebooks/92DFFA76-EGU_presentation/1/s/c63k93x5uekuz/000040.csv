@@ -1,0 +1,5 @@
+"0","#png(paste0(plotsdir,""/map_of_sites.png""),bg= ""transparent"", width = 1300, height = 600)"
+"0","#pdf(paste0(plotsdir,""/map_of_sites.pdf""),bg= ""transparent"", width = 14, height = 5.8)"
+"0",""
+"0","extent <- c(-168,60,20,83)"
+"0","plotRGB(mondo,ext = extent(extent), interpolate= TRUE, axes=F, xlab=""Longitude"",ylab=""Latitude"")"

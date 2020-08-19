@@ -1,0 +1,7 @@
+"0","realNAMPDnames$taxa.to.correct[realNAMPDnames$taxa == ""Polygonum undifferentiated""] <- ""Polygonum"""
+"0",""
+"0","realNAMPDnames$taxa.to.correct[realNAMPDnames$taxa == ""Polygonum bistortoides""] <- ""Bistorta bistortoides"""
+"0","realNAMPDnames$taxa.to.correct[realNAMPDnames$taxa == ""Polygonum viviparum""	] <- ""Bistorta vivipara"""
+"0",""
+"0","realNAMPDnames$taxa.to.correct[realNAMPDnames$taxa == ""Selaginella -Club moss""	] <- ""Selaginella"""
+"0",""

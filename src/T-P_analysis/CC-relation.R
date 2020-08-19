@@ -1,0 +1,60 @@
+#Clausius-Clapeyon is simply:
+#dP/dT = (L/Tdv) dT       # P Pressure, L specific Latent heat, dv specific volume change
+#basedrive="/stacywork"
+#basedrive="/mnt/ssh/dumbledore/stacywork"
+basedrive="/Users/annarella/OneDrive/STACY_Tesi"
+plotdrive_temp = paste0(basedrive,"/sirius/temp")
+library(grDevices)
+library(latex2exp)
+x <- c(-30:50)
+
+
+#August- Roche - Magnus - Formula 
+#from wikipedia
+es <- function(Temp){ 
+  es = 6.1094*exp(17.625*Temp/(Temp +243.04))
+  return(es)}
+
+#6.1094 hPa
+
+
+#from Carla slides:
+es_carla = function(Temp){
+  A = 6.11 #hPa
+  beta = 0.067 #Celsius^-1
+  return(A*exp(beta*Temp))
+}
+
+
+plot(x[-1],es(x)[-1]/es(x)[-length(x)]-1, ylab = "saturation vapour pressure % change", xlab="Temperature [Celsius]")
+points(x[-1],es_carla(x)[-1]/es_carla(x)[-length(x)]-1,col="red")
+
+plot(x,es_carla(x),col="red")
+points(x,es(x), ylab = "saturation vapour pressure [hPA]", xlab="Temperature [Celsius]")
+
+
+plot(x,es(x), "l", col="blue")
+plot(x[-1],es(x)[-1]/es(x)[-length(x)]-1, ylab = expression(e[s]), xlab="Temperature [Celsius]")
+plot(x[-1],es(x)[-1]/es(x)[-length(x)]-1, ylab = TeX('$e_s$ % change per 1°C increase'), xlab="Temperature [Celsius]", pch=20, col="purple")
+
+svg(paste0(plotdrive_temp,"/e_s.svg"), width = 5, height = 6, bg=NA)
+#png(paste0(plotdrive_temp,"/e_s.png"), width = 500, height = 600, bg=NA)
+#quartz()
+par(mar = c(5,5,2,5))
+par(bg=NA)
+plot(x,es(x), "l", col="blue", xlab = "Temperature [Celsius]",ylab=expression(e[s] ~ '[hPa]'), main=expression('Saturation water vapour pressure' ~ e[s])) #TeX("Saturation water vapour pressure $e_s$"),lwd=1.2)
+par(new = T)
+#plot(x[-1],es(x)[-1]/es(x)[-length(x)]-1, ylab = TeX('$e_s$ % change per 1°C increase'), xlab="Temperature [Celsius]", pch=20, col="purple")
+plot(x[-1],(es(x)[-1]/es(x)[-length(x)]-1)*100, ylab = NA, xlab=NA, pch=20, col="purple", axes=F, cex=0.5)
+axis(side = 4,col="purple")
+#mtext(side = 4, line = 3, TeX('$\frac{\\delta e_{s}}{e}$ % change per 1°C increase'))
+mtext(side = 4, line = 3, expression(frac(delta * e[s],e[s]) ~'% change per 1°C increase'))
+#legend("top",  legend=c(expression(e[s](italic(T))), expression(frac(delta * e[s],e[s])(italic(1°C)))),lty=c(1,0), pch=c(NA, 20), col=c("blue","purple"))
+legend("top",
+       legend=c(expression(e[s](italic(T))), expression(frac(delta * e[s],e[s])(italic(+1*degree*C)))),
+       lty=c(1,0), pch=c(NA, 20), col=c("blue", "purple"), bty = "n")
+dev.off()
+
+
+
+

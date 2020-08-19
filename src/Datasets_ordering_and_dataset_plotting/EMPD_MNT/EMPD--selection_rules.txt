@@ -1,0 +1,13 @@
+Sites removed/selected for EMPD calibration dataset
+
+- I have removed sites with reliability X (to be removed)
+- I have removed sites with no climate data (they are very few and often very unreliable and with unclear data acquisition)
+- take sites with names c('Lago','Lagu','Fonte', 'Lac', 'Lleg', 'Lake', 'Delta', 'see') & 'core'
+- selected all sites with sample types core_top, sediment, epiphytic_moss, peat, sphagnum peat
+- moss with restriction to sample context c('lake','wetland','wetland bog','wetland bog/treeless vegetation','wetland bog/scattered trees/shrubs','ephemeral lake/pond','riverine')
+- soil with restriction to sample contect c('lake', 'estuarine', 'ephemeral lake/pond','riverine', 'wetland', 'wetland bog')
+- '' with restriction to sample contect c('ephemeral lake/pond', 'estuarine', 'lake','terrestrial', 'wetland', 'wetland bog', 'lagoon')
+
+---> i am then left with a dataset of n=3097, but there are also datapoints in extreme east Russia and grenland... I wan to remove them: if I restict my longitude range in long > 100 and long < -50
+
+I am left with a dataset of n= 2598

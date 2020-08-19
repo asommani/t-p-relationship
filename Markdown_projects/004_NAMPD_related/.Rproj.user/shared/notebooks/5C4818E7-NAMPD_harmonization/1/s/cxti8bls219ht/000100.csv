@@ -1,0 +1,2 @@
+"0","x <- c(-90:-10)"
+"0","lines(x, -x+8,col=""forestgreen"")"

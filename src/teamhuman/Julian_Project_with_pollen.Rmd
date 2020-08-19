@@ -1,0 +1,255 @@
+---
+title: "Map of homo sapiens and homo neanderthalensis findings in Europe and North Africa"
+output:
+  html_document:  default
+  pdf_document:  default
+  word_document:  default
+---
+This R Markdown produces a basic plot for displaying spatial data. It requires one or multiples variables as a function of their coordinates. The data can be, for example, provided by a spreadsheet and imported using the read() function. Packages can be installed using console command install.packages('package_name').
+
+Useful links:
+
+http://geog.uoregon.edu/bartlein/courses/geog495/lec06.html
+
+
+### 0. Clear global environment
+```{r include=TRUE}
+rm(list = ls(all.names = TRUE)) #will clear all objects includes hidden objects.
+gc() #free up memrory and report the memory usage.
+basedrive="/stacywork"
+#basedrive="/mnt/ssh/dumbledore/stacywork"
+#basedrive="/Users/annarella/OneDrive/STACY_Tesi"
+```
+
+### 1. Get data and define properties of the map
+
+```{r setup, include=TRUE, message=FALSE}
+#load libraries
+library(maps) #maps
+library(classInt) #Choose univariate class intervals
+library(mapdata)  #supplement to maps package, larger/higher resolution databases
+library(RColorBrewer) #graphs
+library(readr)  #read rectangular data
+library(mapproj) #converts latitude/longitude into projected coordinates
+knitr::opts_chunk$set(echo = TRUE)
+
+#modified read data function
+read <- function(dir, filetype){
+  if (filetype =='xlsx'){
+  dat <- read.xlsx(dir)
+  }
+  else if (filetype =='xls'){
+    dat <- read.xls(dir)
+  }
+  else if (filetype =='csv'){
+    dat <- read.csv(dir)
+  }
+  else {
+    print('Failed data type recognition')
+  }
+}
+
+#get data
+table <- read(paste0(basedrive,"/teamhuman/teamhuman_code/JS_Homines Data_Bea_edited.csv"), filetype = 'csv')
+
+#convert data in data.frame() object, thereby select columns of interest
+df_selected <- data.frame(lat=table$Latitude, lon=table$Longitude, age=table$Alter..BP.)
+#define the number of classification associated to the data, here, for example the time steps corresponding to their age
+nclr <- 6
+```
+```{r}
+############################################# Anna: correcting for non numerical values in age column  
+#class intervals requires a numeic variable
+# but since some ages are given as intervals of time (e.g. 73000-65000), our age is saved as factor with non numerical elements
+
+# converting into numerical value, gives NA for the intervals
+ages_with_na = as.numeric(as.character(df_selected$age))
+#show NA
+intervalfactors = as.character(df_selected$age[is.na(ages_with_na)]) #exstact the factors that aren't numerical values, but intervals
+print(intervalfactors)
+#extract the values
+intervals = c(as.numeric(unlist(regmatches(intervalfactors, gregexpr("[[:digit:]]+", intervalfactors))))) 
+intermatrix = matrix(intervals, ncol = 2, byrow=TRUE) #creating a matrix of those intervals
+naages = apply(intermatrix,1,mean) #simply taking the mean value of the interval as age value
+print(naages)
+naerror = intermatrix[,1]-naages # assumimg symmetrical plus minus errors
+#adding the new factor levels and ages
+levels(df_selected$age) = c(levels(df_selected$age), levels(factor(naages))) 
+df_selected$age[is.na(ages_with_na)] = naages
+#converting it to numerical values
+df_selected$age = as.numeric(as.character(df_selected$age))
+#min(df_selected$age)
+#max(df_selected$age)
+
+#get a color code for the classification
+plotclr <- brewer.pal(nclr,"PuOr")
+class <- classIntervals(as.numeric(df_selected$age), nclr, style="fixed", fixedBreaks=c(10000,20000,30000,40000,50000, 60000,70000,80000,90000))
+colcode <- findColours(class, plotclr)
+```
+### 2. Display and save the map
+
+```{r}
+height = 700
+weight= 3*height/2
+```
+
+
+```{r,fig.height = 10, fig.width = 15}
+#png(paste0(basedrive,"/teamhuman/plots_th/Spots_homo_map_jittered.png"),width=weight,height = height)
+plot(c(-12, 40), c(24, 58), type = "n", xlab="longitude [°E]", ylab="latitude [°N]", main="Homo Sapiens and Homo Neanderthalensis in Europe and North Africa")
+map(database = "world", add = TRUE, col = "black", interior = FALSE)
+#symbols(x = df_selected$lon, y = df_selected$lat, circles = rep(5, length(df_selected$lon)), bg=colcode, inches = 1/20, add= TRUE, fg = "black")
+symbols(x = jitter(df_selected$lon, factor=1), y = jitter(df_selected$lat, factor=200), circles = rep(5, length(df_selected$lon)), bg=colcode, inches = 1/20, add= TRUE, fg = "black")
+legend(26, 59, legend=names(attr(colcode, "table")), fill=attr(colcode, "palette"), cex=0.9, bty="n", title="Age [BP]", ncol=2)
+#dev.off()
+```
+```{r,fig.height = 10, fig.width = 15}
+#png(paste0(basedrive,"/teamhuman/plots_th/Spots_homo_map.png"),width=weight,height = height)
+plot(c(-12, 40), c(24, 58), type = "n", xlab="longitude [°E]", ylab="latitude [°N]", main="Homo Sapiens and Homo Neanderthalensis in Europe and North Africa")
+map(database = "world", add = TRUE, col = "black", interior = FALSE)
+symbols(x = df_selected$lon, y = df_selected$lat, circles = rep(5, length(df_selected$lon)), bg=colcode, inches = 1/20, add= TRUE, fg = "black")
+legend(26, 59, legend=names(attr(colcode, "table")), fill=attr(colcode, "palette"), cex=0.9, bty="n", title="Age [BP]", ncol=2)
+#dev.off()
+```
+#. 3 add Pollen
+```{r}
+#create an elevation palette and function for the sites
+lab_elev <- c("1300,1000 m","1000,750 m","750,500 m","500,250 m","250,100 m","100,0 m", "0,-500 m","-500,-1000 m","-1000,-2000","-2000,-3000","-3000,-4000 m","< -4000 m")
+lab_col <- c("tan4","tan3" ,"peachpuff","darkolivegreen3","chartreuse3","forestgreen","skyblue1","royalblue1","royalblue2","royalblue3","royalblue4","navy")
+color_elev <- function(altitudes){
+  col=c()
+  for (x in altitudes) {
+    if (x <= -4000) { col= c(col, "navy")}
+    else if (x>-4000 &x <= -3000){col = c(col,"royalblue4")}
+    else if (x>-3000 &x <= -2000){col = c(col,"royalblue3")}
+    else if (x>-2000 &x <= -1000){col = c(col,"royalblue2")}
+    else if (x>-1000 &x <= -500){col = c(col,"royalblue1")}
+    else if (x>-500 &x < 0){col = c(col,"skyblue1")}
+    else if (x>=0 &x < 100){col = c(col,"forestgreen")}
+    else if (x>=100 &x < 250){col = c(col,"chartreuse3")}
+    else if (x>=250 &x < 500){col = c(col,"darkolivegreen3")}
+    else if (x>=500 &x < 750){col=c(col,"peachpuff")}
+    else if (x>=750 &x < 1000){col= c(col,"tan3")}
+    else if (x> 1000 & x <1300){col = c(col,"tan4")}
+  }
+  return(col)
+}
+```
+```{r}
+load(paste0(basedrive,"/teamhuman/teamhuman_data/ACER_european.Rda")) #load ACER sites info table
+elev_col <- color_elev(ACER_european$elev)
+options(scipen = 999)
+lab <- paste0(gsub('.{3}$', '',round(ACER_european$min_age,-3)),"-",gsub('.{3}$', '',round(ACER_european$max_age,-3))," ka")
+```
+
+
+
+Pollen sites, many information:
+```{r, fig.height = 10, fig.width = 15}
+##png(paste0(basedrive,"/teamhuman/plots_th/with_pollen/ACER_sites_all_info.png"),width=weight,height = height)
+plot(c(-12, 40), c(24,58), type = "n", xlab="longitude [°E]", ylab="latitude [°N]", main="ACER pollen sites around Europe")
+legend("topright", legend=lab_elev,pch=17,col=lab_col, cex=0.8, title="ACER site elevation",bty="n")
+map(database = "world", add = TRUE, col = "black", interior = FALSE)
+points(x = ACER_european$long, y = ACER_european$lat, cex=1.8, pch=24 , bg=elev_col)
+text(x = ACER_european$long, y = ACER_european$lat, labels=paste0("ID: ",ACER_european$site_id), cex= 0.8, pos=3)
+text(x = ACER_european$long, y = ACER_european$lat, labels=paste0("ISR: ",ACER_european$ISR), cex= 0.6, pos=1, offset = 0.5, col="gray5")
+text(x = ACER_european$long, y = ACER_european$lat, labels=lab, cex= 0.8, pos=2, offset = 0.5, col="Maroon")
+##dev.off()
+```
+
+Pollen sites basic:
+```{r,fig.height = 10, fig.width = 15}
+#png(paste0(basedrive,"/teamhuman/plots_th/with_pollen/ACER_sites.png"),width=weight,height = height)
+plot(c(-12, 40), c(24,58), type = "n", xlab="longitude [°E]", ylab="latitude [°N]", main="ACER pollen sites around Europe")
+map(database = "world", add = TRUE, col = "black", interior = FALSE)
+points(x = ACER_european$long, y = ACER_european$lat, cex=1.5, pch=24 , bg="darkolivegreen3")
+text(x = ACER_european$long, y = ACER_european$lat, labels=ACER_european$site_id, cex= 0.8, pos=3)
+#dev.off()
+```
+
+Pollen sites, all combined all info
+```{r, fig.height = 10, fig.width = 15}
+#png(paste0(basedrive,"/teamhuman/plots_th/with_pollen/Archeological_and_ACER_sites_all_info.png"),width=weight,height = height)
+plot(c(-12, 40), c(24, 58), type = "n", xlab="longitude [°E]", ylab="latitude [°N]", main="Archaeological and ACER sites")
+map(database = "world", add = TRUE, col = "black", interior = FALSE)
+symbols(x = df_selected$lon, y = df_selected$lat, circles = rep(5, length(df_selected$lon)), bg=colcode, inches = 1/20, add= TRUE, fg = "black")
+#symbols(x = jitter(df_selected$lon, factor=1), y = jitter(df_selected$lat, factor=200), circles = rep(5, length(df_selected$lon)), bg=colcode, inches = 1/20, add= TRUE, fg = "black")
+legend(25, 59, legend=names(attr(colcode, "table")), fill=attr(colcode, "palette"), cex=0.9, bty="n", title="Age [BP]", ncol=2)
+legend("topright", legend=lab_elev,pch=17,col=lab_col, cex=0.8, title="ACER site elevation",bty="n")
+map(database = "world", add = TRUE, col = "black", interior = FALSE)
+points(x = ACER_european$long, y = ACER_european$lat, cex=1.8, pch=24 , bg=elev_col)
+text(x = ACER_european$long, y = ACER_european$lat, labels=paste0("ID: ",ACER_european$site_id), cex= 0.8, pos=3)
+text(x = ACER_european$long, y = ACER_european$lat, labels=paste0("ISR: ",ACER_european$ISR), cex= 0.6, pos=1, offset = 0.5, col="gray5")
+text(x = ACER_european$long, y = ACER_european$lat, labels=lab, cex= 0.8, pos=2, offset = 0.5, col="Maroon")
+#dev.off()
+```
+Pollen sites, all combined
+```{r, fig.height = 10, fig.width = 15}
+#png(paste0(basedrive,"/teamhuman/plots_th/with_pollen/Archeological_and_ACER_sites.png"),width=weight,height = height)
+plot(c(-12, 40), c(24, 58), type = "n", xlab="longitude [°E]", ylab="latitude [°N]", main="Archaeological and ACER sites")
+legend(25, 59, legend=names(attr(colcode, "table")), fill=attr(colcode, "palette"), cex=0.9, bty="n", title="Age [BP]", ncol=2)
+map(database = "world", add = TRUE, col = "black", interior = FALSE)
+symbols(x = df_selected$lon, y = df_selected$lat, circles = rep(5, length(df_selected$lon)), bg=colcode, inches = 1/20, add= TRUE, fg = "black")
+points(x = ACER_european$long, y = ACER_european$lat, cex=1.5, pch=24 , bg="darkolivegreen3")
+text(x = ACER_european$long, y = ACER_european$lat, labels=ACER_european$site_id, cex= 0.8, pos=3)
+#dev.off()
+```
+```{r,fig.height = 10, fig.width = 15}
+#png(paste0(basedrive,"/teamhuman/plots_th/with_pollen/Archeological_and_ACER_sites_jittered.png"),width=weight,height = height)
+plot(c(-12, 40), c(24, 58), type = "n", xlab="longitude [°E]", ylab="latitude [°N]", main="Archaeological and ACER sites")
+legend(25, 59, legend=names(attr(colcode, "table")), fill=attr(colcode, "palette"), cex=0.9, bty="n", title="Age [BP]", ncol=2)
+map(database = "world", add = TRUE, col = "black", interior = FALSE)
+symbols(x = jitter(df_selected$lon, factor=1), y = jitter(df_selected$lat, factor=100), circles = rep(5, length(df_selected$lon)), bg=colcode, inches = 1/20, add= TRUE, fg = "black")
+points(x = ACER_european$long, y = ACER_european$lat, cex=1.5, pch=24 , bg="darkolivegreen3")
+text(x = ACER_european$long, y = ACER_european$lat, labels=ACER_european$site_id, cex= 0.8, pos=3)
+#dev.off()
+```
+
+
+
+Sadly there aren't many pollen sites close to the archaeological sites of interest.
+
+A good exception is given by Greece, where we have two terrestrial data sets close by (92 and 25). Especially, the 92 site has a very good resolution.
+
+The only site close to the many archaeological ones in Palestine is the ID 64 one, this is a marine sediment though, with a very coarse inter sample range (ISR) ~790.
+
+No ACER sites close to Egypt.
+
+Only sites close to Morocco are two marine sediments (ID 48 and 34) they have a good ISR (277 and 179) and are also covering the window time of the Morocco's archaeological sites.
+
+There aren't pollen sites along the Mediterranean riviera. Closest are the 76,  digitized, and the 73, not clear if it has been digitized of not. 
+
+The most "north European" pollen site is the ID 8, this is unfortunately a very low resolution data set (ISR 1106).
+
+
+#. Add hypsometric tints
+```{r}
+library(graphics)
+library(raster)
+library(rgdal) #for axes plotting
+library(grDevices)
+```
+```{r}
+mondo <- brick(paste0(basedrive,"/sirius/naturalearth/HYP_HR_SR_OB_DR/HYP_HR_SR_OB_DR.tif"))
+```
+```{r,fig.height = 10, fig.width = 15}
+#png(paste0(basedrive,"/teamhuman/plots_th/with_pollen/Archeological_and_ACER_sites_jittered_hypsometric.png"),width=weight,height = height)
+#svg(paste0(basedrive,"/teamhuman/plots_th/with_pollen/Archeological_and_ACER_sites_jittered_hypsometric.svg"),width=15,height =10)
+plotRGB(mondo,ext = extent(-12,40,24,58), interpolate= TRUE, axes=TRUE, xlab="Latitude",ylab="Longitude", main="Archaeological and ACER sites")
+legend(25, 57, legend=names(attr(colcode, "table")), fill=attr(colcode, "palette"), cex=0.9, bty="n", title="Age [BP]", ncol=2)
+#map(database = "world", add = TRUE, col = "black", interior = FALSE)
+symbols(x = jitter(df_selected$lon, factor=1), y = jitter(df_selected$lat, factor=100), circles = rep(5, length(df_selected$lon)), bg=colcode, inches = 1/20, add= TRUE, fg = "black")
+points(x = ACER_european$long, y = ACER_european$lat, cex=1.5, pch=24 , bg="green")
+text(x = ACER_european$long, y = ACER_european$lat, labels=ACER_european$site_id, cex= 0.8, pos=3)
+#dev.off()
+
+```
+
+
+#. Plotting alboreal pollen
+
+```{r}
+library(pollenpcn)
+```
+
+

@@ -1,0 +1,5 @@
+"0",""
+"0","# Extract the closest site to the lake"
+"0","deg = 0.1"
+"0","mask <- (cruelev$Latitude > coord_LIT[2] - deg & cruelev$Latitude <  coord_LIT[2] + deg) & (cruelev$Longitude > coord_LIT[1] - deg & cruelev$Longitude <  coord_LIT[1] + deg)"
+"0","cruelev[mask,]"

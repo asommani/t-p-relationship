@@ -1,0 +1,4 @@
+"0",""
+"0",""
+"0",""
+"0","points(TUL.proxy.insight[-8]+5,xaxt='n', ylim = c(0,8), yaxt='n',xlab='',ylab='', col=proxycol, pch=proxysymb )"

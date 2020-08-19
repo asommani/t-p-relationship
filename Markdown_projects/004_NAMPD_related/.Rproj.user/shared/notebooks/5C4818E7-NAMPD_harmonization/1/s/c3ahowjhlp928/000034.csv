@@ -1,0 +1,7 @@
+"0","polyg.names <- realNAMPDnames$taxa[grep(""Polygon"",realNAMPDnames$taxa)]"
+"0","polyg.symb <- realNAMPDnames$symbnames[realNAMPDnames$taxa %in% polyg.names]"
+"0",""
+"0","cols = c(""black"",""blue"",""red"",""green"")"
+"0","alphav = c(0.7,0.7,0.7,0.7)"
+"0",""
+"0","plot(c(-140, -60), c(20,73), type = ""n"", xlab=""longitude"", ylab=""latitude [°N]"", main=""Pinus distribution"")"

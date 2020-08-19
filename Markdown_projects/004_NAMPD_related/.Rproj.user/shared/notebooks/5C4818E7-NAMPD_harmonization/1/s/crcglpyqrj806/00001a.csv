@@ -1,0 +1,8 @@
+"0","View(TUL_foss.time)"
+"0","TUL_foss.time$new_age <- rep(NA, length(TUL_foss.time$CLAM_best))"
+"0",""
+"0","TUL_foss.time$new_age <- c(TUL_foss.time$original_age[TUL_foss.time$CLAM_best == -9999.0],"
+"0","                           TUL_foss.time$CLAM_best[TUL_foss.time$CLAM_best != -9999.0])"
+"0",""
+"0","# plot differences between Clam and original time"
+"0","plot(TUL_foss.time$original_age, main= ""The two age model (blue CLAM, black original age)"")"

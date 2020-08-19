@@ -1,0 +1,1 @@
+"0","plot(ft, yP, col = adjustcolor(colP,1), type = ""l"", axes = FALSE, xlab = """", ylab = """",xlim=c(100000,0))"

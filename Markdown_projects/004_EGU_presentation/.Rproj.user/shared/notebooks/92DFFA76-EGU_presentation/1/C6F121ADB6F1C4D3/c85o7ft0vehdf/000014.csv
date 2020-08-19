@@ -1,0 +1,4 @@
+"0"," "
+"0","ft <- append(AP_corrected[[""MNT""]]$foss.time, NA, after=188)*0.001"
+"0","ap <- append(AP_corrected[[""MNT""]]$pcnt_arb_pollen, NA, after=188)   "
+"0","plot(ft, ap, ""l"", col=""darkolivegreen4"", main = paste0(""MNT Lago G. di Monticchio, arboreal pollen, ("",coord_MNT[1],"" lon, "",coord_MNT[2],"" lat), "", coord_MNT[3],"" m elev.""), xlab = ""ka BP"", ylab = ""AP %"",xlim=xlimi, xaxt='n',yaxs=""i"")"

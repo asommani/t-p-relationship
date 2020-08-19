@@ -1,0 +1,2 @@
+"0",""
+"0","plot(as.numeric(rownames(TUL_foss.poll.prc)),TUL_foss.poll.prc[,tsuga.names[1]],'o', cex=0.5, col=""black"",main=""Tulane lake, Tsuga"", ylab = ""%"", xlab=""a"", xlim=c(60000,0))"

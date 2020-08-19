@@ -1,0 +1,1 @@
+"0","plot(MNT.proxy.insight,xaxt='n', ylim = c(-1,1), main=paste0(comp) )"

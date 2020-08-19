@@ -1,0 +1,7 @@
+"0","#library(analogue)"
+"0","#?Pollen"
+"0","data(Pollen) #Pollen dataset"
+"0","Pollen_analogue.pkg = Pollen"
+"0","rm(Pollen)"
+"0","#View(Pollen_analogue.pkg)"
+"0","# The first column of the pollen dataframe is the site ID"

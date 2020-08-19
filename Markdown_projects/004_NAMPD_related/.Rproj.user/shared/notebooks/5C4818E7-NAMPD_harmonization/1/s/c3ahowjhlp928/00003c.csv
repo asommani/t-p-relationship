@@ -1,0 +1,2 @@
+"0",""
+"0","points(c(coord_FAR[1],coord_LIT[1],coord_TUL[1]),c(coord_FAR[2],coord_LIT[2],coord_TUL[2]), pch=3, col='Maroon', cex=2, lwd =2)"

@@ -1,0 +1,2 @@
+"0",""
+"0","lines(mycirc(c(coord_FAR[1],coord_FAR[2]),3500*1000),col=""maroon"")"

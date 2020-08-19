@@ -1,0 +1,4 @@
+"0","t_tul <- crutemp[maskt,]"
+"0",""
+"0","maskp <- (cruprecip$Latitude > coord_TUL[2] - deg & cruprecip$Latitude <  coord_TUL[2] + deg) & (cruprecip$Longitude > coord_TUL[1] - deg & cruprecip$Longitude <  coord_TUL[1] + deg)"
+"0","cruprecip[maskp,]"

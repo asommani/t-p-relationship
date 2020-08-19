@@ -1,0 +1,2 @@
+"0",""
+"0","points(Climate$Longitude[sites.with.PINUSX],Climate$Latitude[sites.with.PINUSX], col = alpha(cols[3],alphav[3])) # Na"

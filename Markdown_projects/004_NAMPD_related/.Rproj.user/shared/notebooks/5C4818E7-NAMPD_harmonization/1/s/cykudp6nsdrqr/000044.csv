@@ -1,0 +1,2 @@
+"0",""
+"0","points(Climate$Longitude[sites.with.PINDIPLO],Climate$Latitude[sites.with.PINDIPLO], col = alpha(cols[1],alphav[1])) #Na and greendland"

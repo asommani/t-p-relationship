@@ -1,0 +1,3 @@
+"0",""
+"0",""
+"0","plot(c(-130, -100), c(30,60), type = ""n"", xlab=""longitude"", ylab=""latitude [°N]"", main=""Tsuga distribution"")"

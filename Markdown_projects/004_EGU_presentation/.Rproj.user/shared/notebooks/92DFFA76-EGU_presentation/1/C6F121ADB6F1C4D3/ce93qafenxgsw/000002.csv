@@ -1,0 +1,7 @@
+"0","load(paste0(basedrive, ""/sirius/datasets/MNT-EMPD_data_for_reconstructions/MNT_moderndata.RData""))"
+"0","load(paste0(basedrive, ""/sirius/datasets/ACER_NAMPD_reconstructions/NAMPD_for_reconstruciton.RData""))"
+"0","load(paste0(basedrive, ""/sirius/datasets/ACER_NAMPD_reconstructions/FAR_data_for_reconstruciton.RData""))"
+"0","load(paste0(basedrive, ""/sirius/datasets/ACER_NAMPD_reconstructions/LIT_data_for_reconstruciton.RData""))"
+"0","load(paste0(basedrive, ""/sirius/datasets/ACER_NAMPD_reconstructions/TUL_data_for_reconstruciton.RData""))"
+"0","load(paste0(basedrive, ""/sirius/datasets/Events/EVENTS.RData""))"
+"0",""

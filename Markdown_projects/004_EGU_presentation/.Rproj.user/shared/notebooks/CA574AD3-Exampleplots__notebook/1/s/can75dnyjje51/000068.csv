@@ -1,0 +1,2 @@
+"0","corrplot(cor(clim_metalist[[rectoconsider]][,c(""Tann"",""Tdjf"",""Tjja"",'Pann','Pdjf','Pjja')],clim_metalist[[rectoconsider]][,c(""Tann"",""Tdjf"",""Tjja"",'Pann','Pdjf','Pjja')]),mar=c(1,0,2,0),"
+"0","         title=paste0('Traing set ',substr(name,5,nchar(name))),col= corrcol)"

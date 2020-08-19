@@ -1,0 +1,4 @@
+"0","# reordaer NAMPD"
+"0","realNAMPDnames <- realNAMPDnames[,c(""colNo."",""symbnames"",""fulltaxanames"",""occurrences"",""common.name"",""taxa"")]"
+"0","realNAMPDnames$taxa.to.correct <- rep(NA, length(realNAMPDnames$taxa))"
+"0","realNAMPDnames$taxa.to.correct[realNAMPDnames$symbnames %in% c(""LYCOCLAV"",""LYCOCOMP"",""LYCOPODX"")] <- ""Lycopodiaceae"""

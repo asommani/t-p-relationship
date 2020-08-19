@@ -1,0 +1,1 @@
+"0","plot(as.numeric(FAR_foss.time$CLAM_best[-c(1:4,129,130)]),FAR_foss.poll.prc[-c(1:4,129,130),tsuga.names[3]],'o', cex=0.5, col=""red"",main=""Fargher lake, Tsuga"", ylab = ""%"", xlab=""a"", xlim=c(60000,10000),ylim = c(0,55))"

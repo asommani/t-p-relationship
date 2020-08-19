@@ -1,0 +1,1 @@
+"0","plot(as.numeric(rownames(TUL_foss.poll.prc)),TUL_foss.poll.prc[,""Lycopodiaceae""],'o')"

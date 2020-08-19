@@ -1,0 +1,2070 @@
+---
+title: "EGU_presentation_preparation"
+author: "Anna"
+date: "4/30/2020"
+output: html_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+# Basedrvie 
+#rm(list = ls(all.names = TRUE)) #will clear all objects including hidden objects.
+#gc() #free up memrory and report the memory usage.
+#basedrive="/stacywork"
+#basedrive="/mnt/ssh/dumbledore/stacywork"
+basedrive = '/Users/annarella/Dropbox'
+projectdir <- paste0(basedrive,"/sirius/Markdown_projects/004_EGU_presentation")
+plotsdir <- paste0(projectdir,"/EGUplots")
+if (!file.exists(plotsdir)){
+  dir.create(file.path(plotsdir))
+}
+```
+```{r reconstruction data, include=FALSE}
+load(paste0(basedrive, "/sirius/datasets/MNT-EMPD_data_for_reconstructions/MNT_moderndata.RData"))
+load(paste0(basedrive, "/sirius/datasets/ACER_NAMPD_reconstructions/NAMPD_for_reconstruciton.RData"))
+load(paste0(basedrive, "/sirius/datasets/ACER_NAMPD_reconstructions/FAR_data_for_reconstruciton.RData"))
+load(paste0(basedrive, "/sirius/datasets/ACER_NAMPD_reconstructions/LIT_data_for_reconstruciton.RData"))
+load(paste0(basedrive, "/sirius/datasets/ACER_NAMPD_reconstructions/TUL_data_for_reconstruciton.RData"))
+load(paste0(basedrive, "/sirius/datasets/Events/EVENTS.RData"))
+load(paste0(projectdir,"/AP_list_corrected.RData"))
+
+```
+```{r libraries, include=FALSE}
+library(analogue) #library with the NAMPD
+library(readxl)
+library(stringr)
+library(maps)
+library(scales)
+library(rioja)
+library(geosphere)
+library(graphics)
+library(raster)
+library(rgdal) #for axes plotting
+library(grDevices)
+library(nest)
+library(corrplot)
+
+```
+```{r sources, include=FALSE}
+source(file=paste0(basedrive,"/sirius/src/SHL/Original_Kira_e_miei_appunti/functions/circlevector.R"))
+'%!in%' <- function(x,y)!('%in%'(x,y))
+
+```
+```{r variable definition, include=FALSE}
+mondo <- brick(paste0(basedrive,"/sirius/naturalearth/HYP_HR_SR_OB_DR/HYP_HR_SR_OB_DR.tif"))
+coord_MNT <- c(15.605,40.931,656)
+```
+
+## Do Map of sites
+
+```{r, fig.width=10}
+#png(paste0(plotsdir,"/map_of_sites.png"),bg= "transparent", width = 1300, height = 600)
+#pdf(paste0(plotsdir,"/map_of_sites.pdf"),bg= "transparent", width = 14, height = 5.8)
+
+extent <- c(-168,60,20,83)
+plotRGB(mondo,ext = extent(extent), interpolate= TRUE, axes=F, xlab="Longitude",ylab="Latitude")
+
+points(EMPD_climate_meta$Longitude,EMPD_climate_meta$Latitude, col="gray10")
+points(NAMPD_climate$Longitude,NAMPD_climate$Latitude, col="gray10", pch=5)
+
+points(coord_MNT[1],coord_MNT[2],col="khaki1", pch=3, lwd = 2, cex=2)
+points(LIT_meta[[1]][1],LIT_meta[[1]][2], col="magenta", pch=4, lwd = 2, cex=2)
+points(FAR_meta[[1]][1],FAR_meta[[1]][2], col="maroon", pch=9, lwd = 2, cex=2)
+points(TUL_meta[[1]][1],TUL_meta[[1]][2], col="orange", pch=7, lwd = 2, cex=2)
+lines(mycirc(c(coord_MNT[1],coord_MNT[2]),3000*1000),col="khaki1")
+lines(mycirc(c(FAR_meta[[1]][1],FAR_meta[[1]][2]),3000*1000),col="maroon")
+lines(mycirc(c(LIT_meta[[1]][1],LIT_meta[[1]][2]),3000*1000),col="magenta")
+lines(mycirc(c(TUL_meta[[1]][1],TUL_meta[[1]][2]),3000*1000),col="orange")
+#x <- c(-90:-10)
+#lines(x, -x+8,col="forestgreen")
+
+legend("topleft", legend = c("Fargher Lake","Little Lake","Lake Tulane","Lago Grande di Monticchio"), col = c("maroon","magenta","orange","yellow"), pch  = c(9,4,7,3), bty='n')
+
+
+legend("top", legend = c("3000km from Fargher Lake","3000km from Little Lake","3000km from Lake Tulane","3000km from Lago Grande di Monticchio"), col = c("maroon","magenta","orange","yellow"), lty  = 1, bty='n')
+
+
+#legend("top", legend = c("Fargher Lake","Little Lake","Lake Tulane","Lago Grande di Monticchio","NAMPD samples (North American Modern Pollen Database)","EMPD samples (European Modern Pollen Database"), col = c("maroon","magenta","orange","yellow","gray10","gray10"), pch  = c(9,4,7,3,5,1), bty='n')
+legend("topright", legend = c("NAMPD samples (North American Modern Pollen Database)","EMPD samples (European Modern Pollen Database"), col = c("gray10","gray10"), pch  = c(5,1), bty='n')
+#dev.off()
+```
+
+<!-- Do plots of arboreal pollen, load old saved AP list and correct. -->
+<!-- ``` -->
+<!-- load(paste0(basedrive, "/sirius/datasets/MT_fossil_data/AP_list.RDa")) -->
+<!-- names(AP_list) <- c("SHL","MNT","TUL","LIT","FAR") -->
+
+<!-- AP_corrected <- list() -->
+<!-- AP_corrected[["SHL"]]$foss.time <- AP_list[["SHL"]]$foss.time -->
+<!-- AP_corrected[["SHL"]]$pcnt_arb_pollen <- AP_list[["SHL"]]$pcnt_arb_pollen -->
+
+
+
+
+<!-- ```  -->
+<!-- Some dates and points are a little bit outdated: -->
+<!-- correct for them -->
+
+<!-- Remove removed points in MNT -->
+<!-- ``` -->
+<!-- AP_corrected[["MNT"]]$foss.time <- AP_list[["MNT"]]$foss.time[which(AP_list[["MNT"]]$foss.time %in%  as.numeric(rownames(MNT_prc)))] -->
+
+<!-- AP_corrected[["MNT"]]$pcnt_arb_pollen <- AP_list[["MNT"]]$pcnt_arb_pollen[which(AP_list[["MNT"]]$foss.time %in%  as.numeric(rownames(MNT_prc)))] -->
+
+<!-- ``` -->
+<!-- Use Clam age for little lake -->
+<!-- ``` -->
+<!-- length(AP_list[["LIT"]]$foss.time) == length(rownames(LIT_prc)) -->
+
+<!-- AP_corrected[["LIT"]]$foss.time <- as.numeric(rownames(LIT_prc)) -->
+<!-- AP_corrected[["LIT"]]$pcnt_arb_pollen <- AP_list[["LIT"]]$pcnt_arb_pollen -->
+<!-- ``` -->
+<!-- Same for Fargerlake, where also I have removed some points -->
+<!-- ``` -->
+<!-- length(AP_list[["FAR"]]$foss.time) == length(rownames(FAR_prc)) -->
+
+<!-- AP_corrected[["FAR"]]$foss.time <- as.numeric(rownames(FAR_prc)) -->
+<!-- AP_corrected[["FAR"]]$pcnt_arb_pollen <- AP_list[["FAR"]]$pcnt_arb_pollen[AP_list[["FAR"]]$foss.time %in% FAR_foss.time$original_age | AP_list[["FAR"]]$foss.time %in% FAR_foss.time$CLAM_best] -->
+
+<!-- ``` -->
+<!-- Use the "new_age" -->
+<!-- ``` -->
+<!-- length(AP_list[["TUL"]]$foss.time) == length(rownames(TUL_prc)) -->
+
+<!-- AP_corrected[["TUL"]]$foss.time <- as.numeric(rownames(TUL_prc)) -->
+<!-- AP_corrected[["TUL"]]$pcnt_arb_pollen <- AP_list[["TUL"]]$pcnt_arb_pollen -->
+
+<!-- ``` -->
+<!-- Corrected AP: -->
+<!-- ``` -->
+<!-- #save(AP_corrected ,file =paste0(projectdir,"/AP_list_corrected.RData")) -->
+<!-- #rm(AP_list) -->
+
+<!-- ``` -->
+### AP plot
+
+
+```{r, fig.width= 8, fig.height=8}
+#pdf(paste0(plotsdir,"/AP_perc.pdf"),bg= "transparent", width = 5.5, height = 9)
+#pdf(paste0(plotsdir,"/AP_perc.pdf"),bg= "transparent", width = 4.5, height = 9)
+
+par(mfrow=c(4,1))
+par(mar= c(5.1, 5.1, 3.1, 2.1))
+
+
+par(bg=NA)
+maincex = 1.6
+labcex = 1.6
+
+xlimi = c(mis_transitions[5]*0.001,mis_transitions[2]*0.001)
+ft <- append(AP_corrected[["FAR"]]$foss.time, NA, after=which(FAR_meta$ISR>1500))*0.001
+ap <- append(AP_corrected[["FAR"]]$pcnt_arb_pollen, NA, after=which(FAR_meta$ISR>1500))
+#plot(ft, ap, "l", col="darkolivegreen4", main = paste0("FAR Fargher lake, arboreal pollen, (",FAR_meta[[1]][1]," lon, ",FAR_meta[[1]][2]," lat), ", FAR_meta[[1]][3]," m elevation"), xlab = "ka BP", ylab = "AP %",xlim=xlimi, xaxt='n')
+plot(ft, ap, "l", col="darkolivegreen4", main = paste0("Fargher lake, arboreal pollen"), xlab = "ka BP", ylab = "AP %",xlim=xlimi, xaxt='n', cex.main = maincex, cex.lab= labcex)
+xtick<-seq(0,100, by=10)
+  axis(1, at=xtick, labels = T)
+  xtick<-seq(0,100, by=5)
+  axis(1, at=xtick, labels = F)
+
+  
+ft <- AP_corrected[["LIT"]]$foss.time*0.001
+ap <-AP_corrected[["LIT"]]$pcnt_arb_pollen
+#plot(ft, ap, "l", col="darkolivegreen4", main = paste0("LIT Little lake, arboreal pollen, (",LIT_meta[[1]][1]," lon, ",LIT_meta[[1]][2]," lat), ", LIT_meta[[1]][3]," m elevation"), xlab = "ka BP", ylab = "AP %",xlim=xlimi, xaxt='n')
+plot(ft, ap, "l", col="darkolivegreen4", main = paste0("Little lake, arboreal pollen"), xlab = "ka BP", ylab = "AP %",xlim=xlimi, xaxt='n', cex.main = maincex, cex.lab= labcex)
+xtick<-seq(0,100, by=10)
+  axis(1, at=xtick, labels = T)
+  xtick<-seq(0,100, by=5)
+  axis(1, at=xtick, labels = F)
+
+ft <- append(AP_corrected[["TUL"]]$foss.time, NA, after=which(TUL_meta$ISR>1500))*0.001
+ap <- append(AP_corrected[["TUL"]]$pcnt_arb_pollen, NA, after=which(TUL_meta$ISR>1500))  
+#plot(ft, ap, "l", col="darkolivegreen4", main = paste0("TUL lake Tulane, arboreal pollen, (",TUL_meta[[1]][1]," lon, ",TUL_meta[[1]][2]," lat), ", TUL_meta[[1]][3]," m elevation"), xlab = "ka BP", ylab = "AP %",xlim=xlimi, xaxt='n')
+plot(ft, ap, "l", col="darkolivegreen4", main = paste0("Lake Tulane, arboreal pollen"), xlab = "ka BP", ylab = "AP %",xlim=xlimi, xaxt='n', cex.main = maincex, cex.lab= labcex)
+xtick<-seq(0,100, by=10)
+  axis(1, at=xtick, labels = T)
+  xtick<-seq(0,100, by=5)
+  axis(1, at=xtick, labels = F)
+ 
+ft <- append(AP_corrected[["MNT"]]$foss.time, NA, after=188)*0.001
+ap <- append(AP_corrected[["MNT"]]$pcnt_arb_pollen, NA, after=188)   
+#plot(ft, ap, "l", col="darkolivegreen4", main = paste0("MNT Lago G. di Monticchio, arboreal pollen, (",coord_MNT[1]," lon, ",coord_MNT[2]," lat), ", coord_MNT[3]," m elev."), xlab = "ka BP", ylab = "AP %",xlim=xlimi, xaxt='n',yaxs="i")
+plot(ft, ap, "l", col="darkolivegreen4", main = paste0("Lago Grande di Monticchio, arboreal pollen"), xlab = "ka BP", ylab = "AP %",xlim=xlimi, xaxt='n',yaxs="i", cex.main = maincex, cex.lab= labcex)
+xtick<-seq(0,100, by=10)
+  axis(1, at=xtick, labels = T)
+xtick<-seq(0,100, by=5)
+  axis(1, at=xtick, labels = F)
+  
+  
+
+#dev.off()
+```
+
+# Reconstructions
+Tann-Pann reconstructions (also Tdjf and Tjja!
+
+```{r}
+climate_variables <- c("Tann","Pann","Pdjf","Tdjf","Tjja","Pjja")
+mis_transitions[2]
+mis_transitions[5]
+
+distance_to_site <- 3000000
+```
+Training Models:
+Corrs in modern training models
+```{r}
+mask_distance <- EMPD_selected_subsets$distances_to_MNT < distance_to_site
+cor(EMPD_climate_meta[mask_distance, "Tann"],EMPD_climate_meta[mask_distance, "Pann"])
+cors_EMPD <- cor(EMPD_climate_meta[mask_distance, climate_variables],EMPD_climate_meta[mask_distance, climate_variables])
+cors_EMPD
+
+mask_distance <- TUL_meta$`distances from NAMPD sites` < distance_to_site
+#cor(NAMPD_climate[mask_distance, "Tann"],NAMPD_climate[mask_distance, "Pann"])
+cors_NAMPD_TUL <- cor(NAMPD_climate[mask_distance, climate_variables],NAMPD_climate[mask_distance, climate_variables])
+cors_NAMPD_TUL
+
+mask_distance <- LIT_meta$`distances from NAMPD sites` < distance_to_site
+#cor(NAMPD_climate[mask_distance, "Tann"],NAMPD_climate[mask_distance, "Pann"])
+cors_NAMPD_LIT <- cor(NAMPD_climate[mask_distance, climate_variables],NAMPD_climate[mask_distance, climate_variables])
+cors_NAMPD_LIT
+
+mask_distance <- FAR_meta$`distances from NAMPD sites` < distance_to_site
+#cor(NAMPD_climate[mask_distance, "Tann"],NAMPD_climate[mask_distance, "Pann"])
+cors_NAMPD_FAR <- cor(NAMPD_climate[mask_distance, climate_variables],NAMPD_climate[mask_distance, climate_variables])
+cors_NAMPD_FAR
+
+```
+
+
+```{r}
+# For Monticchio I will use the with EMPD
+mask_distance <- EMPD_selected_subsets$distances_to_MNT < distance_to_site
+mask_nonzeropollen <- colSums(EMPD_prc[mask_distance,]) != 0
+MNT_WAPLS <- list()
+for (i in 1:length(climate_variables)){
+ MNT_WAPLS[[i]] <- WAPLS(sqrt(EMPD_prc[mask_distance,mask_nonzeropollen]), EMPD_climate_meta[mask_distance, climate_variables[i]])
+}
+names(MNT_WAPLS) <- climate_variables
+
+# Tulane
+mask_distance <- TUL_meta$`distances from NAMPD sites` < distance_to_site
+mask_nonzeropollen <- colSums(NAMPD_prc[mask_distance,]) != 0
+TUL_WAPLS <- list()
+for (i in 1:length(climate_variables)){
+ TUL_WAPLS[[i]] <- WAPLS(sqrt(NAMPD_prc[mask_distance,mask_nonzeropollen]), NAMPD_climate[mask_distance, climate_variables[i]])
+}
+names(TUL_WAPLS) <- climate_variables
+
+
+# Little
+mask_distance <- LIT_meta$`distances from NAMPD sites` < distance_to_site
+mask_nonzeropollen <- colSums(NAMPD_prc[mask_distance,]) != 0
+LIT_WAPLS <- list()
+for (i in 1:length(climate_variables)){
+ LIT_WAPLS[[i]] <- WAPLS(sqrt(NAMPD_prc[mask_distance,mask_nonzeropollen]), NAMPD_climate[mask_distance, climate_variables[i]])
+}
+names(LIT_WAPLS) <- climate_variables
+
+
+# Fargher
+mask_distance <- FAR_meta$`distances from NAMPD sites` < distance_to_site
+mask_nonzeropollen <- colSums(NAMPD_prc[mask_distance,]) != 0
+FAR_WAPLS <- list()
+for (i in 1:length(climate_variables)){
+ FAR_WAPLS[[i]] <- WAPLS(sqrt(NAMPD_prc[mask_distance,mask_nonzeropollen]), NAMPD_climate[mask_distance, climate_variables[i]])
+}
+names(FAR_WAPLS) <- climate_variables
+
+```
+
+### Do predictions
+```{r}
+MNT_predictions <- list()
+for (i in 1:length(climate_variables)){
+  MNT_predictions[[i]] <- predict(MNT_WAPLS[[i]],sqrt(MNT_prc))
+}
+names(MNT_predictions) <- climate_variables
+
+TUL_predictions <- list()
+for (i in 1:length(climate_variables)){
+  TUL_predictions[[i]] <- predict(TUL_WAPLS[[i]],sqrt(TUL_prc))
+}
+names(TUL_predictions) <- climate_variables
+
+LIT_predictions <- list()
+for (i in 1:length(climate_variables)){
+  LIT_predictions[[i]] <- predict(LIT_WAPLS[[i]],sqrt(LIT_prc))
+}
+names(LIT_predictions) <- climate_variables
+
+FAR_predictions <- list()
+for (i in 1:length(climate_variables)){
+  FAR_predictions[[i]] <- predict(FAR_WAPLS[[i]],sqrt(FAR_prc))
+}
+names(FAR_predictions) <- climate_variables
+
+```
+
+### Do arrays of reconstructions with also a dimention for gauss filters 
+```{r}
+
+
+array_filters <- function(list_of_preditions_with_fit, minfreq = 2*10**3, maxfreq = 10**4){
+  array_filters <- array(dim= c(dim(list_of_preditions_with_fit[[1]]$fit)[1], length(list_of_preditions_with_fit), 5, 5 ))
+  
+  dimnames(array_filters) <-list(rownames(list_of_preditions_with_fit[[1]]$fit),
+                                names(list_of_preditions_with_fit), c('1st','2nd','3rd','4th','5th'),
+                                c('unfiltered','filtered','trend','smoothed','detrended'))
+  
+  # filter: between maxfreq and min freq
+  # trend: above maxfreq
+  # smooth: above minfreq
+  # detrend: below minfreq
+  
+  for (i in c(1:length(list_of_preditions_with_fit))){
+    
+    for (j in c(1:5)){
+      array_filters[,i,j,1] <- list_of_preditions_with_fit[[i]]$fit[,j]
+      
+      tszoo <- zoo(array_filters[,i,j,1],order.by = as.numeric(rownames(list_of_preditions_with_fit[[1]]$fit)))
+      array_filters[,i,j,'filtered'] <-  gaussbandpass(tszoo,minfreq,maxfreq)$filt #filtered signal, between maxfreq and min freq!!!
+      array_filters[,i,j,'trend'] <-  gaussbandpass(tszoo,minfreq,maxfreq)$trend #trend: above maxfreq
+      array_filters[,i,j,'smoothed'] <-  gaussbandpass(tszoo,minfreq,maxfreq)$smoothed #smoothed: above minfeq
+      array_filters[,i,j,'detrended'] <- gaussdetr(tszoo,minfreq)$detr #detrended: below minfreq
+      
+    }
+    
+  }
+return(array_filters)
+}
+
+```
+```{r}
+MNT.array <- array_filters(MNT_predictions)
+LIT.array <- array_filters(LIT_predictions)
+TUL.array <- array_filters(TUL_predictions)
+FAR.array <- array_filters(FAR_predictions)
+```
+
+
+### Plotting the time series!
+
+```{r}
+xlimi = c(mis_transitions[5]*0.001,mis_transitions[2]*0.001)
+colT = "black"
+colP = "blue"
+alphats = 0.6
+alphamean = 0.4
+
+```
+
+#### Plotting Monticchio! remember to NA the too big ISR point
+```{r, include=FALSE}
+load(paste0(basedrive,'/sirius/datasets/MNT-EMPD_data_for_reconstructions/MNT_modernclimate.Rdata'))
+```
+```{r, fig.width=8, fig.height=4, echo=FALSE}
+ylimiTann = c(5,14)
+#ylimiPann = c(200,1200)
+
+time_mask <- as.numeric(rownames(MNT_prc)) > mis_transitions[2] & as.numeric(rownames(MNT_prc)) < mis_transitions[5]
+new_NA_index <- which((1:length(rownames(MNT_prc)))[time_mask] == 188)
+
+ft <- append(as.numeric(rownames(MNT_prc)[time_mask])*0.001,NA,new_NA_index)
+
+yT <- append(MNT.array[time_mask,'Tann',2,1],NA,new_NA_index)
+yP <- append(MNT.array[time_mask,'Pann',2,1],NA,new_NA_index)
+
+yTsmooth <- append(MNT.array[time_mask,'Tann',2,4],NA,new_NA_index)
+yPsmooth <- append(MNT.array[time_mask,'Pann',2,4],NA,new_NA_index)
+
+### Filtered plot
+par(mar=c(2,4,1.2,4))
+plot(ft,append(MNT.array[time_mask,'Tann',2,'filtered'],NA,new_NA_index), type = 'l',main='Filtered signal Tann & Pann',xlim = c(70,10), ylab = "Mean annual temperature [C]", xlab = 'ka')
+par(new=TRUE)
+plot(ft,append(MNT.array[time_mask,'Pann',2,'filtered'],NA,new_NA_index), type = 'l',main='',ylab = '',axes=F, col=colP,xlim = c(70,10))
+axis(4, col.axis = colP, col = colP)
+mtext(side = 4,"Annual precipitation [mm]" ,col = colP, padj = 4)
+
+par(mar=c(2,4,1.2,4))
+
+## Trend plot
+plot(ft,append(MNT.array[time_mask,'Tann',2,'trend'],NA,new_NA_index), type = 'l',main='Trend signal Tann & Pann', xlim = c(70,10),ylab = "Mean annual temperature [C]", xlab = 'ka')
+par(new=TRUE)
+plot(ft,append(MNT.array[time_mask,'Pann',2,'trend'],NA,new_NA_index), type = 'l',main='',ylab = '',axes=F, col=colP,xlim = c(70,10))
+axis(4, col.axis = colP, col = colP)
+mtext(side = 4,"Annual precipitation [mm]" ,col = colP, padj = 4)
+
+#{r, fig.width=8, fig.height=4}
+
+# Reconstructions plot
+par(mar=c(2,4,1.2,4))
+plot(ft,yT , type = "l",axes=TRUE,ylab="",xlim=xlimi,ylim=ylimiTann,col=alpha(colT,alphats),xlab='',main ='Tann and Pann reconstruction for Monticchio')
+lines(ft,yTsmooth,col=colT)
+
+arrows(14,Monticchio$Temp_ClimExpl['T','Tann']+Monticchio$Temp_ClimExpl['sd','Tann'],
+       14,Monticchio$Temp_ClimExpl['T','Tann']-Monticchio$Temp_ClimExpl['sd','Tann'],
+       col=colT,lwd=2,code = 3,angle=90)
+mtext("Mean annual temperature [°C]", side = 2, col = colT, line = 2)
+abline(h = mean(yT, na.rm = T), col = alpha(colT,alphamean), lty = 6)
+
+par(new = TRUE)
+plot(ft, yP, col = alpha(colP,alphats), type = "l", axes = FALSE, xlab = "", ylab = "",xlim=xlimi)
+lines(ft,yPsmooth,col=colP)
+arrows(14,Monticchio$Prec_ClimExpl['P','Pann']+Monticchio$Prec_ClimExpl['sd','Pann'],
+       14,Monticchio$Prec_ClimExpl['P','Pann']-Monticchio$Prec_ClimExpl['sd','Pann'],
+       col=colP,lwd=2,code = 3,angle=90)
+axis(4, col.axis = colP, col = colP)
+mtext(side = 4,"Annual precipitation [mm]" ,col = colP, padj = 4)
+abline(h = mean(yP, na.rm = T), col = alpha(colP,alphamean), lty = 6)
+mtext(side = 1,"ka BP" ,col = 'black', padj = 2)
+
+grid()
+
+```
+
+### Plotting Tulane!
+```{r, fig.width=8, fig.height=4,echo=FALSE}
+ylimiTann = c(5,24)
+ylimiPann = c(500,1500)
+
+time_mask <- as.numeric(rownames(TUL_prc)) > mis_transitions[2] & as.numeric(rownames(TUL_prc)) < mis_transitions[5]
+
+ft <- append(as.numeric(rownames(TUL_prc)[time_mask])*0.001,NA,after=which(TUL_meta$ISR[time_mask]>1500))
+new_NA_index <- which(TUL_meta$ISR[time_mask]>1500)
+yT <- append(TUL.array[time_mask,'Tann',2,1],NA,after=which(TUL_meta$ISR[time_mask]>1500))
+yP <- append(TUL.array[time_mask,'Pann',2,1],NA,after=which(TUL_meta$ISR[time_mask]>1500))
+
+yTsmooth <- append(TUL.array[time_mask,'Tann',2,4],NA,after=which(TUL_meta$ISR[time_mask]>1500))
+yPsmooth <- append(TUL.array[time_mask,'Pann',2,4],NA,after=which(TUL_meta$ISR[time_mask]>1500))
+
+par(mar=c(2,4,1.2,4))
+plot(ft,append(TUL.array[time_mask,'Tann',2,'filtered'],NA,new_NA_index), type = 'l',main='Filtered signal Tann & Pann',xlim = c(70,10), ylab = "Mean annual temperature [C]", xlab = 'ka')
+par(new=TRUE)
+plot(ft,append(TUL.array[time_mask,'Pann',2,'filtered'],NA,new_NA_index), type = 'l',main='',ylab = '',axes=F, col=colP,xlim = c(70,10))
+axis(4, col.axis = colP, col = colP)
+mtext(side = 4,"Annual precipitation [mm]" ,col = colP, padj = 4)
+
+par(mar=c(2,4,1.2,4))
+
+plot(ft,append(TUL.array[time_mask,'Tann',2,'trend'],NA,new_NA_index), type = 'l',main='Trend signal Tann & Pann', xlim = c(70,10),ylab = "Mean annual temperature [C]", xlab = 'ka')
+par(new=TRUE)
+plot(ft,append(TUL.array[time_mask,'Pann',2,'trend'],NA,new_NA_index), type = 'l',main='',ylab = '',axes=F, col=colP,xlim = c(70,10))
+axis(4, col.axis = colP, col = colP)
+mtext(side = 4,"Annual precipitation [mm]" ,col = colP, padj = 4)
+
+
+
+par(mar=c(2,4,1.2,4))
+plot(ft,yT , type = "l",axes=TRUE,ylab="",xlim=xlimi,ylim=ylimiTann ,col=alpha(colT,alphats),xlab='',main ='Tann and Pann reconstruction for Tulane')
+lines(ft,yTsmooth,col=colT)
+
+arrows(14,TUL_meta$Temp_CRU$Tann+1,
+       14,TUL_meta$Temp_CRU$Tann-1,
+       col=colT,lwd=2,code = 3,angle=90)
+mtext("Mean annual temperature [°C]", side = 2, col = colT, line = 2)
+abline(h = mean(yT, na.rm = T), col = alpha(colT,alphamean), lty = 6)
+points(14,TUL_meta$Temp_CRU$Tann, col= colT)
+par(new = TRUE)
+plot(ft, yP, col = alpha(colP,alphats), type = "l", axes = FALSE, xlab = "", ylab = "",xlim=xlimi)
+lines(ft,yPsmooth,col=colP)
+arrows(14,TUL_meta$Prec_CRU$Pann[1] +TUL_meta$Prec_CRU$Pann[2],
+       14,TUL_meta$Prec_CRU$Pann[1]-TUL_meta$Prec_CRU$Pann[2],
+       col=colP,lwd=2,code = 3,angle=90)
+axis(4, col.axis = colP, col = colP)
+mtext(side = 4,"Annual precipitation [mm]" ,col = colP, padj = 4)
+abline(h = mean(yP, na.rm = T), col = alpha(colP,alphamean), lty = 6)
+points(14,TUL_meta$Prec_CRU$Pann[1], col= colP)
+mtext(side = 1,"ka BP" ,col = 'black', padj = 2)
+
+grid()
+
+```
+
+### Plotting Little Lake!
+```{r, fig.width=8, fig.height=4,echo=FALSE}
+ylimiTann = c(0,15)
+ylimiPann = c(500,1500)
+
+time_mask <- as.numeric(rownames(LIT_prc)) > mis_transitions[2] & as.numeric(rownames(LIT_prc)) < mis_transitions[5]
+
+ft <- as.numeric(rownames(LIT_prc)[time_mask])*0.001
+yT <- LIT.array[time_mask,'Tann',2,1]
+yP <- LIT.array[time_mask,'Pann',2,1]
+
+yTsmooth <- LIT.array[time_mask,'Tann',2,4]
+yPsmooth <- LIT.array[time_mask,'Pann',2,4]
+
+par(mar=c(2,4,1.2,4))
+plot(ft,LIT.array[time_mask,'Tann',2,'filtered'], type = 'l',main='Filtered signal Tann & Pann',xlim = c(70,10), ylab = "Mean annual temperature [C]", xlab = 'ka')
+par(new=TRUE)
+plot(ft,LIT.array[time_mask,'Pann',2,'filtered'], type = 'l',main='',ylab = '',axes=F, col=colP,xlim = c(70,10))
+axis(4, col.axis = colP, col = colP)
+mtext(side = 4,"Annual precipitation [mm]" ,col = colP, padj = 4)
+
+par(mar=c(2,4,1.2,4))
+
+plot(ft,LIT.array[time_mask,'Tann',2,'trend'], type = 'l',main='Trend signal Tann & Pann', xlim = c(70,10),ylab = "Mean annual temperature [C]", xlab = 'ka')
+par(new=TRUE)
+plot(ft,LIT.array[time_mask,'Pann',2,'trend'], type = 'l',main='',ylab = '',axes=F, col=colP,xlim = c(70,10))
+axis(4, col.axis = colP, col = colP)
+mtext(side = 4,"Annual precipitation [mm]" ,col = colP, padj = 4)
+
+
+
+par(mar=c(2,4,1.2,4))
+plot(ft,yT , type = "l",axes=TRUE,ylab="",xlim=xlimi,ylim=ylimiTann ,col=alpha(colT,alphats),xlab='',main ='Tann and Pann reconstruction for Little Lake')
+lines(ft,yTsmooth,col=colT)
+
+arrows(14,LIT_meta$Temp_CRU$Tann+1,
+       14,LIT_meta$Temp_CRU$Tann-1,
+       col=colT,lwd=2,code = 3,angle=90)
+mtext("Mean annual temperature [°C]", side = 2, col = colT, line = 2)
+abline(h = mean(yT, na.rm = T), col = alpha(colT,alphamean), lty = 6)
+points(14,LIT_meta$Temp_CRU$Tann, col= colT)
+par(new = TRUE)
+plot(ft, yP, col = alpha(colP,alphats), type = "l", axes = FALSE, xlab = "", ylab = "",xlim=xlimi)
+lines(ft,yPsmooth,col=colP)
+arrows(14,LIT_meta$Prec_CRU$Pann[1] +LIT_meta$Prec_CRU$Pann[2],
+       14,LIT_meta$Prec_CRU$Pann[1]-LIT_meta$Prec_CRU$Pann[2],
+       col=colP,lwd=2,code = 3,angle=90)
+axis(4, col.axis = colP, col = colP)
+mtext(side = 4,"Annual precipitation [mm]" ,col = colP, padj = 4)
+abline(h = mean(yP, na.rm = T), col = alpha(colP,alphamean), lty = 6)
+points(14,LIT_meta$Prec_CRU$Pann[1], col= colP)
+mtext(side = 1,"ka BP" ,col = 'black', padj = 2)
+
+grid()
+
+```
+
+### Plotting Fargher!
+```{r, fig.width=8, fig.height=4,echo=FALSE}
+ylimiTann = c(0,10)
+ylimiPann = c(500,1500)
+
+time_mask <- as.numeric(rownames(FAR_prc)) > mis_transitions[2] & as.numeric(rownames(FAR_prc)) < mis_transitions[5]
+
+ft <- append(as.numeric(rownames(FAR_prc)[time_mask])*0.001,NA,after=which(FAR_meta$ISR[time_mask]>1500))
+new_NA_index <- which(FAR_meta$ISR[time_mask]>1500)
+yT <- append(FAR.array[time_mask,'Tann',2,1],NA,after=which(FAR_meta$ISR[time_mask]>1500))
+yP <- append(FAR.array[time_mask,'Pann',2,1],NA,after=which(FAR_meta$ISR[time_mask]>1500))
+
+yTsmooth <- append(FAR.array[time_mask,'Tann',2,4],NA,after=which(FAR_meta$ISR[time_mask]>1500))
+yPsmooth <- append(FAR.array[time_mask,'Pann',2,4],NA,after=which(FAR_meta$ISR[time_mask]>1500))
+
+par(mar=c(2,4,1.2,4))
+plot(ft,append(FAR.array[time_mask,'Tann',2,'filtered'],NA,new_NA_index), type = 'l',main='Filtered signal Tann & Pann',xlim = c(70,10), ylab = "Mean annual temperature [C]", xlab = 'ka')
+par(new=TRUE)
+plot(ft,append(FAR.array[time_mask,'Pann',2,'filtered'],NA,new_NA_index), type = 'l',main='',ylab = '',axes=F, col=colP,xlim = c(70,10))
+axis(4, col.axis = colP, col = colP)
+mtext(side = 4,"Annual precipitation [mm]" ,col = colP, padj = 4)
+
+par(mar=c(2,4,1.2,4))
+
+plot(ft,append(FAR.array[time_mask,'Tann',2,'trend'],NA,new_NA_index), type = 'l',main='Trend signal Tann & Pann', xlim = c(70,10),ylab = "Mean annual temperature [C]", xlab = 'ka')
+par(new=TRUE)
+plot(ft,append(FAR.array[time_mask,'Pann',2,'trend'],NA,new_NA_index), type = 'l',main='',ylab = '',axes=F, col=colP,xlim = c(70,10))
+axis(4, col.axis = colP, col = colP)
+mtext(side = 4,"Annual precipitation [mm]" ,col = colP, padj = 4)
+
+par(mar=c(2,4,1.2,4))
+plot(ft,yT , type = "l",axes=TRUE,ylab="",xlim=xlimi,ylim=ylimiTann ,col=alpha(colT,alphats),xlab='',main ='Tann and Pann reconstruction for Fargher Lake')
+lines(ft,yTsmooth,col=colT)
+
+arrows(14,FAR_meta$Temp_CRU$Tann+1,
+       14,FAR_meta$Temp_CRU$Tann-1,
+       col=colT,lwd=2,code = 3,angle=90)
+mtext("Mean annual temperature [°C]", side = 2, col = colT, line = 2)
+abline(h = mean(yT, na.rm = T), col = alpha(colT,alphamean), lty = 6)
+points(14,FAR_meta$Temp_CRU$Tann, col= colT)
+par(new = TRUE)
+plot(ft, yP, col = alpha(colP,alphats), type = "l", axes = FALSE, xlab = "", ylab = "",xlim=xlimi)
+lines(ft,yPsmooth,col=colP)
+arrows(14,FAR_meta$Prec_CRU$Pann[1] +FAR_meta$Prec_CRU$Pann[2],
+       14,FAR_meta$Prec_CRU$Pann[1]-FAR_meta$Prec_CRU$Pann[2],
+       col=colP,lwd=2,code = 3,angle=90)
+axis(4, col.axis = colP, col = colP)
+mtext(side = 4,"Annual precipitation [mm]" ,col = colP, padj = 4)
+abline(h = mean(yP, na.rm = T), col = alpha(colP,alphamean), lty = 6)
+points(14,FAR_meta$Prec_CRU$Pann[1], col= colP)
+mtext(side = 1,"ka BP" ,col = 'black', padj = 2)
+
+grid()
+
+```
+
+COOL!
+
+
+```{r}
+# all signal
+cor(MNT.array[time_mask,'Tann',2,1],MNT.array[time_mask,'Pann',2,1])
+cor(TUL.array[time_mask,'Tann',2,1],TUL.array[time_mask,'Pann',2,1])
+cor(LIT.array[time_mask,'Tann',2,1],LIT.array[time_mask,'Pann',2,1])
+cor(FAR.array[time_mask,'Tann',2,1],FAR.array[time_mask,'Pann',2,1])
+
+
+# smoothed
+cor(MNT.array[time_mask,'Tann',2,4],MNT.array[time_mask,'Pann',2,4])
+cor(TUL.array[time_mask,'Tann',2,4],TUL.array[time_mask,'Pann',2,4])
+cor(LIT.array[time_mask,'Tann',2,4],LIT.array[time_mask,'Pann',2,4])
+cor(FAR.array[time_mask,'Tann',2,4],FAR.array[time_mask,'Pann',2,4])
+```
+
+
+
+
+Put
+
+##### Do all of them together!
+
+```
+{r, fig.width=8,fig.height=10, include=FALSE}
+xlimi = c(mis_transitions[5]*0.001,mis_transitions[2]*0.001)
+colT = "black"
+colP = "blue"
+alphats = 0.6
+alphamean = 0.4
+
+#### Plotting Monticchio! remember to NA the too big ISR point
+
+#ylimiPann = c(200,1200)
+
+#pdf(paste0(plotsdir,"/T-P_timeseries.pdf"),bg= "transparent", width = 9, height = 11)
+#svg(paste0(plotsdir,"/T-P_timeseries.svg"),bg= "transparent", width = 9, height = 11)
+svg(paste0(plotsdir,"/T-P_timeseries.svg"),bg= "transparent", width = 7, height = 9)
+
+par(mfrow = c(4,1))
+
+# pdf(paste0(plotsdir,"/T-P_timeseries1.pdf"),bg= "transparent", width = 10, height = 6)
+# par(mfrow = c(2,1))
+
+ylimiTann = c(5,14)
+
+time_mask <- as.numeric(rownames(MNT_prc)) > mis_transitions[2] & as.numeric(rownames(MNT_prc)) < mis_transitions[5]
+new_NA_index <- which((1:length(rownames(MNT_prc)))[time_mask] == 188)
+
+ft <- append(as.numeric(rownames(MNT_prc)[time_mask])*0.001,NA,new_NA_index)
+
+yT <- append(MNT.array[time_mask,'Tann',2,1],NA,new_NA_index)
+yP <- append(MNT.array[time_mask,'Pann',2,1],NA,new_NA_index)
+
+yTsmooth <- append(MNT.array[time_mask,'Tann',2,4],NA,new_NA_index)
+yPsmooth <- append(MNT.array[time_mask,'Pann',2,4],NA,new_NA_index)
+par(mar=c(3,4,3,5))
+
+#par(mar=c(2,4,2,4))
+plot(ft,yT , type = "l",axes=TRUE,ylab="",xlim=xlimi,ylim=ylimiTann,col=alpha(colT,alphats),xlab='',main ='Lago Grande di Monticchio, Tann and Pann', cex.main =1.5)
+lines(ft,yTsmooth,col=colT)
+
+arrows(14,Monticchio$Temp_ClimExpl['T','Tann']+Monticchio$Temp_ClimExpl['sd','Tann'],
+       14,Monticchio$Temp_ClimExpl['T','Tann']-Monticchio$Temp_ClimExpl['sd','Tann'],
+       col=colT,lwd=2,code = 3,angle=90)
+points(14,Monticchio$Temp_ClimExpl['T','Tann'], col= colT)
+
+mtext("Tann [°C]", side = 2, col = colT, line = 2)
+abline(h = mean(yT, na.rm = T), col = alpha(colT,alphamean), lty = 6)
+
+
+par(new = TRUE)
+plot(ft, yP, col = alpha(colP,alphats), type = "l", axes = FALSE, xlab = "", ylab = "",xlim=xlimi)
+lines(ft,yPsmooth,col=colP)
+arrows(14,Monticchio$Prec_ClimExpl['P','Pann']+Monticchio$Prec_ClimExpl['sd','Pann'],
+       14,Monticchio$Prec_ClimExpl['P','Pann']-Monticchio$Prec_ClimExpl['sd','Pann'],
+       col=colP,lwd=2,code = 3,angle=90)
+points(14,Monticchio$Prec_ClimExpl['P','Pann'], col= colP)
+
+axis(4, col.axis = colP, col = colP)
+mtext(side = 4,"Pann [mm]" ,col = colP, padj = 4)
+abline(h = mean(yP, na.rm = T), col = alpha(colP,alphamean), lty = 6)
+mtext(side = 1,"ka BP" ,col = 'black', padj = 2)
+
+grid()
+
+
+
+### Plotting Tulane!
+
+ylimiTann = c(5,24)
+ylimiPann = c(500,1500)
+
+time_mask <- as.numeric(rownames(TUL_prc)) > mis_transitions[2] & as.numeric(rownames(TUL_prc)) < mis_transitions[5]
+
+ft <- append(as.numeric(rownames(TUL_prc)[time_mask])*0.001,NA,after=which(TUL_meta$ISR[time_mask]>1500))
+
+yT <- append(TUL.array[time_mask,'Tann',2,1],NA,after=which(TUL_meta$ISR[time_mask]>1500))
+yP <- append(TUL.array[time_mask,'Pann',2,1],NA,after=which(TUL_meta$ISR[time_mask]>1500))
+
+yTsmooth <- append(TUL.array[time_mask,'Tann',2,4],NA,after=which(TUL_meta$ISR[time_mask]>1500))
+yPsmooth <- append(TUL.array[time_mask,'Pann',2,4],NA,after=which(TUL_meta$ISR[time_mask]>1500))
+
+#par(mar=c(2,4,2,4))
+plot(ft,yT , type = "l",axes=TRUE,ylab="",xlim=xlimi,ylim=ylimiTann ,col=alpha(colT,alphats),xlab='',main ='Lake Tulane, Tann and Pann', cex.main =1.5)
+lines(ft,yTsmooth,col=colT)
+
+arrows(14,TUL_meta$Temp_CRU$Tann+1,
+       14,TUL_meta$Temp_CRU$Tann-1,
+       col=colT,lwd=2,code = 3,angle=90)
+mtext("Tann [°C]", side = 2, col = colT, line = 2)
+abline(h = mean(yT, na.rm = T), col = alpha(colT,alphamean), lty = 6)
+points(14,TUL_meta$Temp_CRU$Tann, col= colT)
+par(new = TRUE)
+plot(ft, yP, col = alpha(colP,alphats), type = "l", axes = FALSE, xlab = "", ylab = "",xlim=xlimi)
+lines(ft,yPsmooth,col=colP)
+arrows(14,TUL_meta$Prec_CRU$Pann[1] +TUL_meta$Prec_CRU$Pann[2],
+       14,TUL_meta$Prec_CRU$Pann[1]-TUL_meta$Prec_CRU$Pann[2],
+       col=colP,lwd=2,code = 3,angle=90)
+axis(4, col.axis = colP, col = colP)
+mtext(side = 4,"Pann [mm]" ,col = colP, padj = 4)
+abline(h = mean(yP, na.rm = T), col = alpha(colP,alphamean), lty = 6)
+points(14,TUL_meta$Prec_CRU$Pann[1], col= colP)
+mtext(side = 1,"ka BP" ,col = 'black', padj = 2)
+
+grid()
+
+#dev.off()
+
+# pdf(paste0(plotsdir,"/T-P_timeseries2.pdf"),bg= "transparent", width = 10, height = 6)
+# par(mfrow = c(2,1))
+xlimi = c(mis_transitions[5]*0.001,mis_transitions[2]*0.001)
+colT = "black"
+colP = "blue"
+alphats = 0.6
+alphamean = 0.4
+
+
+### Plotting Little Lake!
+
+ylimiTann = c(0,15)
+ylimiPann = c(500,1500)
+
+time_mask <- as.numeric(rownames(LIT_prc)) > mis_transitions[2] & as.numeric(rownames(LIT_prc)) < mis_transitions[5]
+
+ft <- as.numeric(rownames(LIT_prc)[time_mask])*0.001
+yT <- LIT.array[time_mask,'Tann',2,1]
+yP <- LIT.array[time_mask,'Pann',2,1]
+
+yTsmooth <- LIT.array[time_mask,'Tann',2,4]
+yPsmooth <- LIT.array[time_mask,'Pann',2,4]
+
+#par(mar=c(2,4,2,4))
+plot(ft,yT , type = "l",axes=TRUE,ylab="",xlim=xlimi,ylim=ylimiTann ,col=alpha(colT,alphats),xlab='',main ='Little Lake, Tann and Pann',cex.main =1.5)
+lines(ft,yTsmooth,col=colT)
+
+arrows(14,LIT_meta$Temp_CRU$Tann+1,
+       14,LIT_meta$Temp_CRU$Tann-1,
+       col=colT,lwd=2,code = 3,angle=90)
+mtext("Tann [°C]", side = 2, col = colT, line = 2)
+abline(h = mean(yT, na.rm = T), col = alpha(colT,alphamean), lty = 6)
+points(14,LIT_meta$Temp_CRU$Tann, col= colT)
+par(new = TRUE)
+plot(ft, yP, col = alpha(colP,alphats), type = "l", axes = FALSE, xlab = "", ylab = "",xlim=xlimi)
+lines(ft,yPsmooth,col=colP)
+arrows(14,LIT_meta$Prec_CRU$Pann[1] +LIT_meta$Prec_CRU$Pann[2],
+       14,LIT_meta$Prec_CRU$Pann[1]-LIT_meta$Prec_CRU$Pann[2],
+       col=colP,lwd=2,code = 3,angle=90)
+axis(4, col.axis = colP, col = colP)
+mtext(side = 4,"Pann [mm]" ,col = colP, padj = 4)
+abline(h = mean(yP, na.rm = T), col = alpha(colP,alphamean), lty = 6)
+points(14,LIT_meta$Prec_CRU$Pann[1], col= colP)
+mtext(side = 1,"ka BP" ,col = 'black', padj = 2)
+
+grid()
+
+
+
+### Plotting Fargher!
+
+ylimiTann = c(0,10)
+ylimiPann = c(500,1500)
+
+time_mask <- as.numeric(rownames(FAR_prc)) > mis_transitions[2] & as.numeric(rownames(FAR_prc)) < mis_transitions[5]
+
+ft <- append(as.numeric(rownames(FAR_prc)[time_mask])*0.001,NA,after=which(FAR_meta$ISR[time_mask]>1500))
+
+yT <- append(FAR.array[time_mask,'Tann',2,1],NA,after=which(FAR_meta$ISR[time_mask]>1500))
+yP <- append(FAR.array[time_mask,'Pann',2,1],NA,after=which(FAR_meta$ISR[time_mask]>1500))
+
+yTsmooth <- append(FAR.array[time_mask,'Tann',2,4],NA,after=which(FAR_meta$ISR[time_mask]>1500))
+yPsmooth <- append(FAR.array[time_mask,'Pann',2,4],NA,after=which(FAR_meta$ISR[time_mask]>1500))
+
+#par(mar=c(3,4,3,4))
+plot(ft,yT , type = "l",axes=TRUE,ylab="",xlim=xlimi,ylim=ylimiTann ,col=alpha(colT,alphats),xlab='',main ='Fargher Lake, Tann and Pann', cex.main =1.5)
+lines(ft,yTsmooth,col=colT)
+
+arrows(14,FAR_meta$Temp_CRU$Tann+1,
+       14,FAR_meta$Temp_CRU$Tann-1,
+       col=colT,lwd=2,code = 3,angle=90)
+mtext("Tann [°C]", side = 2, col = colT, line = 2)
+abline(h = mean(yT, na.rm = T), col = alpha(colT,alphamean), lty = 6)
+points(14,FAR_meta$Temp_CRU$Tann, col= colT)
+par(new = TRUE)
+plot(ft, yP, col = alpha(colP,alphats), type = "l", axes = FALSE, xlab = "", ylab = "",xlim=xlimi)
+lines(ft,yPsmooth,col=colP)
+arrows(14,FAR_meta$Prec_CRU$Pann[1] +FAR_meta$Prec_CRU$Pann[2],
+       14,FAR_meta$Prec_CRU$Pann[1]-FAR_meta$Prec_CRU$Pann[2],
+       col=colP,lwd=2,code = 3,angle=90)
+axis(4, col.axis = colP, col = colP)
+mtext(side = 4,"Pann [mm]" ,col = colP, padj = 4)
+abline(h = mean(yP, na.rm = T), col = alpha(colP,alphamean), lty = 6)
+points(14,FAR_meta$Prec_CRU$Pann[1], col= colP)
+mtext(side = 1,"ka BP" ,col = 'black', padj = 2)
+
+grid()
+dev.off()
+```
+
+## Now, let's have a look at the correlations
+
+```{r, include=FALSE}
+
+corrcol <- rev((colorRampPalette(c("#67001F", "#B2182B", "#D6604D", "#F4A582",
+                               "#FDDBC7", "#FFFFFF", "#D1E5F0", "#92C5DE",
+                               "#4393C3", "#2166AC", "#053061")))(200))
+```
+```{r}
+## Monticchio
+par(mfrow = c(2,3))
+corrplot(cors_EMPD,mar=c(1,0,2,0),
+         title=paste0('Monticchio modern'),col= corrcol)
+for (i in 1:length(dimnames(MNT.array)[[4]])){
+corrplot(cor(MNT.array[,climate_variables,2,i],MNT.array[,climate_variables,2,i]),mar=c(1,0,2,0),
+         title=paste0(dimnames(MNT.array)[[4]][i]),col= corrcol)
+
+#corrplot(cor(MNT.array[,climate_variables,2,1],MNT.array[,climate_variables,2,1]),mar=c(1,0,2,0),
+    #     title=paste0('Correlation in reconstruction'),col= corrcol)
+}
+
+corrplot(cors_NAMPD_TUL,mar=c(1,0,2,0),
+         title=paste0('Tulane modern'),col= corrcol)
+for (i in 1:length(dimnames(TUL.array)[[4]])){
+corrplot(cor(TUL.array[,climate_variables,2,i],TUL.array[,climate_variables,2,i]),mar=c(1,0,2,0),
+         title=paste0(dimnames(TUL.array)[[4]][i]),col= corrcol)
+
+#corrplot(cor(MNT.array[,climate_variables,2,1],MNT.array[,climate_variables,2,1]),mar=c(1,0,2,0),
+    #     title=paste0('Correlation in reconstruction'),col= corrcol)
+}
+
+corrplot(cors_NAMPD_LIT,mar=c(1,0,2,0),
+         title=paste0('Little modern'),col= corrcol)
+for (i in 1:length(dimnames(LIT.array)[[4]])){
+corrplot(cor(LIT.array[,climate_variables,2,i],LIT.array[,climate_variables,2,i]),mar=c(1,0,2,0),
+         title=paste0(dimnames(LIT.array)[[4]][i]),col= corrcol)
+
+#corrplot(cor(MNT.array[,climate_variables,2,1],MNT.array[,climate_variables,2,1]),mar=c(1,0,2,0),
+    #     title=paste0('Correlation in reconstruction'),col= corrcol)
+}
+
+corrplot(cors_NAMPD_FAR,mar=c(1,0,2,0),
+         title=paste0('Fargher modern'),col= corrcol)
+for (i in 1:length(dimnames(FAR.array)[[4]])){
+corrplot(cor(FAR.array[,climate_variables,2,i],FAR.array[,climate_variables,2,i]),mar=c(1,0,2,0),
+         title=paste0(dimnames(FAR.array)[[4]][i]),col= corrcol)
+
+#corrplot(cor(MNT.array[,climate_variables,2,1],MNT.array[,climate_variables,2,1]),mar=c(1,0,2,0),
+    #     title=paste0('Correlation in reconstruction'),col= corrcol)
+}
+```
+
+
+## Now, let's have a look at the simulation data.
+```{r}
+load(paste0(basedrive,"/sirius/datasets/Extract_Simulation_data/BBC.RData"))
+# list_BBC
+load(paste0(basedrive,"/sirius/datasets/Extract_Simulation_data/LOVECLIM_800kyrs.RData"))
+# list_loveclim_800kyrs
+load(paste0(basedrive,"/sirius/datasets/Extract_Simulation_data/LOVECLIM_MIS3.RData"))
+
+#load(paste0(basedrive,"/sirius/datasets/Extract_Simulation_data/FAMOUS_montly.RData"))
+
+# list_loveclim_mis3
+```
+```{r}
+#dimnames(list_BBC[[1]]) #ka (positive) "Tann" "Pann" "Tdjf" "Tjja"
+BBC <- list_BBC[[1]]
+#dimnames(list_loveclim_800kyrs[[1]]) # years (negative) "Tann" "Pann"
+LOVECLIM800 <- list_loveclim_800kyrs[[1]]
+#dimnames(list_loveclim_mis3[[1]]) # years (negative) "Tann" "Pann"
+LOVECLIMMis3 <- list_loveclim_mis3[[1]]
+```
+
+
+```{r}
+# O no! I may have extracted wrongly the FAMOUS
+# To much of a paind in the ass
+# remove
+
+# FAMOUS_monthly <- list_FAMOUS_montly[[1]] #"Tmonth" "Pmonth"
+# range(as.numeric(dimnames(FAMOUS_monthly)[[3]]))
+# missin_famous_years <- seq(from=-120010, to=2390, by = 10)[which(seq(from=-120010, to=2390, by = 10) %!in% round(as.numeric(dimnames(FAMOUS_monthly)[[3]])))]
+# length(as.numeric(dimnames(FAMOUS_monthly)[[3]]))-2
+# years_famous <- round(as.numeric(dimnames(FAMOUS_monthly)[[3]]))
+# length(unique(years_famous)) #12236
+# freq.years <- as.data.frame(table(years_famous))
+# freq.years[] which(freq.years$Freq!=12)
+#-118010, -120010
+```
+```{r}
+time <- as.numeric(dimnames(BBC)[[3]])
+plot(time, BBC["FAR","Tann",], 'l', xlim= xlimi, ylim = c(-10,15), col = "Maroon")
+time <- abs(as.numeric(dimnames(LOVECLIM800)[[3]]))*0.001
+lines(time, LOVECLIM800["FAR","Tann",], 'l', xlim= xlimi, col = "brown1")
+time <- abs(as.numeric(dimnames(LOVECLIMMis3)[[3]]))*0.001
+lines(time, LOVECLIMMis3["FAR","Tann",], 'l', xlim= xlimi, col = "coral")
+
+
+
+time <- as.numeric(dimnames(BBC)[[3]])
+plot(time, BBC["FAR","Pann",], 'l', xlim= xlimi, ylim = c(500,1500), col = "darkblue")
+time <- abs(as.numeric(dimnames(LOVECLIM800)[[3]]))*0.001
+lines(time, LOVECLIM800["FAR","Pann",], 'l', xlim= xlimi, col = "cornflowerblue")
+time <- abs(as.numeric(dimnames(LOVECLIMMis3)[[3]]))*0.001
+lines(time, LOVECLIMMis3["FAR","Pann",], 'l', xlim= xlimi, col = "darkcyan")
+```
+
+SMOOTH THE SIGNALS!
+      tszoo <- zoo(array_filters[,i,j,1],order.by = as.numeric(rownames(list_of_preditions_with_fit[[1]]$fit)))
+      array_filters[,i,j,'filtered'] <-  gaussbandpass(tszoo,minfreq,maxfreq)$filt #filtered signal, between maxfreq and min freq!!!
+      array_filters[,i,j,'trend'] <-  gaussbandpass(tszoo,minfreq,maxfreq)$trend #trend: above maxfreq
+      array_filters[,i,j,'smoothed'] <-  gaussbandpass(tszoo,minfreq,maxfreq)$smoothed #smoothed: above minfeq
+      array_filters[,i,j,'detrended'] <- gaussdetr(tszoo,minfreq)$detr #detrended: below minfreq
+      
+```{r}
+minfreqka = 2
+maxfreqka = 10
+time <- abs(as.numeric(dimnames(LOVECLIMMis3)[[3]]))*0.001
+
+gaussdbpT <- gaussbandpass(zoo(LOVECLIMMis3["FAR","Tann",],order.by=time), per1 = minfreqka, per2= maxfreqka)
+gaussdbpP <- gaussbandpass(zoo(LOVECLIMMis3["FAR","Pann",],order.by=time),per1 = minfreqka, per2=maxfreqka)
+
+
+plot(time, LOVECLIMMis3["FAR","Tann",], 'l', xlim= xlimi, col = alpha("coral",0.2))
+lines(gaussdbpT$smoothed, col = "coral")
+
+
+plot(time, LOVECLIMMis3["FAR","Pann",], 'l', xlim= xlimi, col = alpha("darkcyan",0.2))
+lines(gaussdbpP$smoothed, col = "darkcyan")
+
+cor(LOVECLIMMis3["FAR","Tann",],LOVECLIMMis3["FAR","Pann",])
+cor(gaussdbpT$smoothed,gaussdbpP$smoothed)
+cor(gaussdbpT$filt,gaussdbpP$filt)
+
+#plot(gaussdetr$detr)
+```
+
+
+
+```{r}
+
+time <- abs(as.numeric(dimnames(LOVECLIM800)[[3]]))*0.001
+gaussdbpT <- gaussbandpass(zoo(LOVECLIM800["FAR","Tann",],order.by=time),per1 = minfreqka, per2= maxfreqka)
+gaussdbpP <- gaussbandpass(zoo(LOVECLIM800["FAR","Pann",],order.by=time),per1 = minfreqka, per2=maxfreqka)
+
+
+plot(time, LOVECLIM800["FAR","Tann",], 'l', xlim= xlimi, col = alpha("brown1",0.2))
+lines(gaussdbpT$smoothed, col = "brown1")
+
+
+
+
+plot(time, LOVECLIM800["FAR","Pann",], 'l', xlim= xlimi, col = alpha("cornflowerblue",0.2))
+lines(gaussdbpP$smoothed, col = "cornflowerblue")
+
+
+cor(LOVECLIM800["FAR","Tann",],LOVECLIM800["FAR","Pann",])
+cor(gaussdbpT$smoothed,gaussdbpP$smoothed)
+cor(gaussdbpT$filt,gaussdbpP$filt)
+plot(gaussdbpT$filt) # the model is too row for filters!
+```
+
+
+```{r}
+time <- as.numeric(dimnames(BBC)[[3]])
+gaussdbpT <- gaussbandpass(zoo(BBC["FAR","Tann",],order.by=time),per1 = minfreqka, per2= maxfreqka)
+gaussdbpP <- gaussbandpass(zoo(BBC["FAR","Pann",],order.by=time),per1 = minfreqka, per2=maxfreqka)
+
+
+plot(time, BBC["FAR","Tann",], 'l', xlim= xlimi, col = alpha("Maroon",0.2))
+lines(gaussdbpT$smoothed, col = "Maroon")
+plot(time, BBC["FAR","Pann",], 'l', xlim= xlimi, col = alpha("darkblue",0.2))
+lines(gaussdbpP$smoothed, col = "darkblue")
+
+cor(BBC["FAR","Tann",],BBC["FAR","Pann",])
+cor(gaussdbpT$smoothed,gaussdbpP$smoothed)
+cor(gaussdbpT$filt,gaussdbpP$filt)
+plot(gaussdbpT$filt) # the model is too row for filters!
+
+```
+
+### Just create and array for LOVECLIMMis3
+
+creating array loveclim with filters (saved since it takes some time)
+```
+minfreqka = 2
+maxfreqka = 10
+  array.LOVECLIMMis3 <- array(dim = c(dim(LOVECLIMMis3),5))
+  dimnames(array.LOVECLIMMis3) <- dimnames(LOVECLIMMis3)
+  dimnames(array.LOVECLIMMis3)[[4]]<- c('unfiltered','filtered','trend','smoothed','detrended') 
+
+  time <- as.numeric(dimnames(LOVECLIMMis3)[[3]])*0.001
+    dimnames(array.LOVECLIMMis3)[[3]] <- time
+  # filter: between maxfreq and min freq
+  # trend: above maxfreq
+  # smooth: above minfreq
+  # detrend: below minfreq
+  array.LOVECLIMMis3[,,,1] <- LOVECLIMMis3
+  
+  for (site in dimnames(LOVECLIMMis3)[[1]]){
+    print(site)
+  for (var in dimnames(LOVECLIMMis3)[[2]]) {
+    print(var)
+      tszoo <- zoo(LOVECLIMMis3[site,var,],order.by=time)
+      gaussbpasss <- gaussbandpass(tszoo,minfreqka,maxfreqka)
+      gaussdetrrr <- gaussdetr(tszoo,minfreqka)
+      
+      array.LOVECLIMMis3[site,var,,'filtered'] <- gaussbpasss$filt #filtered signal, between maxfreq and min freq
+      array.LOVECLIMMis3[site,var,,'trend'] <-  gaussbpasss$trend #trend: above maxfreq
+      array.LOVECLIMMis3[site,var,,'smoothed'] <-  gaussbpasss$smoothed #smoothed: above minfeq
+      array.LOVECLIMMis3[site,var,,'detrended'] <- gaussdetrrr$detr #detrended: below minfreq
+      
+
+  }
+  }
+```
+
+
+```
+save(array.LOVECLIMMis3,file=paste0(projectdir,"/array_LOVECLIMMis3.Rdata"))
+
+```
+
+
+```{r}
+load(file=paste0(projectdir,"/array_LOVECLIMMis3.Rdata"))
+```
+
+
+```{r}
+for (site in dimnames(LOVECLIMMis3)[[1]]){
+    print(site)
+  for (var in dimnames(LOVECLIMMis3)[[2]]) {  
+        plot(abs(as.numeric(dimnames(array.LOVECLIMMis3)[[3]])), array.LOVECLIMMis3[site,var,,1], 'l', xlim= c(70,10), col = alpha("coral",0.2), main = paste0(site,' ',var))
+      lines(abs(as.numeric(dimnames(array.LOVECLIMMis3)[[3]])),array.LOVECLIMMis3[site,var,,"smoothed"], col = "coral", xlim = c(70,10))
+  }
+}
+```
+### Do plots with simulations for comparison
+
+```{r}
+#pdf(paste0(plotsdir,"/test_ts_with_sum.pdf"),bg= "transparent", width = 15, height = 10)
+#par(mfrow=c(2,2))
+```
+
+
+```{r}
+xlimi = c(mis_transitions[5]*0.001,mis_transitions[2]*0.001)
+
+ylimiTann = c(5,22)
+ylimiPann = c(300,1300)
+
+time_mask <- as.numeric(rownames(MNT_prc)) > mis_transitions[2] & as.numeric(rownames(MNT_prc)) < mis_transitions[5]
+new_NA_index <- which((1:length(rownames(MNT_prc)))[time_mask] == 188)
+
+ft <- append(as.numeric(rownames(MNT_prc)[time_mask])*0.001,NA,new_NA_index)
+
+yT <- append(MNT.array[time_mask,'Tann',2,1],NA,new_NA_index)
+yP <- append(MNT.array[time_mask,'Pann',2,1],NA,new_NA_index)
+
+yTsmooth <- append(MNT.array[time_mask,'Tann',2,4],NA,new_NA_index)
+yPsmooth <- append(MNT.array[time_mask,'Pann',2,4],NA,new_NA_index)
+
+# Reconstructions plot
+par(mar=c(3,4,2,4))
+plot(ft,yT , type = "l",axes=TRUE,ylab="",xlim=xlimi,ylim=ylimiTann,col=alpha(colT,alphats),xlab='',main ='Monticchio, LOVECLIM gird point and WAPLS reconsctruction for Tann')
+lines(ft,yTsmooth,col=colT)
+
+arrows(14,Monticchio$Temp_ClimExpl['T','Tann']+Monticchio$Temp_ClimExpl['sd','Tann'],
+       14,Monticchio$Temp_ClimExpl['T','Tann']-Monticchio$Temp_ClimExpl['sd','Tann'],
+       col=colT,lwd=2,code = 3,angle=90)
+mtext("Mean annual temperature [°C]", side = 2, col = colT, line = 2)
+abline(h = mean(yT, na.rm = T), col = alpha(colT,alphamean), lty = 6)
+time <- abs(as.numeric(dimnames(array.LOVECLIMMis3)[[3]]))*0.001
+
+# add loveclim
+lines(abs(as.numeric(dimnames(array.LOVECLIMMis3)[[3]])), array.LOVECLIMMis3["MNT","Tann",,1], 'l', xlim= xlimi, col = alpha("coral",0.2))
+  lines(abs(as.numeric(dimnames(array.LOVECLIMMis3)[[3]])),array.LOVECLIMMis3["MNT","Tann",,"smoothed"], col = "coral", xlim = xlimi)
+  abline(h = mean(array.LOVECLIMMis3["MNT","Tann",,1]), col = alpha("coral",alphamean), lty = 6)
+mtext(side = 1,"ka BP" ,col = 'black', padj = 3)
+   legend("topleft", legend = c("Proxy reconstruction (WAPLS)","LOVECLIM_MIS3","BBC","LOVECLIM_800kyrs"), col = c("black","coral","Maroon","goldenrod3"), lty=1, bty='n')
+
+grid()
+
+timebbc <- as.numeric(dimnames(BBC)[[3]])
+lines(timebbc, BBC["MNT","Tann",], 'l', xlim= xlimi, ylim = ylimiTann, col = "Maroon")
+time8 <- abs(as.numeric(dimnames(LOVECLIM800)[[3]]))*0.001
+lines(time8, LOVECLIM800["MNT","Tann",], 'l', xlim= xlimi,ylim = ylimiPann, col ="goldenrod3")
+
+
+# par(new = TRUE)
+# Prec plot
+plot(ft, yP, col = alpha(colP,alphats), type = "l", axes = T, xlab = "", ylab = "",xlim=xlimi, ylim=ylimiPann,
+     main ='Monticchio, LOVECLIM gird point and WAPLS reconsctruction for Pann')
+lines(ft,yPsmooth,col=colP)
+arrows(14,Monticchio$Prec_ClimExpl['P','Pann']+Monticchio$Prec_ClimExpl['sd','Pann'],
+       14,Monticchio$Prec_ClimExpl['P','Pann']-Monticchio$Prec_ClimExpl['sd','Pann'],
+       col=colP,lwd=2,code = 3,angle=90)
+axis(2, col.axis = colP, col = colP)
+mtext(side = 2,"Annual precipitation [mm]" ,col = colP, padj = -4)
+abline(h = mean(yP, na.rm = T), col = alpha(colP,alphamean), lty = 6)
+mtext(side = 1,"ka BP" ,col = 'black', padj = 3)
+
+  lines(abs(as.numeric(dimnames(array.LOVECLIMMis3)[[3]])), array.LOVECLIMMis3["MNT","Pann",,1], 'l', xlim= xlimi,ylim=ylimiPann, col = alpha("darkcyan",0.2))
+  lines(abs(as.numeric(dimnames(array.LOVECLIMMis3)[[3]])),array.LOVECLIMMis3["MNT","Pann",,"smoothed"], col = "darkcyan", xlim = xlimi, ylim=ylimiPann)
+  abline(h = mean(array.LOVECLIMMis3["MNT","Pann",,1]), col = alpha("darkcyan",alphamean), lty = 6)
+   legend("topleft", legend = c("Proxy reconstruction (WAPLS)","LOVECLIM","BBC"), col = c("blue","darkcyan","darkblue"), lty=1, bty='n')
+grid()
+
+timebbc <- as.numeric(dimnames(BBC)[[3]])
+lines(timebbc, BBC["MNT","Pann",], 'l', xlim= xlimi, ylim = ylimiTann, col = "darkblue")
+
+
+```
+
+
+```{r}
+### Plotting Tulane!
+
+ylimiTann = c(10,28) 
+ylimiPann = c(400,2300)
+
+time_mask <- as.numeric(rownames(TUL_prc)) > mis_transitions[2] & as.numeric(rownames(TUL_prc)) < mis_transitions[5]
+
+ft <- append(as.numeric(rownames(TUL_prc)[time_mask])*0.001,NA,after=which(TUL_meta$ISR[time_mask]>1500))
+
+yT <- append(TUL.array[time_mask,'Tann',2,1],NA,after=which(TUL_meta$ISR[time_mask]>1500))
+yP <- append(TUL.array[time_mask,'Pann',2,1],NA,after=which(TUL_meta$ISR[time_mask]>1500))
+
+yTsmooth <- append(TUL.array[time_mask,'Tann',2,4],NA,after=which(TUL_meta$ISR[time_mask]>1500))
+yPsmooth <- append(TUL.array[time_mask,'Pann',2,4],NA,after=which(TUL_meta$ISR[time_mask]>1500))
+
+par(mar=c(3,4,2,4))
+plot(ft,yT , type = "l",axes=TRUE,ylab="",xlim=xlimi,ylim=ylimiTann ,col=alpha(colT,alphats),xlab='',main ='Lake Tulane, LOVECLIM gird point and WAPLS reconsctruction for Tann')
+lines(ft,yTsmooth,col=colT)
+
+arrows(14,TUL_meta$Temp_CRU$Tann+1,
+       14,TUL_meta$Temp_CRU$Tann-1,
+       col=colT,lwd=2,code = 3,angle=90)
+mtext("Mean annual temperature [°C]", side = 2, col = colT, line = 2)
+abline(h = mean(yT, na.rm = T), col = alpha(colT,alphamean), lty = 6)
+points(14,TUL_meta$Temp_CRU$Tann, col= colT)
+
+# add loveclim
+lines(abs(as.numeric(dimnames(array.LOVECLIMMis3)[[3]])), array.LOVECLIMMis3["TUL","Tann",,1], 'l', xlim= xlimi, col = alpha("coral",0.2))
+  lines(abs(as.numeric(dimnames(array.LOVECLIMMis3)[[3]])),array.LOVECLIMMis3["TUL","Tann",,"smoothed"], col = "coral", xlim = xlimi)
+  abline(h = mean(array.LOVECLIMMis3["TUL","Tann",,1]), col = alpha("coral",alphamean), lty = 6)
+mtext(side = 1,"ka BP" ,col = 'black', padj = 3)
+
+
+
+legend("topleft", legend = c("Proxy reconstruction (WAPLS)","LOVECLIM_MIS3","BBC","LOVECLIM_800kyrs"), col = c("black","coral","Maroon","goldenrod3"), lty=1, bty='n')
+
+grid()
+time8 <- abs(as.numeric(dimnames(LOVECLIM800)[[3]]))*0.001
+lines(time8, LOVECLIM800["TUL","Tann",], 'l', xlim= xlimi,ylim = ylimiPann, col ="goldenrod3")
+
+timebbc <- as.numeric(dimnames(BBC)[[3]])
+lines(timebbc, BBC["TUL","Tann",], 'l', xlim= xlimi, ylim = ylimiTann, col = "Maroon")
+#par(new = TRUE)
+
+
+
+########################
+
+plot(ft, yP, col = alpha(colP,alphats), type = "l", axes = T, xlab = "", ylab = "",xlim=xlimi,ylim = ylimiPann, main = 'Lake Tulane, LOVECLIM gird point and WAPLS reconsctruction for Pann')
+lines(ft,yPsmooth,col=colP)
+arrows(14,TUL_meta$Prec_CRU$Pann[1] +TUL_meta$Prec_CRU$Pann[2],
+       14,TUL_meta$Prec_CRU$Pann[1]-TUL_meta$Prec_CRU$Pann[2],
+       col=colP,lwd=2,code = 3,angle=90)
+axis(2, col.axis = colP, col = colP)
+mtext(side = 2,"Annual precipitation [mm]" ,col = colP, padj = -4)
+abline(h = mean(yP, na.rm = T), col = alpha(colP,alphamean), lty = 6)
+points(14,TUL_meta$Prec_CRU$Pann[1], col= colP)
+mtext(side = 1,"ka BP" ,col = 'black', padj = 3)
+
+  lines(abs(as.numeric(dimnames(array.LOVECLIMMis3)[[3]])), array.LOVECLIMMis3["TUL","Pann",,1], 'l', xlim= xlimi,ylim=ylimiPann, col = alpha("darkcyan",0.2))
+  lines(abs(as.numeric(dimnames(array.LOVECLIMMis3)[[3]])),array.LOVECLIMMis3["TUL","Pann",,"smoothed"], col = "darkcyan", xlim = xlimi, ylim=ylimiPann)
+  abline(h = mean(array.LOVECLIMMis3["TUL","Pann",,1]), col = alpha("darkcyan",alphamean), lty = 6)
+   legend("topleft", legend = c("Proxy reconstruction (WAPLS)","LOVECLIM","BBC"), col = c("blue","darkcyan","darkblue"), lty=1, bty='n')
+grid()
+
+timebbc <- as.numeric(dimnames(BBC)[[3]])
+lines(timebbc, BBC["TUL","Pann",], 'l', xlim= xlimi, ylim = ylimiTann, col = "darkblue")
+
+```
+
+
+```{r}
+### Plotting Little Lake!
+
+ylimiTann = c(-7,17)
+ylimiPann = c(200,2100)
+
+time_mask <- as.numeric(rownames(LIT_prc)) > mis_transitions[2] & as.numeric(rownames(LIT_prc)) < mis_transitions[5]
+
+ft <- as.numeric(rownames(LIT_prc)[time_mask])*0.001
+yT <- LIT.array[time_mask,'Tann',2,1]
+yP <- LIT.array[time_mask,'Pann',2,1]
+
+yTsmooth <- LIT.array[time_mask,'Tann',2,4]
+yPsmooth <- LIT.array[time_mask,'Pann',2,4]
+
+par(mar=c(3,4,2,4))
+
+# 
+plot(ft,yT , type = "l",axes=TRUE,ylab="",xlim=xlimi,ylim=ylimiTann ,col=alpha(colT,alphats),xlab='',main ='Little Lake, LOVECLIM gird point and WAPLS reconsctruction for Tann')
+lines(ft,yTsmooth,col=colT)
+
+arrows(14,LIT_meta$Temp_CRU$Tann+1,
+       14,LIT_meta$Temp_CRU$Tann-1,
+       col=colT,lwd=2,code = 3,angle=90)
+mtext("Mean annual temperature [°C]", side = 2, col = colT, line = 2)
+abline(h = mean(yT, na.rm = T), col = alpha(colT,alphamean), lty = 6)
+points(14,LIT_meta$Temp_CRU$Tann, col= colT)
+mtext(side = 1,"ka BP" ,col = 'black', padj = 3)
+
+#Temp Loveclim
+  lines(abs(as.numeric(dimnames(array.LOVECLIMMis3)[[3]])), array.LOVECLIMMis3["LIT","Tann",,1], 'l', xlim= xlimi,ylim=ylimiTann, col = alpha("coral",0.2))
+  lines(abs(as.numeric(dimnames(array.LOVECLIMMis3)[[3]])),array.LOVECLIMMis3["LIT","Tann",,"smoothed"], col = "coral", xlim = xlimi, ylim=ylimiTann)
+  abline(h = mean(array.LOVECLIMMis3["LIT","Tann",,1]), col = alpha("coral",alphamean), lty = 6)
+   legend("topleft", legend = c("Proxy reconstruction (WAPLS)","LOVECLIM","BBC"), col = c("black","coral","Maroon"), lty=1, bty='n')
+
+grid()
+
+timebbc <- as.numeric(dimnames(BBC)[[3]])
+lines(timebbc, BBC["LIT","Tann",], 'l', xlim= xlimi, ylim = ylimiTann, col = "Maroon")
+#par(new = TRUE)
+
+#########################
+# prec
+plot(ft, yP, col = alpha(colP,alphats), type = "l", axes = T, xlab = "", ylab = "",xlim=xlimi,ylim = ylimiPann, main = 'Little Lake, LOVECLIM gird point and WAPLS reconsctruction for Pann')
+lines(ft,yPsmooth,col=colP)
+arrows(14,LIT_meta$Prec_CRU$Pann[1] +LIT_meta$Prec_CRU$Pann[2],
+       14,LIT_meta$Prec_CRU$Pann[1]-LIT_meta$Prec_CRU$Pann[2],
+       col=colP,lwd=2,code = 3,angle=90)
+axis(2, col.axis = colP, col = colP)
+mtext(side = 2,"Annual precipitation [mm]" ,col = colP, padj = -4)
+abline(h = mean(yP, na.rm = T), col = alpha(colP,alphamean), lty = 6)
+points(14,LIT_meta$Prec_CRU$Pann[1], col= colP)
+mtext(side = 1,"ka BP" ,col = 'black', padj = 3)
+
+#Prec Loveclim
+  lines(abs(as.numeric(dimnames(array.LOVECLIMMis3)[[3]])), array.LOVECLIMMis3["LIT","Pann",,1], 'l', xlim= xlimi,ylim=ylimiPann, col = alpha("darkcyan",0.2))
+  lines(abs(as.numeric(dimnames(array.LOVECLIMMis3)[[3]])),array.LOVECLIMMis3["LIT","Pann",,"smoothed"], col = "darkcyan", xlim = xlimi, ylim=ylimiPann)
+  abline(h = mean(array.LOVECLIMMis3["LIT","Pann",,1]), col = alpha("darkcyan",alphamean), lty = 6)
+ legend("topleft", legend = c("Proxy reconstruction (WAPLS)","LOVECLIM"), col = c("blue","darkcyan"), lty=1, bty='n')
+
+grid()
+
+   legend("topleft", legend = c("Proxy reconstruction (WAPLS)","LOVECLIM","BBC"), col = c("blue","darkcyan","darkblue"), lty=1, bty='n')
+grid()
+
+timebbc <- as.numeric(dimnames(BBC)[[3]])
+lines(timebbc, BBC["LIT","Pann",], 'l', xlim= xlimi, ylim = ylimiTann, col = "darkblue")
+```
+```{r}
+### Plotting Fargher!
+
+ylimiTann = c(-7,12)
+ylimiPann = c(400,1800)
+
+time_mask <- as.numeric(rownames(FAR_prc)) > mis_transitions[2] & as.numeric(rownames(FAR_prc)) < mis_transitions[5]
+
+ft <- append(as.numeric(rownames(FAR_prc)[time_mask])*0.001,NA,after=which(FAR_meta$ISR[time_mask]>1500))
+
+yT <- append(FAR.array[time_mask,'Tann',2,1],NA,after=which(FAR_meta$ISR[time_mask]>1500))
+yP <- append(FAR.array[time_mask,'Pann',2,1],NA,after=which(FAR_meta$ISR[time_mask]>1500))
+
+yTsmooth <- append(FAR.array[time_mask,'Tann',2,4],NA,after=which(FAR_meta$ISR[time_mask]>1500))
+yPsmooth <- append(FAR.array[time_mask,'Pann',2,4],NA,after=which(FAR_meta$ISR[time_mask]>1500))
+
+par(mar=c(3,4,2,4))
+plot(ft,yT , type = "l",axes=TRUE,ylab="",xlim=xlimi,ylim=ylimiTann ,col=alpha(colT,alphats),xlab='',main ='Fargher Lake, LOVECLIM gird point and WAPLS reconsctruction for Tann')
+lines(ft,yTsmooth,col=colT)
+
+arrows(14,FAR_meta$Temp_CRU$Tann+1,
+       14,FAR_meta$Temp_CRU$Tann-1,
+       col=colT,lwd=2,code = 3,angle=90)
+mtext("Mean annual temperature [°C]", side = 2, col = colT, line = 2)
+abline(h = mean(yT, na.rm = T), col = alpha(colT,alphamean), lty = 6)
+points(14,FAR_meta$Temp_CRU$Tann, col= colT)
+
+# add loveclim
+lines(abs(as.numeric(dimnames(array.LOVECLIMMis3)[[3]])), array.LOVECLIMMis3["FAR","Tann",,1], 'l', xlim= xlimi, col = alpha("coral",0.2))
+  lines(abs(as.numeric(dimnames(array.LOVECLIMMis3)[[3]])),array.LOVECLIMMis3["FAR","Tann",,"smoothed"], col = "coral", xlim = xlimi)
+  abline(h = mean(array.LOVECLIMMis3["FAR","Tann",,1]), col = alpha("coral",alphamean), lty = 6)
+mtext(side = 1,"ka BP" ,col = 'black', padj = 3)
+
+legend("topleft", legend = c("Proxy reconstruction (WAPLS)","LOVECLIM","BBC"), col = c("black","coral","Maroon"), lty=1, bty='n')
+
+grid()
+
+timebbc <- as.numeric(dimnames(BBC)[[3]])
+lines(timebbc, BBC["FAR","Tann",], 'l', xlim= xlimi, ylim = ylimiTann, col = "Maroon")
+#par(new = TRUE)
+
+plot(ft, yP, col = alpha(colP,alphats), type = "l", axes = T, xlab = "", ylab = "",xlim=xlimi,ylim = ylimiPann, main = 'Fargher Lake, LOVECLIM gird point and WAPLS reconsctruction for Pann')
+lines(ft,yPsmooth,col=colP)
+arrows(14,FAR_meta$Prec_CRU$Pann[1] +FAR_meta$Prec_CRU$Pann[2],
+       14,FAR_meta$Prec_CRU$Pann[1]-FAR_meta$Prec_CRU$Pann[2],
+       col=colP,lwd=2,code = 3,angle=90)
+axis(2, col.axis = colP, col = colP)
+mtext(side = 2,"Annual precipitation [mm]" ,col = colP, padj = -4)
+abline(h = mean(yP, na.rm = T), col = alpha(colP,alphamean), lty = 6)
+points(14,FAR_meta$Prec_CRU$Pann[1], col= colP)
+mtext(side = 1,"ka BP" ,col = 'black', padj = 3)
+
+  lines(abs(as.numeric(dimnames(array.LOVECLIMMis3)[[3]])), array.LOVECLIMMis3["FAR","Pann",,1], 'l', xlim= xlimi,ylim=ylimiPann, col = alpha("darkcyan",0.2))
+  lines(abs(as.numeric(dimnames(array.LOVECLIMMis3)[[3]])),array.LOVECLIMMis3["FAR","Pann",,"smoothed"], col = "darkcyan", xlim = xlimi, ylim=ylimiPann)
+  abline(h = mean(array.LOVECLIMMis3["FAR","Pann",,1]), col = alpha("darkcyan",alphamean), lty = 6)
+ legend("topleft", legend = c("Proxy reconstruction (WAPLS)","LOVECLIM"), col = c("blue","darkcyan"), lty=1, bty='n')
+grid()
+
+   legend("topleft", legend = c("Proxy reconstruction (WAPLS)","LOVECLIM","BBC"), col = c("blue","darkcyan","darkblue"), lty=1, bty='n')
+grid()
+
+timebbc <- as.numeric(dimnames(BBC)[[3]])
+lines(timebbc, BBC["FAR","Pann",], 'l', xlim= xlimi, ylim = ylimiTann, col = "darkblue")
+```
+
+```
+source(paste0(projectdir,"/plot_with_simulations_all_together.R"))
+source(paste0(projectdir,"/plot_with_simulations_all_together.R"))
+
+```
+
+```{r}
+
+print("Monticchio")
+pred <- MNT_predictions[["Tann"]]$fit
+tszoo <- zoo(pred[,2],order.by = as.numeric(rownames(pred)))
+centennial_filter <-  gaussbandpass(tszoo,100,1000)$filt #filtered signal, between maxfreq and min freq!!!
+millennial_filter <-  gaussbandpass(tszoo,1000,10000)$filt #filtered signal, between maxfreq and min freq!!!
+decadal_filter <- gaussdetr(tszoo,100)$detr #detrended: below minfreq
+
+
+pred1 <- MNT_predictions[["Pann"]]$fit
+tszoo1 <- zoo(pred1[,2],order.by = as.numeric(rownames(pred)))
+centennial_filter1 <-  gaussbandpass(tszoo1,100,1000)$filt #filtered signal, between maxfreq and min freq!!!
+millennial_filter1 <-  gaussbandpass(tszoo1,1000,10000)$filt #filtered signal, between maxfreq and min freq!!!
+decadal_filter1 <- gaussdetr(tszoo1,100)$detr #detrended: below minfreq
+
+print('>10k')
+cor(MNT.array[,"Tann",2,"trend"],MNT.array[,"Pann",2,"trend"])
+print("2k - 10k")
+cor(MNT.array[,"Tann",2,"smoothed"],MNT.array[,"Pann",2,"smoothed"])
+print("1k - 10k")
+cor(millennial_filter,millennial_filter1)
+print("<2k")
+cor(MNT.array[,"Tann",2,"detrended"],MNT.array[,"Pann",2,"detrended"])
+print("0.1k - 1k")
+cor(centennial_filter,centennial_filter1)
+print("< 0.1k")
+cor(decadal_filter,decadal_filter1)
+
+#####
+# Tulane
+print("Tulane")
+pred <- TUL_predictions[["Tann"]]$fit
+tszoo <- zoo(pred[,2],order.by = as.numeric(rownames(pred)))
+centennial_filter <-  gaussbandpass(tszoo,100,1000)$filt #filtered signal, between maxfreq and min freq!!!
+millennial_filter <-  gaussbandpass(tszoo,1000,10000)$filt #filtered signal, between maxfreq and min freq!!!
+decadal_filter <- gaussdetr(tszoo,100)$detr #detrended: below minfreq
+
+
+pred1 <- TUL_predictions[["Pann"]]$fit
+tszoo1 <- zoo(pred1[,2],order.by = as.numeric(rownames(pred)))
+centennial_filter1 <-  gaussbandpass(tszoo1,100,1000)$filt #filtered signal, between maxfreq and min freq!!!
+millennial_filter1 <-  gaussbandpass(tszoo1,1000,10000)$filt #filtered signal, between maxfreq and min freq!!!
+decadal_filter1 <- gaussdetr(tszoo1,100)$detr #detrended: below minfreq
+
+print('>10k')
+cor(TUL.array[,"Tann",2,"trend"],TUL.array[,"Pann",2,"trend"])
+print("2k - 10k")
+cor(TUL.array[,"Tann",2,"smoothed"],TUL.array[,"Pann",2,"smoothed"])
+print("1k - 10k")
+cor(millennial_filter,millennial_filter1)
+print("<2k")
+cor(TUL.array[,"Tann",2,"detrended"],TUL.array[,"Pann",2,"detrended"])
+print("0.1k - 1k")
+cor(centennial_filter,centennial_filter1)
+print("< 0.1k")
+cor(decadal_filter,decadal_filter1)
+
+
+
+print("Little Lake")
+# Little
+# test for centennial filter
+pred <- LIT_predictions[["Tann"]]$fit
+tszoo <- zoo(pred[,2],order.by = as.numeric(rownames(pred)))
+centennial_filter <-  gaussbandpass(tszoo,100,1000)$filt #filtered signal, between maxfreq and min freq!!!
+millennial_filter <-  gaussbandpass(tszoo,1000,10000)$filt #filtered signal, between maxfreq and min freq!!!
+decadal_filter <- gaussdetr(tszoo,100)$detr #detrended: below minfreq
+
+
+pred1 <- LIT_predictions[["Pann"]]$fit
+tszoo1 <- zoo(pred1[,2],order.by = as.numeric(rownames(pred)))
+centennial_filter1 <-  gaussbandpass(tszoo1,100,1000)$filt #filtered signal, between maxfreq and min freq!!!
+millennial_filter1 <-  gaussbandpass(tszoo1,1000,10000)$filt #filtered signal, between maxfreq and min freq!!!
+decadal_filter1 <- gaussdetr(tszoo1,100)$detr #detrended: below minfreq
+
+print('>10k')
+cor(LIT.array[,"Tann",2,"trend"],LIT.array[,"Pann",2,"trend"])
+print("2k - 10k")
+cor(LIT.array[,"Tann",2,"smoothed"],LIT.array[,"Pann",2,"smoothed"])
+print("1k - 10k")
+cor(millennial_filter,millennial_filter1)
+print("<2k")
+cor(LIT.array[,"Tann",2,"detrended"],LIT.array[,"Pann",2,"detrended"])
+print("0.1k - 1k")
+cor(centennial_filter,centennial_filter1)
+print("< 0.1k")
+cor(decadal_filter,decadal_filter1)
+
+
+
+print("Fargher Lake")
+# Fargher
+pred <- FAR_predictions[["Tann"]]$fit
+tszoo <- zoo(pred[,2],order.by = as.numeric(rownames(pred)))
+centennial_filter <-  gaussbandpass(tszoo,100,1000)$filt #filtered signal, between maxfreq and min freq!!!
+millennial_filter <-  gaussbandpass(tszoo,1000,10000)$filt #filtered signal, between maxfreq and min freq!!!
+decadal_filter <- gaussdetr(tszoo,100)$detr #detrended: below minfreq
+
+
+pred1 <- FAR_predictions[["Pann"]]$fit
+tszoo1 <- zoo(pred1[,2],order.by = as.numeric(rownames(pred)))
+centennial_filter1 <-  gaussbandpass(tszoo1,100,1000)$filt #filtered signal, between maxfreq and min freq!!!
+millennial_filter1 <-  gaussbandpass(tszoo1,1000,10000)$filt #filtered signal, between maxfreq and min freq!!!
+decadal_filter1 <- gaussdetr(tszoo1,100)$detr #detrended: below minfreq
+
+print('>10k')
+cor(FAR.array[,"Tann",2,"trend"],FAR.array[,"Pann",2,"trend"])
+print("2k - 10k")
+cor(FAR.array[,"Tann",2,"smoothed"],FAR.array[,"Pann",2,"smoothed"])
+print("1k - 10k")
+cor(millennial_filter,millennial_filter1)
+print("<2k")
+cor(FAR.array[,"Tann",2,"detrended"],FAR.array[,"Pann",2,"detrended"])
+print("0.1k - 1k")
+cor(centennial_filter,centennial_filter1)
+print("< 0.1k")
+cor(decadal_filter,decadal_filter1)
+```
+
+
+```{r}
+### Filtered plot
+# par(mar=c(2,4,1.2,4))
+# plot(millennial_filter, type = 'l',main='Millennial signal Tann & Pann', ylab = "Mean annual temperature [C]", xlab = 'ka')
+# par(new=TRUE)
+# plot(millennial_filter1, type = 'l',main='',ylab = '',axes=F, col=colP)
+# axis(4, col.axis = colP, col = colP)
+# mtext(side = 4,"Annual precipitation [mm]" ,col = colP, padj = 4)
+# 
+# par(mar=c(2,4,1.2,4))
+# plot(centennial_filter, type = 'l',main='centennial signal Tann & Pann', ylab = "Mean annual temperature [C]", xlab = 'ka')
+# par(new=TRUE)
+# plot(centennial_filter1, type = 'l',main='',ylab = '',axes=F, col=colP)
+# axis(4, col.axis = colP, col = colP)
+# mtext(side = 4,"Annual precipitation [mm]" ,col = colP, padj = 4)
+# 
+# par(mar=c(2,4,1.2,4))
+# plot(decadal_filter, type = 'l',main='decadal signal Tann & Pann', ylab = "Mean annual temperature [C]", xlab = 'ka')
+# par(new=TRUE)
+# plot(decadal_filter1, type = 'l',main='',ylab = '',axes=F, col=colP)
+# axis(4, col.axis = colP, col = colP)
+# mtext(side = 4,"Annual precipitation [mm]" ,col = colP, padj = 4)
+
+```
+
+### Do expanded array filters
+```{r}
+array_filters_expanded <- function(array_of_standard_filters){
+  array_filters_expanded <- array(dim= c(dim(array_of_standard_filters)[1:3], 9) )
+  array_filters_expanded[,,,c(1:5)] <- array_of_standard_filters
+  
+  dimnames(array_filters_expanded)[[1]] <- dimnames(array_of_standard_filters)[[1]] # time
+  dimnames(array_filters_expanded)[[2]] <- dimnames(array_of_standard_filters)[[2]] # clim variables
+  dimnames(array_filters_expanded)[[3]] <- dimnames(array_of_standard_filters)[[3]] # components
+  dimnames(array_filters_expanded)[[4]] <- c('unfiltered','filtered','trend','smoothed','detrended','millennial','<1000yrs','centennial','<100yrs') #filters
+
+  
+  # filter: between maxfreq and min freq
+  # trend: above maxfreq
+  # smooth: above minfreq
+  # detrend: below minfreq
+  
+  time_core <- as.numeric(dimnames(array_of_standard_filters)[[1]])
+  
+  # loop on clim variables
+  for (i in 1:length(dimnames(array_of_standard_filters)[[2]])){
+    
+    # loop on components
+    for (j in c(1:5)){
+      
+      tszoo <- zoo(array_filters_expanded[,i,j,1],order.by = time_core)
+      
+      array_filters_expanded[,i,j,'millennial'] <-  gaussbandpass(tszoo,1000,10000)$filt 
+      array_filters_expanded[,i,j,'<1000yrs'] <-  gaussdetr(tszoo,1000)$detr # below 100 years (noise, doesn't make sense for cores)
+
+      array_filters_expanded[,i,j,'centennial'] <-  gaussbandpass(tszoo,100,1000)$filt  #trend: above maxfreq
+      array_filters_expanded[,i,j,'<100yrs'] <-  gaussdetr(tszoo,100)$detr # below 100 years (noise, doesn't make sense for cores)
+
+    }
+    
+  }
+return(array_filters_expanded)
+}
+
+```
+```{r}
+pred <- LIT_predictions[["Tann"]]$fit
+tszoo <- zoo(pred[,2],order.by = as.numeric(rownames(pred)))
+centennial_filter <-  gaussbandpass(tszoo,100,1000)$filt #filtered signal, between maxfreq and min freq!!!
+millennial_filter <-  gaussbandpass(tszoo,1000,10000)$filt #filtered signal, between maxfreq and min freq!!!
+decadal_filter <- gaussdetr(tszoo,100)$detr #detrended: below minfreq
+
+```
+
+```{r}
+MNT.exp.array <- array_filters_expanded(MNT.array)
+LIT.exp.array <- array_filters_expanded(LIT.array)
+TUL.exp.array <- array_filters_expanded(TUL.array)
+FAR.exp.array <- array_filters_expanded(FAR.array)
+```
+
+```{r}
+par(mar=c(2,4,1.2,4))
+plot(TUL.exp.array[,"Tann",2,"centennial"], type = 'l',main='Millennial signal Tann & Pann', ylab = "Mean annual temperature [C]", xlab = 'ka')
+par(new=TRUE)
+plot(TUL.exp.array[,"Pann",2,"centennial"], type = 'l',main='',ylab = '',axes=F, col=colP)
+axis(4, col.axis = colP, col = colP)
+mtext(side = 4,"Annual precipitation [mm]" ,col = colP, padj = 4)
+
+par(mar=c(2,4,1.2,4))
+plot(TUL.exp.array[,"Tann",2,"<1000yrs"], type = 'l',main='Below 1000 years signal Tann & Pann', ylab = "Mean annual temperature [C]", xlab = 'ka')
+par(new=TRUE)
+plot(TUL.exp.array[,"Pann",2,"<1000yrs"], type = 'l',main='',ylab = '',axes=F, col=colP)
+axis(4, col.axis = colP, col = colP)
+mtext(side = 4,"Annual precipitation [mm]" ,col = colP, padj = 4)
+
+```
+
+# Do the same for the LOVECLIM Mis3 array
+```{r}
+dim(array.LOVECLIMMis3) # sites, clim variables(Tann,Pann), time, filters
+```
+```
+  exp.array.LOVECLIMMis3 <- array(dim= c(dim(array.LOVECLIMMis3)[1:3], 9) )
+  exp.array.LOVECLIMMis3[,,,c(1:5)] <- array.LOVECLIMMis3
+  
+  dimnames(exp.array.LOVECLIMMis3)[[1]] <- dimnames(array.LOVECLIMMis3)[[1]] # sites
+  dimnames(exp.array.LOVECLIMMis3)[[2]] <- dimnames(array.LOVECLIMMis3)[[2]] # clim variables
+  dimnames(exp.array.LOVECLIMMis3)[[3]] <- dimnames(array.LOVECLIMMis3)[[3]] # time
+  dimnames(exp.array.LOVECLIMMis3)[[4]] <- c('unfiltered','filtered','trend','smoothed','detrended','millennial','<1000yrs','centennial','<100yrs') #filters
+
+  
+  # filter: between maxfreq and min freq
+  # trend: above maxfreq
+  # smooth: above minfreq
+  # detrend: below minfreq
+  
+  time_core <- as.numeric(dimnames(array.LOVECLIMMis3)[[3]])
+  
+  # loop on clim variables
+  for (i in dimnames(array.LOVECLIMMis3)[[2]]){ 
+    print(i)
+    # loop on sites
+    for (j in dimnames(array.LOVECLIMMis3)[[1]]){
+      print(j)
+      tszoo <- zoo(exp.array.LOVECLIMMis3[j,i,,1],order.by = time_core)
+      
+      exp.array.LOVECLIMMis3[j,i,,'millennial'] <-  gaussbandpass(tszoo,1,10)$filt 
+      exp.array.LOVECLIMMis3[j,i,,'<1000yrs'] <-  gaussdetr(tszoo,1)$detr # below 100 years (noise, doesn't make sense for cores)
+
+      exp.array.LOVECLIMMis3[j,i,,'centennial'] <-  gaussbandpass(tszoo,0.1,1)$filt  #trend: above maxfreq
+      exp.array.LOVECLIMMis3[j,i,,'<100yrs'] <-  gaussdetr(tszoo,0.1)$detr # below 100 years (noise, doesn't make sense for cores)
+    }
+  }
+```
+
+```
+save(exp.array.LOVECLIMMis3, file=paste0(projectdir,"/exp.array.LOVECLIMMis3.Rdata"))
+```
+
+
+
+### Do plot of correlations
+
+
+```{r}
+# monticchio
+to.take <- c("<100yrs","centennial","<1000yrs","detrended","millennial","filtered","trend" ,"unfiltered")
+
+labs_x_axis <- c("<0.1ka","(0.1ka-1ka)","<1ka","<2ka","(1ka-10ka)","(2ka-10ka)",">10ka","timeseries")
+
+```
+
+```{r}
+MNT.proxy.corels <- rep(NA,length(to.take))
+for (i in 1:length(to.take)){
+ MNT.proxy.corels[i] <- cor(MNT.exp.array[,"Tann",2,to.take[i]],MNT.exp.array[,"Pann",2,to.take[i]]) 
+}
+
+TUL.proxy.corels <- rep(NA,length(to.take))
+for (i in 1:length(to.take)){
+ TUL.proxy.corels[i] <- cor(TUL.exp.array[,"Tann",2,to.take[i]],TUL.exp.array[,"Pann",2,to.take[i]]) 
+}
+
+LIT.proxy.corels <- rep(NA,length(to.take))
+for (i in 1:length(to.take)){
+ LIT.proxy.corels[i] <- cor(LIT.exp.array[,"Tann",2,to.take[i]],LIT.exp.array[,"Pann",2,to.take[i]]) 
+}
+
+FAR.proxy.corels <- rep(NA,length(to.take))
+for (i in 1:length(to.take)){
+ FAR.proxy.corels[i] <- cor(FAR.exp.array[,"Tann",2,to.take[i]],FAR.exp.array[,"Pann",2,to.take[i]]) 
+}
+```
+```{r, fig.width= 9, fig.height=4}
+plot(MNT.proxy.corels,xaxt='n', ylim = c(-1,1) )
+lines(MNT.proxy.corels,xaxt='n', ylim = c(-1,1), lty = 2, col=alpha('black',0.2) )
+points(TUL.proxy.corels,xaxt='n', ylim = c(-1,1), col="Maroon" )
+lines(TUL.proxy.corels,xaxt='n', ylim = c(-1,1), lty = 2, col=alpha('Maroon',0.2) )
+points(LIT.proxy.corels,xaxt='n', ylim = c(-1,1), col="darkblue" )
+lines(LIT.proxy.corels,xaxt='n', ylim = c(-1,1), lty = 2, col=alpha('darkblue',0.2) )
+points(FAR.proxy.corels,xaxt='n', ylim = c(-1,1), col="coral" )
+lines(FAR.proxy.corels,xaxt='n', ylim = c(-1,1), lty = 2, col=alpha('coral',0.2) )
+
+axis(1,at=1:8,labels=labs_x_axis)
+
+```
+```{r}
+plot(MNT.proxy.corels[c(2,5,6,7,8)],xaxt='n', ylim = c(-1,1) )
+lines(MNT.proxy.corels[c(2,5,6,7,8)],xaxt='n', ylim = c(-1,1), lty = 2, col=alpha('black',0.2) )
+points(TUL.proxy.corels[c(2,5,6,7,8)],xaxt='n', ylim = c(-1,1), col="Maroon" )
+lines(TUL.proxy.corels[c(2,5,6,7,8)],xaxt='n', ylim = c(-1,1), lty = 2, col=alpha('Maroon',0.2) )
+points(LIT.proxy.corels[c(2,5,6,7,8)],xaxt='n', ylim = c(-1,1), col="darkblue" )
+lines(LIT.proxy.corels[c(2,5,6,7,8)],xaxt='n', ylim = c(-1,1), lty = 2, col=alpha('darkblue',0.2) )
+points(FAR.proxy.corels[c(2,5,6,7,8)],xaxt='n', ylim = c(-1,1), col="coral" )
+lines(FAR.proxy.corels[c(2,5,6,7,8)],xaxt='n', ylim = c(-1,1), lty = 2, col=alpha('coral',0.2) )
+
+axis(1,at=1:5,labels=labs_x_axis[c(2,5,6,7,8)])
+```
+
+# Do more proper filters:
+
+
+```{r}
+array_insight <- function(array_of_standard_filters, low_filters,high_filters){
+  array_insight <- array(dim= c(dim(array_of_standard_filters)[1:3], length(low_filters)))
+
+  dimnames(array_insight)[[1]] <- dimnames(array_of_standard_filters)[[1]] # time
+  dimnames(array_insight)[[2]] <- dimnames(array_of_standard_filters)[[2]] # clim variables
+  dimnames(array_insight)[[3]] <- dimnames(array_of_standard_filters)[[3]] # components
+  dimnames(array_insight)[[4]] <- low_filters #filters
+
+  
+  # filter: between maxfreq and min freq
+  # trend: above maxfreq
+  # smooth: above minfreq
+  # detrend: below minfreq
+  
+  time_core <- as.numeric(dimnames(array_of_standard_filters)[[1]])
+  
+  # loop on clim variables
+  for (i in 1:length(dimnames(array_of_standard_filters)[[2]])){
+    
+    # loop on components
+    for (j in c(1:5)){
+      
+      tszoo <- zoo(array_of_standard_filters[,i,j,1],order.by = time_core)
+      
+      for (z in 1:length(low_filters)){
+      #print(tlow)
+      array_insight[,i,j,as.character(low_filters[z])] <-  gaussbandpass(tszoo,low_filters[z],high_filters[z])$filt 
+      }
+    }
+    
+  }
+return(array_insight)
+}
+
+```
+
+
+```
+time_mask <- as.numeric(rownames(MNT_prc)) > mis_transitions[2] & as.numeric(rownames(MNT_prc)) < mis_transitions[5]
+MNT.proxy.insight <- rep(NA,length(low_filters))
+for (i in 1:length(low_filters)){
+  MNT.proxy.insight[i] <- cor(MNT.insight[time_mask,"Tann",comp,as.character(low_filters[i])],MNT.insight[time_mask,"Pann",comp,as.character(low_filters[i])]) 
+}
+
+time_mask <- as.numeric(rownames(TUL_prc)) > mis_transitions[2] & as.numeric(rownames(TUL_prc)) < mis_transitions[5]
+TUL.proxy.insight <- rep(NA,length(low_filters))
+for (i in 1:length(low_filters)){
+  TUL.proxy.insight[i] <- cor(TUL.insight[time_mask,"Tann",comp,as.character(low_filters[i])],TUL.insight[time_mask,"Pann",comp,as.character(low_filters[i])]) 
+}
+
+time_mask <- as.numeric(rownames(LIT_prc)) > mis_transitions[2] & as.numeric(rownames(LIT_prc)) < mis_transitions[5]
+LIT.proxy.insight <- rep(NA,length(low_filters))
+for (i in 1:length(low_filters)){
+  LIT.proxy.insight[i] <- cor(LIT.insight[time_mask,"Tann",comp,as.character(low_filters[i])],LIT.insight[time_mask,"Pann",comp,as.character(low_filters[i])]) 
+}
+
+time_mask <- as.numeric(rownames(FAR_prc)) > mis_transitions[2] & as.numeric(rownames(FAR_prc)) < mis_transitions[5]
+FAR.proxy.insight <- rep(NA,length(low_filters))
+for (i in 1:length(low_filters)){
+  FAR.proxy.insight[i] <- cor(FAR.insight[time_mask,"Tann",comp,as.character(low_filters[i])],FAR.insight[time_mask,"Pann",comp,as.character(low_filters[i])]) 
+}
+```
+
+
+Insights:
+```
+print('fixed high filter')
+
+low_filters <- c(100,500,seq(from=1000,to=7000,by=1000))
+high_filters <- c(1000,1000,rep(10000,7))
+source(paste0(projectdir,"/proxy_insight_script.R"))
+# onlyMIS123
+source(paste0(projectdir,"/proxy_insight_script3.R"))
+
+print('moving high filter')
+low_filters <- c(100,500,seq(from=1000,to=7000,by=1000))
+high_filters <- c(500,seq(from=1000,to=7000,by=1000),8000)
+source(paste0(projectdir,"/proxy_insight_script.R"))
+# onlyMIS123
+
+source(paste0(projectdir,"/proxy_insight_script3.R"))
+
+
+
+low_filters <- c(100,500,1000,2000,3000,5000,8000,10000)
+high_filters <- c(1000,1000,2000,4000,6000,10000,16000,20000)
+source(paste0(projectdir,"/proxy_insight_script.R"))
+# onlyMIS123
+source(paste0(projectdir,"/proxy_insight_script3.R"))
+
+par(mfrow=c(2,1))
+low_filters <- c(100,500,1000,2000,3000,5000,7000,10000)
+high_filters <- c(rep(1000,2),2000,3000,4000,6000,8000,20000)
+source(paste0(projectdir,"/proxy_insight_script.R"))
+# onlyMIS123
+source(paste0(projectdir,"/proxy_insight_script3.R"))
+
+low_filters <- c(100,500,1000,2000,3000,5000,7000,10000,10000)
+high_filters <- c(rep(1000,2),rep(10000,5),15000,100000)
+source(paste0(projectdir,"/proxy_insight_script.R"))
+# onlyMIS123
+source(paste0(projectdir,"/proxy_insight_script3.R"))
+```
+
+
+```{r}
+low_filters <- c(100,500,1000,2000,3000,5000,7000,10000)
+high_filters <- c(rep(1000,2),rep(10000,5),100000)
+source(paste0(projectdir,"/proxy_insight_script.R")) #return the insight array of all the sites in the filtered frequencies
+#source(paste0(projectdir,"/proxy_insight_script3.R")) # find correlations and plot
+comp <- 2
+source(paste0(projectdir,"/proxy_insight_script2.R")) # return XXX.proxy.insight
+
+
+plot(MNT.proxy.insight,xaxt='n', ylim = c(-1,1), main=paste0(comp) )
+lines(MNT.proxy.insight,xaxt='n', ylim = c(-1,1), lty = 2, col=alpha('black',0.2) )
+points(TUL.proxy.insight,xaxt='n', ylim = c(-1,1), col="Maroon" )
+lines(TUL.proxy.insight,xaxt='n', ylim = c(-1,1), lty = 2, col=alpha('Maroon',0.2) )
+points(LIT.proxy.insight,xaxt='n', ylim = c(-1,1), col="darkblue" )
+lines(LIT.proxy.insight,xaxt='n', ylim = c(-1,1), lty = 2, col=alpha('darkblue',0.2) )
+points(FAR.proxy.insight,xaxt='n', ylim = c(-1,1), col="coral" )
+lines(FAR.proxy.insight,xaxt='n', ylim = c(-1,1), lty = 2, col=alpha('coral',0.2) )
+axis(1,at=1:length(low_filters),labels=as.character(low_filters))
+
+legend('bottomleft', legend = c('MNT',"TUL","LIT","FAR"),col=c("black","Maroon","darkblue","coral"),pch=1)
+```
+```
+  low_filters <- c(100,500,1000,2000,3000,5000,7000,10000)*0.001
+  high_filters <- c(rep(1000,2),rep(10000,5),100000)*0.001
+
+insight.LOVECLIMMis3 <- array(dim= c(dim(array.LOVECLIMMis3)[1:3], length(low_filters)))
+
+
+dimnames(insight.LOVECLIMMis3)[[1]] <- dimnames(array.LOVECLIMMis3)[[1]] # sites
+dimnames(insight.LOVECLIMMis3)[[2]] <- dimnames(array.LOVECLIMMis3)[[2]] # clim variables
+dimnames(insight.LOVECLIMMis3)[[3]] <- dimnames(array.LOVECLIMMis3)[[3]] # time
+dimnames(insight.LOVECLIMMis3)[[4]] <- low_filters 
+
+
+# filter: between maxfreq and min freq
+# trend: above maxfreq
+# smooth: above minfreq
+# detrend: below minfreq
+
+time_core <- as.numeric(dimnames(array.LOVECLIMMis3)[[3]])
+
+# loop on clim variables
+for (i in dimnames(array.LOVECLIMMis3)[[2]]){ 
+  print(i)
+  # loop on sites
+  for (j in dimnames(array.LOVECLIMMis3)[[1]]){
+    print(j)
+    tszoo <- zoo(array.LOVECLIMMis3[j,i,,1],order.by = time_core)
+    
+    
+    for (z in 1:length(low_filters)){
+      print(low_filters[z])
+      insight.LOVECLIMMis3[j,i,,as.character(low_filters[z])] <- gaussbandpass(tszoo,low_filters[z],high_filters[z])$filt
+      
+    }
+    
+  }
+}
+```
+```{r}
+load(paste0(projectdir,"/insight_LoveclimMis3.Rdata"))
+```
+```{r}
+corels.in.loveclim <- array(dim=c(5,8,1))
+dimnames(corels.in.loveclim)[c(1,2)] <- dimnames(insight.LOVECLIMMis3)[c(1,4)]
+```
+```{r}
+for (site in dimnames(corels.in.loveclim)[[1]]){
+    for (filt in dimnames(corels.in.loveclim)[[2]]){
+      corels.in.loveclim[site,filt,] <- cor(insight.LOVECLIMMis3[site,"Tann",,filt],insight.LOVECLIMMis3[site,"Pann",,filt])
+    }
+  }
+
+```
+```{r}
+corels.in.loveclim["TUL",,]
+```
+
+```{r}
+cols <- c("black","Maroon","darkblue","coral")
+plot(corels.in.loveclim["MNT",,],xaxt='n', ylim = c(-1,1), col= cols[1],  pch=3)
+lines(corels.in.loveclim["MNT",,],xaxt='n', ylim = c(-1,1), col=alpha(cols[1],0.2),lty=2)
+
+points(corels.in.loveclim["TUL",,],xaxt='n', ylim = c(-1,1), col=cols[2], pch=3)
+lines(corels.in.loveclim["TUL",,],xaxt='n', ylim = c(-1,1), col=alpha(cols[2],0.2),lty=2)
+
+
+points(corels.in.loveclim["LIT",,],xaxt='n', ylim = c(-1,1), col=cols[3], pch=3)
+lines(corels.in.loveclim["LIT",,],xaxt='n', ylim = c(-1,1), col=alpha(cols[3],0.2),lty=2)
+
+points(corels.in.loveclim["FAR",,],xaxt='n', ylim = c(-1,1), col=cols[4], pch=3)
+lines(corels.in.loveclim["FAR",,],xaxt='n', ylim = c(-1,1), col=alpha(cols[4],0.2),lty=2)
+
+
+
+legend('bottomleft', legend = c('MNT',"TUL","LIT","FAR"),col=c("black","Maroon","darkblue","coral"),pch=3)
+axis(1,at=1:length(low_filters),labels=as.character(low_filters))
+
+```
+```{r}
+plot(MNT.proxy.insight,xaxt='n', ylim = c(-1,1), main=paste0(comp) )
+lines(MNT.proxy.insight,xaxt='n', ylim = c(-1,1), lty = 2, col=alpha('black',0.2) )
+points(TUL.proxy.insight,xaxt='n', ylim = c(-1,1), col="Maroon" )
+lines(TUL.proxy.insight,xaxt='n', ylim = c(-1,1), lty = 2, col=alpha('Maroon',0.2) )
+points(LIT.proxy.insight,xaxt='n', ylim = c(-1,1), col="darkblue" )
+lines(LIT.proxy.insight,xaxt='n', ylim = c(-1,1), lty = 2, col=alpha('darkblue',0.2) )
+points(FAR.proxy.insight,xaxt='n', ylim = c(-1,1), col="coral" )
+lines(FAR.proxy.insight,xaxt='n', ylim = c(-1,1), lty = 2, col=alpha('coral',0.2) )
+axis(1,at=1:length(low_filters),labels=as.character(low_filters))
+
+points(corels.in.loveclim["MNT",,],xaxt='n', ylim = c(-1,1), col= cols[1],  pch=3)
+lines(corels.in.loveclim["MNT",,],xaxt='n', ylim = c(-1,1), col=alpha(cols[1],0.2),lty=2)
+
+points(corels.in.loveclim["TUL",,],xaxt='n', ylim = c(-1,1), col=cols[2], pch=3)
+lines(corels.in.loveclim["TUL",,],xaxt='n', ylim = c(-1,1), col=alpha(cols[2],0.2),lty=2)
+
+
+points(corels.in.loveclim["LIT",,],xaxt='n', ylim = c(-1,1), col=cols[3], pch=3)
+lines(corels.in.loveclim["LIT",,],xaxt='n', ylim = c(-1,1), col=alpha(cols[3],0.2),lty=2)
+
+points(corels.in.loveclim["FAR",,],xaxt='n', ylim = c(-1,1), col=cols[4], pch=3)
+lines(corels.in.loveclim["FAR",,],xaxt='n', ylim = c(-1,1), col=alpha(cols[4],0.2),lty=2)
+
+legend('bottomleft', legend = c('MNT',"TUL","LIT","FAR"),col=c("black","Maroon","darkblue","coral"),pch=1)
+```
+```{r, fig.height=10, fig.width=8}
+proxycol <- 'red'
+proxysymb <- 1
+modelsymb <- 3
+modelcol <- 'blue'
+par(mar=c(5.1, 7, 4.1, 2.1), las = 1)
+plot(MNT.proxy.insight[-8]+7,xaxt='n', ylim = c(0,8), yaxt='n',xlab='',ylab='', col=proxycol, pch=proxysymb )
+
+abline(h = 6, col= alpha("black",0.8))
+abline(h = 4,col= alpha("black",0.8))
+abline(h = 2, col= alpha("black",0.8))
+abline(h = 7, col= alpha("black",0.2), lty=2)
+abline(h = 5, col= alpha("black",0.2), lty=2)
+abline(h = 3, col= alpha("black",0.2), lty=2)
+abline(h = 1, col= alpha("black",0.2), lty=2)
+
+abline(v = 1, col= alpha("black",0.1),lty=2)
+abline(v = 2, col= alpha("black",0.1),lty=2)
+abline(v = 3, col= alpha("black",0.1),lty=2)
+abline(v = 4, col= alpha("black",0.1),lty=2)
+abline(v = 5, col= alpha("black",0.1),lty=2)
+abline(v = 6, col= alpha("black",0.1),lty=2)
+abline(v = 7, col= alpha("black",0.1),lty=2)
+
+
+points(corels.in.loveclim["MNT",-8,]+7,xaxt='n', col= modelcol,  pch=modelsymb)
+lines(corels.in.loveclim["MNT",-8,]+7, col= alpha(modelcol,0.2),  lty=2)
+
+points(corels.in.loveclim["TUL",-8,]+5,xaxt='n', col= modelcol,  pch=modelsymb)
+points(corels.in.loveclim["LIT",-8,]+3,xaxt='n', col= modelcol,  pch=modelsymb)
+points(corels.in.loveclim["FAR",-8,]+1,xaxt='n', col= modelcol,  pch=modelsymb)
+
+
+
+points(TUL.proxy.insight[-8]+5,xaxt='n', ylim = c(0,8), yaxt='n',xlab='',ylab='', col=proxycol, pch=proxysymb )
+points(LIT.proxy.insight[-8]+3,xaxt='n', ylim = c(0,8), yaxt='n',xlab='',ylab='', col=proxycol, pch=proxysymb )
+points(FAR.proxy.insight[-8]+1,xaxt='n', ylim = c(0,8), yaxt='n',xlab='',ylab='', col=proxycol, pch=proxysymb )
+
+axis(1,at=1:7,labels=paste(dimnames(insight.LOVECLIMMis3)[[4]][-8],"ka"),cexmtex=1)
+axis(2,at=c(1,3,5,7),labels=c("Fargher","Little","Tulane","Monticchio"))
+
+
+```
+```{r}
+low_filters <- c(1000,2000,3000,5000,7000,10000)*0.001
+high_filters <- c(rep(10000,5),100000)*0.001
+
+BBC.insight <- array(dim= c(dim(BBC), length(low_filters)))
+
+
+dimnames(BBC.insight)[[1]] <- dimnames(BBC)[[1]] # sites
+dimnames(BBC.insight)[[2]] <- dimnames(BBC)[[2]] # clim variables
+dimnames(BBC.insight)[[3]] <- dimnames(BBC)[[3]] # time
+dimnames(BBC.insight)[[4]] <- low_filters 
+
+
+# filter: between maxfreq and min freq
+# trend: above maxfreq
+# smooth: above minfreq
+# detrend: below minfreq
+
+time_core <- as.numeric(dimnames(BBC)[[3]])
+
+# loop on clim variables
+for (i in dimnames(BBC)[[2]]){ 
+  print(i)
+  # loop on sites
+  for (j in dimnames(BBC)[[1]]){
+    print(j)
+    tszoo <- zoo(BBC[j,i,],order.by = time_core)
+    
+    
+    for (z in 1:length(low_filters)){
+      print(low_filters[z])
+      BBC.insight[j,i,,as.character(low_filters[z])] <- gaussbandpass(tszoo,low_filters[z],high_filters[z])$filt
+      
+    }
+    
+  }
+}
+
+```
+```{r}
+corels.in.BBC <- array(dim=c(5,6,1))
+dimnames(corels.in.BBC)[c(1,2)] <- dimnames(BBC.insight)[c(1,4)]
+```
+```{r}
+BBC_time_mask <- abs(as.numeric(dimnames(BBC)[[3]])) > mis_transitions[2]*0.001 & abs(as.numeric(dimnames(BBC)[[3]])) < mis_transitions[5]*0.001
+
+for (site in dimnames(corels.in.BBC)[[1]]){
+    for (filt in dimnames(corels.in.BBC)[[2]]){
+      corels.in.BBC[site,filt,] <- cor(BBC.insight[site,"Tann",BBC_time_mask,filt],BBC.insight[site,"Pann",BBC_time_mask,filt])
+    }
+  }
+
+```
+
+```{r}
+corrplot(corels.in.BBC[,-6,1],col= corrcol,mar=c(1,0,2,0), title = "BBC T-P cors ka timescales" )
+corrplot(corels.in.loveclim[,-8,1],col= corrcol,mar=c(1,0,2,0), title = "LOVECLIM-mis3 ka T-P cors ka timescales")
+```
+```
+holo.corels.in.BBC <- array(dim=c(5,6,1))
+dimnames(holo.corels.in.BBC)[c(1,2)] <- dimnames(BBC.insight)[c(1,4)]
+
+BBC_time_mask_holo <- abs(as.numeric(dimnames(BBC)[[3]])) < mis_transitions[2]*0.001 
+
+for (site in dimnames(corels.in.BBC)[[1]]){
+    for (filt in dimnames(corels.in.BBC)[[2]]){
+      holo.corels.in.BBC[site,filt,] <- cor(BBC.insight[site,"Tann",BBC_time_mask_holo,filt],BBC.insight[site,"Pann",BBC_time_mask_holo,filt])
+    }               
+}
+corrplot(holo.corels.in.BBC[,-6,1],col= corrcol,mar=c(1,0,2,0), title = "BBC T-P cors ka timescales" )
+
+```
+
+### Filter loveclim 800
+```{r}
+low_filters <- c(1000,2000,3000,5000,7000,10000)
+high_filters <- c(rep(10000,5),100000)
+
+LOVECLIM800.insight <- array(dim= c(dim(LOVECLIM800), length(low_filters)))
+
+
+dimnames(LOVECLIM800.insight)[[1]] <- dimnames(LOVECLIM800)[[1]] # sites
+dimnames(LOVECLIM800.insight)[[2]] <- dimnames(LOVECLIM800)[[2]] # clim variables
+dimnames(LOVECLIM800.insight)[[3]] <- dimnames(LOVECLIM800)[[3]] # time
+dimnames(LOVECLIM800.insight)[[4]] <- low_filters 
+
+
+# filter: between maxfreq and min freq
+# trend: above maxfreq
+# smooth: above minfreq
+# detrend: below minfreq
+
+time_core <- as.numeric(dimnames(LOVECLIM800)[[3]])
+
+# loop on clim variables
+for (i in dimnames(LOVECLIM800)[[2]]){ 
+  print(i)
+  # loop on sites
+  for (j in dimnames(LOVECLIM800)[[1]]){
+    print(j)
+    tszoo <- zoo(LOVECLIM800[j,i,],order.by = time_core)
+    
+    
+    for (z in 1:length(low_filters)){
+      print(low_filters[z])
+      LOVECLIM800.insight[j,i,,as.character(low_filters[z])] <- gaussbandpass(tszoo,low_filters[z],high_filters[z])$filt
+      
+    }
+    
+  }
+}
+```
+```{r}
+corels.in.LOVECLIM800 <- array(dim=c(5,6,1)) # 5 locations # 6 timescales
+dimnames(corels.in.LOVECLIM800)[c(1,2)] <- dimnames(LOVECLIM800.insight)[c(1,4)]
+
+LOVECLIM800_time_mask <- abs(as.numeric(dimnames(LOVECLIM800)[[3]])) > mis_transitions[2] & abs(as.numeric(dimnames(LOVECLIM800)[[3]])) < mis_transitions[5]
+
+for (site in dimnames(corels.in.LOVECLIM800)[[1]]){
+    for (filt in dimnames(corels.in.LOVECLIM800)[[2]]){
+      corels.in.LOVECLIM800[site,filt,] <- cor(LOVECLIM800.insight[site,"Tann",LOVECLIM800_time_mask,filt],LOVECLIM800.insight[site,"Pann",LOVECLIM800_time_mask,filt])
+    }
+  }
+
+
+
+corrplot(corels.in.LOVECLIM800[,-6,1],col= corrcol,mar=c(1,0,2,0), title = "LOVECLIM800 T-P cors ka timescales" )
+```
+

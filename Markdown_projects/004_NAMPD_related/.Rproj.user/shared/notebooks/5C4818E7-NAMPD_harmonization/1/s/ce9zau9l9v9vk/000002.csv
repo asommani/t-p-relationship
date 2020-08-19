@@ -1,0 +1,4 @@
+"0","toberounded <- c(""Tann"",""Tdjf"",""Tmam"",""Tjja"",""Tson"")"
+"0","#View(Climate[,toberounded])"
+"0","#View(round(Climate[,toberounded],1))"
+"0","Climate[,toberounded] <- round(Climate[,toberounded],1)"

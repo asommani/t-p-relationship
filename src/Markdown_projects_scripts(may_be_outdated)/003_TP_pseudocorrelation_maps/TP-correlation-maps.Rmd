@@ -1,0 +1,165 @@
+---
+title: "TP-pseudocorrelation-maps"
+author: "Anna"
+date: "14/4/2020"
+output: html_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+library(maps)
+library(RColorBrewer)
+library(plotfunctions)
+
+```
+
+```{r loading data, include=FALSE}
+#rm(list = ls(all.names = TRUE)) #will clear all objects including hidden objects.
+#gc() #free up memrory and report the memory usage.
+#basedrive="/stacywork"
+#basedrive="/mnt/ssh/dumbledore/stacywork"
+basedrive = '/Users/annarella/Dropbox'
+
+# EMPD_climate_meta
+load(paste0(basedrive, "/sirius/datasets/MNT-EMPD_data_for_reconstructions/MNT_moderndata.RData"))
+rm(MNT_prc,MNT_foss.time,EMPD_prc,EMPD_selected_subsets)
+# mod.clim == SHL
+load(paste0(basedrive, "/sirius/datasets/SHL_Cao_reconstructions/SHL_moderndata.RData"))
+rm(foss.poll,foss.time,mod.poll,mod.poll.meta)
+# Climate = NAMPD
+load(paste0(basedrive, "/sirius/datasets/ACER_NAMPD_reconstructions/NAMPD_Climate.RData"))
+
+corr_pal <- c("#67001F", "#B2182B", "#D6604D", "#F4A582",
+              "#FDDBC7", "#FFFFFF", "#D1E5F0", "#92C5DE",
+              "#4393C3", "#2166AC", "#053061")
+```
+
+## Example and explanations for the T-P pseudocorrelation map (= correlations where just one point is available)
+
+I want to find a way to scale the precipitation and temperature such that, for a given period within the year, I have a positive value if temperature and precipitation are both either warmer and wetter or colder and dryer than the annual mean, and I have a negative value if instead temperature and precipitation are warmer and dryer or colder and wetter than the annual mean.
+
+Converting the temperature in Kelvin
+```{r maps construction, example}
+ts_climate <- EMPD_climate_meta
+Tann <- ts_climate[,'Tann'] + 273 # convert T in Kelvin
+Pann <- ts_climate[,'Pann']  
+
+# As and example period I choose the summer season
+period = 'jja'
+n.months <- 3 # there are 3 months in the summer 
+
+Tvar <- ts_climate[,paste0('T',period)] + 273 #convert T in kelvin
+Pvar <- ts_climate[,paste0('P',period)]
+```
+
+To make a comparison with a seasonal Precipitation value I consider $Pann*3/12$ to be the mean annual precipitation for 3 months.
+The corresponding mean annual temperature is trivially $Tann$. 
+
+Transforming precipitation:
+```{r trasforming precipitation}
+deviation_from_mean <- Pann*(n.months/12)-Pvar
+
+# scaling by the root mean square deviation in order to have values coser to the linear range of the hyperbolic tangent
+scaledp <- scale(((Pann*(n.months/12))-Pvar),center=FALSE)
+# Equivalent to:
+# deviation_from_mean/sqrt(sum(deviation_from_mean^2)/(length(deviation_from_mean)-1))
+# RMS = square root of second moment, which is not independent of the mean
+
+# transforming in the hyperbolic tangent for having a range of (-1,+1)
+ps <- tanh(scaledp/2) 
+```
+Trasforming temperature:
+```{r trasforming temperature}
+ts <- tanh(scale(Tann - Tvar, center=FALSE)/2)
+```
+The pseudocorrelation value is then given by 
+```{r pseudocorrelation}
+corrvar <- ts*ps
+```
+Defining the corrisponding colors for the palette:
+```{r color assigmnet}
+ncols <- 200 # numbers of colors in the palette 
+cols <- (colorRampPalette(rev(corr_pal)))(ncols)[round(corrvar*100,0)+100] #rounding the values and centering them in the palette
+```
+Plotting the result
+```{r plotting the result, fig.height=6, fig.width=9}
+
+map(xlim=c(min(ts_climate[,'Longitude'])-5 ,max(ts_climate[,'Longitude'])+5),ylim=c(min(ts_climate[,'Latitude'])-5,max(ts_climate[,'Latitude'])+5),interior=FALSE)
+points(ts_climate$Longitude,ts_climate$Latitude,pch=21,bg = cols)
+gradientLegend(valRange=c(-1,1),pos=0.15, side=4, color = rev(corr_pal), nCol=ncols, pos.num = 2)
+title(paste0(period,' T-P pseudocorrelations'))
+
+```
+
+Putting all together in a function, and visiualizing all the seasons:
+```{r pseudocorrelation function definition}
+pseudocorrelation <- function(ts_climate, period, n.months = 3){
+  
+Tann <- ts_climate[,'Tann'] + 273 # convert T in Kelvin
+Pann <- ts_climate[,'Pann']  
+Pann[Pann == 0] <- 1  # don't want zeroes
+Tvar <- ts_climate[,paste0('T',period)] + 273 #convert T in kelvin
+Pvar <- ts_climate[,paste0('P',period)]
+Pvar[Pvar == 0] <- 1
+
+ps <- tanh(scale(((Pann*(n.months/12))-Pvar),center=FALSE)/2)
+ts <- tanh(scale(Tann - Tvar, center=FALSE)/2)
+corrvar <- ts*ps
+return(corrvar)
+}
+
+```
+
+## Europe
+```{r,fig.height=6, fig.width=9,echo = FALSE}
+#par(mfrow= c(2,2))
+
+ts_climate <- EMPD_climate_meta
+ncols <- 200 # numbers of colors in the palette 
+for (period in c('djf','mam','jja','son')){
+corrvar <- pseudocorrelation(ts_climate,period)
+cols <- (colorRampPalette(rev(corr_pal)))(ncols)[round(corrvar*100,0)+100] #rounding the values and centering them in the palette
+
+map(xlim=c(min(ts_climate[,'Longitude'])-5 ,max(ts_climate[,'Longitude'])+5),ylim=c(min(ts_climate[,'Latitude'])-5,max(ts_climate[,'Latitude'])+5),interior=FALSE)
+points(ts_climate$Longitude,ts_climate$Latitude,pch=21,bg = cols)
+gradientLegend(valRange=c(-1,1),pos=0.15, side=4, color = rev(corr_pal), nCol=ncols, pos.num = 2)
+title(paste0(period,' T-P pseudocorrelations'))
+}
+```
+
+## Asia
+```{r, fig.height=6, fig.width=9,echo = FALSE}
+#par(mfrow= c(2,2))
+
+ts_climate <- mod.clim
+ncols <- 200 # numbers of colors in the palette 
+for (period in c('djf','mam','jja','son')){
+corrvar <- pseudocorrelation(ts_climate,period)
+cols <- (colorRampPalette(rev(corr_pal)))(ncols)[round(corrvar*100,0)+100] #rounding the values and centering them in the palette
+
+map(xlim=c(min(ts_climate[,'Longitude'])-5 ,max(ts_climate[,'Longitude'])+5),ylim=c(min(ts_climate[,'Latitude'])-5,max(ts_climate[,'Latitude'])+5),interior=FALSE)
+points(ts_climate$Longitude,ts_climate$Latitude,pch=21,bg = cols)
+gradientLegend(valRange=c(-1,1),pos=0.15, side=4, color = rev(corr_pal), nCol=ncols, pos.num = 2)
+title(paste0(period,' T-P pseudocorrelations'))
+}
+```
+
+## North America
+
+```{r, fig.height=6, fig.width=9,echo = FALSE}
+#par(mfrow= c(2,2))
+
+ts_climate <- Climate
+ncols <- 200 # numbers of colors in the palette 
+for (period in c('djf','mam','jja','son')){
+corrvar <- pseudocorrelation(ts_climate,period)
+cols <- (colorRampPalette(rev(corr_pal)))(ncols)[round(corrvar*100,0)+100] #rounding the values and centering them in the palette
+
+map(xlim=c(min(ts_climate[,'Longitude'])-5 ,max(ts_climate[,'Longitude'])+5),ylim=c(min(ts_climate[,'Latitude'])-5,max(ts_climate[,'Latitude'])+5),interior=FALSE)
+points(ts_climate$Longitude,ts_climate$Latitude,pch=21,bg = cols)
+gradientLegend(valRange=c(-1,1),pos=0.15, side=4, color = rev(corr_pal), nCol=ncols, pos.num = 2)
+title(paste0(period,' T-P pseudocorrelations'))
+}
+```
+
+**Do to:** whole world with CRU data.

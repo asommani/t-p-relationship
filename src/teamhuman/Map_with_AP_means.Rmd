@@ -1,0 +1,143 @@
+---
+title: "R Notebook"
+output: html_notebook
+---
+
+```{r}
+rm(list = ls(all.names = TRUE)) #will clear all objects includes hidden objects.
+gc() #free up memrory and report the memory usage.
+```
+```{r}
+library(readODS)
+library(maps) #maps
+library(classInt) #Choose univariate class intervals
+library(mapdata)  #supplement to maps package, larger/higher resolution databases
+library(RColorBrewer) #graphs
+library(readr)  #read rectangular data
+library(mapproj) #
+```
+```{r}
+Homines_table <- read_ods('/stacywork/teamhuman/data_th/JS_Homines_Data_20191217.ods') #load latest Julian table
+#Removing sites with NA in longitude, latidude or date. 
+mask <- is.na(as.numeric(Homines_table$Longitude)) | is.na(as.numeric(Homines_table$Latitude)) | is.na(as.numeric(Homines_table$`Alter [BP]`))
+sum(mask) #removing 9 samples
+
+df_selected <- data.frame(lat=as.numeric(Homines_table$Latitude[!mask]), lon=as.numeric(Homines_table$Longitude[!mask]), age=as.numeric(Homines_table$`Alter [BP]`[!mask]))
+load("/stacywork/teamhuman/data_th/ACER_european.Rda") #load ACER sites info table
+
+```
+```{r}
+nclr <- 6
+plotclr <- brewer.pal(nclr,"PuOr")
+options(scipen = 999)
+
+class <- classIntervals(as.numeric(df_selected$age), nclr, style="fixed", fixedBreaks=c(10000,20000,30000,40000,50000, 60000,70000,80000,90000))
+colcode <- findColours(class, plotclr)
+
+lab_pch <- ACER_european$site_type
+lab_pch[lab_pch == "TERR"] <- 24
+lab_pch[lab_pch == "MARI"] <- 25
+lab_pch <- as.numeric(lab_pch)
+
+
+lab_ages_covered <- paste0(gsub('.{3}$', '',round(ACER_european$min_age,-3)),"-",gsub('.{3}$', '',round(ACER_european$max_age,-3))," ka")
+
+```
+```{r}
+#### function for AP  means
+find_AP_means_for_european_ACER <- function(minage, maxage){
+  # rRturns a dataframe of arboreal pollen means and arboreal pollen standard deviations for the given time interval for each ACER site
+  # NA if no value was avaliable for that site at a given time intervall
+  load("/stacywork/teamhuman/data_th/euro_ap_with_dates.Rda") #loads ages and ap%
+  load("/stacywork/teamhuman/data_th/ACER_european.Rda") #loads sites informations
+  eurositesID <- ACER_european$site_id
+  AP_mean <- rep("ooops_something_wrong", length(eurositesID))
+  AP_sd <- rep("ooops_something_wrong", length(eurositesID))
+
+  for (i in c(1:length(eurositesID))) {
+    mask <- euro_ap_with_dates$site_id == eurositesID[i] & euro_ap_with_dates$original_age <= maxage & euro_ap_with_dates$original_age >= minage
+    AP_mean[i] <- mean(euro_ap_with_dates$pcnt_arb_pollen[mask], na.rm = TRUE)
+    AP_sd[i] <- sd(euro_ap_with_dates$pcnt_arb_pollen[mask], na.rm = TRUE)
+  }
+  AP_mean[AP_mean == "NaN"] <- NA
+  return(data.frame(site_id = eurositesID, AP_mean = AP_mean, AP_sd = AP_sd))
+}
+```
+
+#Default map:
+```{r,fig.height = 10, fig.width = 15}
+plot(c(-12, 40), c(24, 58), type = "n", xlab="longitude [°E]", ylab="latitude [°N]", main="Homo Sapiens and Homo Neanderthalensis in Europe and North Africa")
+map(database = "world", add = TRUE, col = "black", interior = FALSE)
+symbols(x = jitter(df_selected$lon, factor=3), y = jitter(df_selected$lat, factor=3), circles = rep(5, length(df_selected$lon)), bg=colcode, inches = 1/20, add= TRUE, fg = "black")
+legend(26, 59, legend=names(attr(colcode, "table")), fill=attr(colcode, "palette"), cex=0.9, bty="n", title="Age [BP]", ncol=2)
+points(x = ACER_european$long, y = ACER_european$lat, cex=1.5, pch=lab_pch , bg="darkolivegreen3")
+
+```
+
+#With polle averages:
+```{r}
+AP_df <- find_AP_means_for_european_ACER(10000,20000)
+
+
+rbPal <- colorRampPalette(c('lemonchiffon2','khaki3','yellowgreen','darkgreen'))
+col_vect <- rbPal(100)[as.numeric(cut(c(1:100),breaks = 100))] #give one color for each %
+AP_df$col <- rep(NA, length(AP_df$AP_mean))
+
+#means <- as.matrix(AP_df)[,2] #PORCODDIO è as.numeric che mi scazza i valori
+
+for (i in c(1:length(AP_df$AP_mean))){
+j <- round(as.numeric(as.matrix(AP_df)[,2][i]),0)
+#print(j)
+if (!is.na(j)){ AP_df$col[i] <- col_vect[j]}
+else if (is.na(j)){ AP_df$col[i] <- "gray93"}
+}
+
+```
+
+
+
+
+
+
+
+```{r,fig.height = 10, fig.width = 15}
+mask <- df_selected$age <= maxage & df_selected$age >=minage
+
+plot(c(-12, 40), c(24, 58), type = "n", xlab="longitude [°E]", ylab="latitude [°N]", main="Homo Sapiens and Homo Neanderthalensis in Europe and North Africa")
+map(database = "world", add = TRUE, col = "black", interior = FALSE)
+points(x = ACER_european$long, y = ACER_european$lat, cex=2, pch=lab_pch , bg=AP_df$col)
+legend("topleft",title="AP %",legend=c(seq(0,99,10),"NA"),col =c(rbPal(10),"gray85"),pch=20)
+#text(x = ACER_european$long, y = ACER_european$lat, labels=paste0("ID: ",ACER_european$site_id), cex= 0.8, pos=3)
+#text(x = ACER_european$long, y = ACER_european$lat, labels=lab_ages_covered, cex= 0.8, pos=2, offset = 0.5, col="Maroon")
+text(x = ACER_european$long, y = ACER_european$lat, labels=paste0(round(as.numeric(AP_df$AP_mean),0),"%"), cex= 0.8, pos=1)
+#points(x = df_selected[mask,]$lon, y = df_selected[mask,]$lat, bg = "red")
+symbols(x = jitter(df_selected[mask,]$lon, factor=3), y = jitter(df_selected[mask,]$lat, factor=3), circles = rep(5, length(df_selected[mask,]$lon)), bg="red", inches = 1/20, add= TRUE, fg = "black")
+
+
+#View(AP_df)
+```
+
+
+
+```{r,fig.height = 10, fig.width = 15}
+plot_map_of_AP_perc(10000,30000)
+```
+
+```{r,fig.height = 8, fig.width = 12}
+plot_AP_perc_range(40000,50000, save_plot = TRUE)
+plot_Hominids_and_AP_perc_range(20000,50000, save_plot = TRUE)
+
+```
+```{r}
+minageV  <- c(10000,20000,30000,40000,50000, 60000,70000,80000)
+cairo_pdf('/stacywork/teamhuman/plots_th/all_together.pdf', width = 8*2, height = 5*4)
+par(mfrow = c(4,2))
+for (i in minageV){
+  minage <- i
+  maxage <- minage + 10000
+plot_Hominids_and_AP_perc_range(minage,maxage)
+}
+dev.off()
+
+```
+

@@ -1,0 +1,3 @@
+"0","deg = 0.08"
+"0","mask <- (cruelev$Latitude > coord_TUL[2] - deg & cruelev$Latitude <  coord_TUL[2] + deg) & (cruelev$Longitude > coord_TUL[1] - deg & cruelev$Longitude <  coord_TUL[1] + deg)"
+"0","cruelev[mask,]"

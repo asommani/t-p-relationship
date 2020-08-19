@@ -1,0 +1,6 @@
+"0",""
+"0","####"
+"0","colT = 'black'"
+"0","colP= 'dodgerblue3'"
+"0","alpha = 0.3"
+"0","plot(ft,yT , type = ""l"",axes=TRUE,ylab="""",xlim=c(100000,0),col=alpha(colT,alpha),xlab='a BP',main ='MNT all EMPD sites')"

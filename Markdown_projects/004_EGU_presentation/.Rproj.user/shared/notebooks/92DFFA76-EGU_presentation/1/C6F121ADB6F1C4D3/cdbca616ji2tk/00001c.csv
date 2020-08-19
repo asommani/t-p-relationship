@@ -1,0 +1,4 @@
+"0",""
+"0",""
+"0","#legend(""top"", legend = c(""Fargher Lake"",""Little Lake"",""Lake Tulane"",""Lago Grande di Monticchio"",""NAMPD samples (North American Modern Pollen Database)"",""EMPD samples (European Modern Pollen Database""), col = c(""maroon"",""magenta"",""orange"",""yellow"",""gray10"",""gray10""), pch  = c(9,4,7,3,5,1), bty='n')"
+"0","legend(""topright"", legend = c(""NAMPD samples (North American Modern Pollen Database)"",""EMPD samples (European Modern Pollen Database""), col = c(""gray10"",""gray10""), pch  = c(5,1), bty='n')"

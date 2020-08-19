@@ -1,0 +1,3 @@
+"0","arrows(0,Monticchio$Temp_ClimExpl['T','Tann']+Monticchio$Temp_ClimExpl['sd','Tann'],"
+"0","       0,Monticchio$Temp_ClimExpl['T','Tann']-Monticchio$Temp_ClimExpl['sd','Tann'],"
+"0","       col=colT,lwd=2,code = 3,angle=90)"

@@ -1,0 +1,8 @@
+"0","do_percentages <- function(cnt){"
+"0","  znorm <- rowSums(cnt) #total count per site"
+"0","  prcent <- (cnt/znorm)*100 # (divition is along the rows) #normalization and percentage"
+"0","  # Check"
+"0","  print(sum(round(rowSums(prcent),0) == 100) == dim(prcent)[1])  #TRUE == all good"
+"0","  return(prcent)"
+"0","}"
+"0","'%!in%' <- function(x,y)!('%in%'(x,y))"

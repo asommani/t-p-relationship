@@ -1,0 +1,5 @@
+"0","load(projectdir,""/insight_LoveclimMis3.Rdata"")
+"
+"2","cannot open file '/Users/annarella/Dropbox/sirius/temp/EGU_presentation': it is a directory"
+"2","Error in readChar(con, 5L, useBytes = TRUE) : cannot open the connection
+"

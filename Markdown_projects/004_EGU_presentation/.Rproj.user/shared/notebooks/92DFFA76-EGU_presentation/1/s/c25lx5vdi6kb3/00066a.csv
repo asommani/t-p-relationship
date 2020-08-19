@@ -1,0 +1,1 @@
+"0","points(FAR.proxy.insight[-8]+1,xaxt='n', ylim = c(0,8), yaxt='n',xlab='',ylab='', col=proxycol, pch=proxysymb )"

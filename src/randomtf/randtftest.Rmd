@@ -1,0 +1,251 @@
+---
+title: "Check randomTF"
+output: html_notebook
+---
+Notebook for checking usage of random TF
+
+```{r initial settings}
+#rm(list = ls(all.names = TRUE)) #will clear all objects including hidden objects.
+#gc() #free up memrory and report the memory usage.
+#basedrive="/stacywork"
+#basedrive="/mnt/ssh/dumbledore/stacywork"
+basedrive = '/Users/annarella/Dropbox'
+projectdir <- paste0(basedrive,"/sirius/temp")
+plotsdir <- paste0(projectdir,"/plots_randomtf")
+if (!file.exists(plotsdir)){
+  
+  dir.create(file.path(plotsdir))
+}
+
+### Load SHL related data
+load(paste0(basedrive, "/sirius/datasets/SHL_Cao_reconstructions/SHL_moderndata.RData"))
+SHL_foss.time <- foss.time
+SHL_prc <- foss.poll
+CAO_climate <- mod.clim
+CAO_prc <- mod.poll
+rm(mod.poll.meta,mod.poll,foss.poll,foss.time,mod.clim)
+load("/Users/annarella/OneDrive/STACY_Tesi/sirius/datasets/SHL_data/stationdata/jingyudata.RData")
+names(JingyuClim) <- c("MTCO","MTWA","Tann","Pann","Tjja","Pjja")
+
+
+### Load Europe
+load(paste0(basedrive, "/sirius/datasets/MNT-EMPD_data_for_reconstructions/MNT_moderndata.RData"))
+
+### Load North America
+load(paste0(basedrive, "/sirius/datasets/ACER_NAMPD_reconstructions/NAMPD_for_reconstruciton.RData"))
+load(paste0(basedrive, "/sirius/datasets/ACER_NAMPD_reconstructions/FAR_data_for_reconstruciton.RData"))
+load(paste0(basedrive, "/sirius/datasets/ACER_NAMPD_reconstructions/LIT_data_for_reconstruciton.RData"))
+load(paste0(basedrive, "/sirius/datasets/ACER_NAMPD_reconstructions/TUL_data_for_reconstruciton.RData"))
+
+### Others
+load(paste0(basedrive, "/sirius/datasets/Events/EVENTS.RData"))
+```
+```{r import library}
+library(rioja)
+library(palaeoSig)
+library(geosphere)
+library(ggplot2)
+
+library(gridExtra)
+
+```
+
+```{r define variables}
+coord_SHL <- c(126.6,42.2833,797)
+#climate_variables <-  c("Tann","Pann","Tdjf","Pdjf","Tjja","Pjja","Tmam","Pmam","Tson","Pson","MTWA","MPWA","MTCO","MPCO")
+distance_to_site <- 3000000
+
+```
+
+
+```
+plot(c(85, 160), c(40, 70), type = "n", xlab="longitude [°E]", ylab="latitude [°N]", main="Cao sites without elevation")
+map(database = "world", add = TRUE, col = "black", interior = FALSE)
+points(CAO_climate[mask_distance,][which(is.na(CAO_climate[mask_distance, "Altitude"])),]$Longitude,CAO_climate[mask_distance,][which(is.na(CAO_climate[mask_distance, "Altitude"])),]$Latitude, pch=21, bg = 'red')
+points(coord_SHL[1],coord_SHL[2], cex=2, col= 'pink', pch=18)
+```
+
+
+
+```{r}
+# (For Sihailongwan and tulane we have also the holocene!)
+
+envs <- c("Tann","Pann","MTWT","MPWT","MTDR","MPDR","MTWA","MPWA","MTCO","MPCO", "Tjja","Pjja","Tdjf","Pdjf","Tmam","Pmam","Tson","Pson")
+nrand <- 1000
+
+ptm <- proc.time()
+
+for (comp in c(2:3)){
+  print(paste0("comp ,",comp))
+  for (onlyglacial in c(FALSE,TRUE)){
+      print(paste0("onlyglacial ,",onlyglacial))
+    source(file = paste0(projectdir,"/randtf_plots.R"))}}
+
+proc.time() - ptm
+```
+
+```{r}
+### Same only restricted to holocene for SHL and TUL
+timelimits <-c(0,mis_transitions[2])
+plotextramain <-"holocene"
+for (comp in c(1:3)){
+print(paste0("comp ,",comp))
+mask_distance <- distGeo(coord_SHL[-3],cbind(CAO_climate$Longitude,CAO_climate$Latitude)) < distance_to_site
+mask_nonzeropollen <- colSums(CAO_prc[mask_distance,]) != 0
+time_mask <- as.numeric(rownames(SHL_prc)) > timelimits[1] & as.numeric(rownames(SHL_prc)) < timelimits[2]
+SHL_prc_masked <- SHL_prc[time_mask,]
+
+print("SHL")
+SHLrandtf <- randomTF(
+  sqrt(CAO_prc[mask_distance,mask_nonzeropollen]),
+  CAO_climate[mask_distance, envs],
+  sqrt(SHL_prc_masked),
+  fun = WAPLS,
+  col = comp,
+    n = nrand )
+
+# Tulane
+print("TUL")
+mask_distance <- TUL_meta$`distances from NAMPD sites` < distance_to_site
+mask_nonzeropollen <- colSums(NAMPD_prc[mask_distance,]) != 0
+time_mask <- as.numeric(rownames(TUL_prc)) > timelimits[1] & as.numeric(rownames(TUL_prc)) < timelimits[2]
+TUL_prc_masked <- TUL_prc[time_mask,]
+
+TULrandtf <- randomTF(
+  sqrt(NAMPD_prc[mask_distance,mask_nonzeropollen]),
+  NAMPD_climate[mask_distance, c(envs,"gdd0")],
+  sqrt(TUL_prc_masked),
+  fun = WAPLS,
+  col = comp,
+  n = nrand )
+
+pSHL <- autoplot(SHLrandtf,envs) +
+  ggtitle(paste0("SHL, ",round(range(as.numeric(rownames(SHL_prc_masked)))*0.001,1)[1],"-",round(range(as.numeric(rownames(SHL_prc_masked)))*0.001,1)[2],"ka, WAPLS component: ",comp,", number of random training set: ",nrand))
+
+pTUL <- autoplot(TULrandtf,c(envs,"gdd0")) + ggtitle(paste0("TUL, ",round(range(as.numeric(rownames(TUL_prc_masked)))*0.001,1)[1],"-",round(range(as.numeric(rownames(TUL_prc_masked)))*0.001,1)[2],"ka, WAPLS component: ",comp,", number of random training set: ",nrand))
+
+pdf(paste0(plotsdir,"/randomtfs_WAPLS_",comp,"comp_",nrand,"_",plotextramain,".pdf"),bg= "transparent", width = 14, height = 5.8)
+print(pSHL)
+print(pTUL)
+dev.off()
+}
+```
+
+Above done on the 28.07, below on the 29.07
+
+```{r}
+
+#########################
+
+### Commented aread for test the randtf
+
+### Make useful lists for loops
+# sites <- c("SHL","MNT","TUL","LIT", "FAR")
+# fplist <- list(SHL_prc,MNT_prc,TUL_prc,LIT_prc,FAR_prc)
+# names(fplist) <- paste0(sites,"_prc")
+# mplist <- list(CAO_prc, EMPD_prc, NAMPD_prc, NAMPD_prc, NAMPD_prc)
+# names(mplist) <- paste0(sites,"_modern_pollen_all")
+# mclimlist <- list(CAO_climate,EMPD_climate_meta,NAMPD_climate,NAMPD_climate,NAMPD_climate)
+# names(mclimlist) <- paste0(sites,"_modern_climate_all")
+
+### Eperiment setting
+#distance_to_site <- 3000000
+# envs <- c("Tann","Pann","MTWT","MPWT","MTDR","MPDR","MTWA","MPWA","MTCO","MPCO", "Tjja","Pjja","Tdjf","Pdjf","Tmam","Pmam","Tson","Pson")
+# nrand <- 4 #has to be even
+# timerestrictions <- list(c(0,100500),c(mis_transitions[2],mis_transitions[5]), c(0,mis_transitions[2]))
+
+# list_mask_distances <- list(distGeo(coord_SHL[-3],cbind(CAO_climate$Longitude,CAO_climate$Latitude)) < distance_to_site
+#                             ,EMPD_selected_subsets$distances_to_MNT < distance_to_site
+#                             ,TUL_meta$`distances from NAMPD sites` < distance_to_site
+#                             ,LIT_meta$`distances from NAMPD sites` < distance_to_site
+#                             ,FAR_meta$`distances from NAMPD sites` < distance_to_site
+#                             )
+# names(list_mask_distances) <- paste0(sites,"_mask_distance")
+# list_mask_nonzeropollen <- list(colSums(CAO_prc[list_mask_distances[[1]],]) != 0
+#                                 ,colSums(EMPD_prc[list_mask_distances[[2]],]) != 0
+#                                 ,colSums(NAMPD_prc[list_mask_distances[[3]],]) != 0
+#                                 ,colSums(NAMPD_prc[list_mask_distances[[4]],]) != 0
+#                                 ,colSums(NAMPD_prc[list_mask_distances[[5]],]) != 0)
+# names(list_mask_nonzeropollen) <- paste0(sites,"_mask_nonzeropollen")
+# 
+# 
+# 
+# mplist_masked <- list()
+# mclimlist_masked <- list()
+# for (i in c(1:5)){
+#   mclimlist_masked[[i]] <- mclimlist[[i]][list_mask_distances[[i]],envs]
+#   mplist_masked[[i]] <- mplist[[i]][list_mask_distances[[i]],list_mask_nonzeropollen[[i]]]
+# }
+
+# All_randomTF <- list()
+# for (i in c(1:5)){
+#   singlesite <- list()
+#   print(paste0("site: ",sites[i]))
+#   if (sites[i] == "SHL" | sites[i] == "TUL"){
+#     for (timeranges in c(1:3)){
+#       timelimits <- timerestrictions[[timeranges]]
+#       print(paste0("timerange: ",timeranges))
+#       modelslist <- list()
+#       time_mask <- as.numeric(rownames(fplist[[i]])) > timelimits[1] & as.numeric(rownames(fplist[[i]])) < timelimits[2]
+# 
+#       for (comp in c(1:3)){
+#         print(paste0("WAPLScomp: ",comp))
+#         
+#       modelslist[[comp]] <- randomTF(
+#           sqrt(mplist_masked[[i]]), #modern pollen
+#           mclimlist_masked[[i]], #modern climate
+#           sqrt(fplist[[i]][time_mask,]), #fossil pollen
+#           fun = WAPLS,
+#           col = comp,
+#           n = nrand)
+#       }
+#       print("MAT")
+#       modelslist[[4]] <- randomTF(
+#         sqrt(mplist_masked[[i]]), #modern pollen
+#         mclimlist_masked[[i]], #modern climate
+#         sqrt(fplist[[i]][time_mask,]), #fossil pollen
+#         fun = MAT,
+#         n = round(nrand/2))
+#       names(modelslist) <- c("WA","WAPLS2","WAPLS3","MAT")
+#       singlesite[[timeranges]] <- modelslist
+#     }
+#     
+#     names(singlesite) <- c("All_ts","LGP","Holo")
+#     
+#   } else{
+#     for (timeranges in c(1:2)){
+#       print(paste0("timerange: ",timeranges))
+#       modelslist <- list()
+#       timelimits <- timerestrictions[[timeranges]]
+#       time_mask <- as.numeric(rownames(fplist[[i]])) > timelimits[1] & as.numeric(rownames(fplist[[i]])) < timelimits[2]
+#       
+#       for (comp in c(1:3)){
+#       print(paste0("WAPLScomp: ",comp))
+#       modelslist[[comp]] <- randomTF(
+#           sqrt(mplist_masked[[i]]), #modern pollen
+#           mclimlist_masked[[i]], #modern climate
+#           sqrt(fplist[[i]][time_mask,]), #fossil pollen
+#           fun = WAPLS,
+#           col = comp,
+#           n = nrand)
+#       }
+#       print("MAT")
+#       
+#       modelslist[[4]] <- randomTF(
+#         sqrt(mplist_masked[[i]]), #modern pollen
+#         mclimlist_masked[[i]], #modern climate
+#         sqrt(fplist[[i]][time_mask,]), #fossil pollen
+#         fun = MAT,
+#         n = round(nrand/2))
+#       names(modelslist) <- c("WA","WAPLS2","WAPLS3","MAT")
+#       singlesite[[timeranges]] <- modelslist
+#     }
+#     
+#     names(singlesite) <- c("All_ts","LGP")
+#   }
+#   All_randomTF[[i]] <- singlesite
+# }
+# names(All_randomTF) <- sites
+```
+
+

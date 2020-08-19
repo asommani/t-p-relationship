@@ -1,0 +1,7 @@
+"0","source(file=paste0(basedrive,""/sirius/scr/SHL/Original_Kira_e_miei_appunti/functions/circlevector.R""))"
+"0","library(graphics)"
+"0","library(raster)"
+"0","library(rgdal) #for axes plotting"
+"0","library(grDevices)"
+"0","mondo <- brick(paste0(basedrive,""/sirius/naturalearth/HYP_HR_SR_OB_DR/HYP_HR_SR_OB_DR.tif""))"
+"0",""

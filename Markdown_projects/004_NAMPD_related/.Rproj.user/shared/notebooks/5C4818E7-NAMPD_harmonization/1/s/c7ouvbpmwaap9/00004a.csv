@@ -1,0 +1,1 @@
+"0","lines(as.numeric(rownames(FAR_foss.poll.prc)),FAR_foss.poll.prc[,tsuga.names[2]],'o',col='blue', cex=0.5)"
