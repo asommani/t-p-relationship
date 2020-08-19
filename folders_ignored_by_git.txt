@@ -1,0 +1,6 @@
+folders ignored by git:
+
+/datasets (*maybe create another git in here)
+/naturalearth
+/pollenpcn-data
+/nature_astronomy
