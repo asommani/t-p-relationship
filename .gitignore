@@ -34,3 +34,4 @@
 sirius_folder_ordering_rules.txt
 .RData
 .Rhistory
+.DS_store
