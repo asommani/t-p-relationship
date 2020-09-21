@@ -16,6 +16,9 @@ library(ggfortify)
 
 options(scipen=999)
 
+load(paste0(basedrive, "/sirius/datasets/MT_fossil_data/SHL_fossil.RData"))
+load(paste0(basedrive, "/sirius/datasets/SHL_Cao_reconstructions/SHL_moderndata.RData"))
+
 
 load(paste0(basedrive, "/sirius/datasets/MNT-EMPD_data_for_reconstructions/MNT_moderndata.RData"))
 rm(EMPD_climate_meta,EMPD_prc,EMPD_selected_subsets)
@@ -118,13 +121,13 @@ assign_MIS <- function(years_vector){
 load(paste0(basedrive, "/sirius/datasets/MT_fossil_data/MNT_fossil.RData"))
 
 
-fp <- MNT_foss.poll.prc
-name <- 'MNT_with_5_bad_samples'
+fp <- SHL_foss.poll
+name <- 'SHL'
 plots <- TRUE
 ########### 
 # 
 ft <- as.numeric(rownames(fp))
-relp <- which(colSums(fp) > 0.08*length(ft)) #% 32 relevant taxa
+relp <- which(colSums(fp) > 0.05*length(ft)) #% 32 relevant taxa
 
 
 
