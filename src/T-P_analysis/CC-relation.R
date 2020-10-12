@@ -6,8 +6,8 @@ basedrive="/Users/annarella/OneDrive/STACY_Tesi"
 plotdrive_temp = paste0(basedrive,"/sirius/temp")
 library(grDevices)
 library(latex2exp)
-x <- c(-30:50)
-
+x <- c(-40:50)
+#-40 to 50 $^\circ$C (maximum relative error of less than 0.384\%)
 
 #August- Roche - Magnus - Formula 
 #from wikipedia
@@ -15,6 +15,10 @@ es <- function(Temp){
   es = 6.1094*exp(17.625*Temp/(Temp +243.04))
   return(es)}
 
+
+
+
+########################
 #6.1094 hPa
 
 
@@ -55,6 +59,43 @@ legend("top",
        lty=c(1,0), pch=c(NA, 20), col=c("blue", "purple"), bty = "n")
 dev.off()
 
+### For Thesis
+#quartzFonts(palatino = c("Palatino Regular","Palatino Italic", "Palatino Bold","Palatino Bold Italic"))
+#quartzFonts(avenir = c("Avenir Book", "Avenir Black", "Avenir Book Oblique", "Avenir Black Oblique"))
+cexi=1.6
 
+pdf(paste0(plotdrive_temp,"/e_s.pdf"), width = 8, height = 5, bg=NA)
+#par(family = 'serif')
+par(mar = c(5,5,2,5))
+par(bg=NA)
+plot(x,es(x),"l", ylab = NA, xlab=NA, col="blue", axes=F, lwd=2) 
+box(col="grey90")
+axis(side = 4,col="blue",col.axis="blue")
+mtext(side = 4, line = 3, expression(e[s] ~ '[hPa]'), col="blue", cex=cexi)
+axis(side = 1,col="black", at = seq(-40,50,10), labels = F)
+axis(side = 1,col="black")
+mtext(side = 1, line = 3, "Temperature [Celsius]", cex=cexi)
+grid()
+par(new = T)
+plot(x[-1],(es(x)[-1]/es(x)[-length(x)]-1)*100, ylab = NA, xlab=NA, pch=20, col="maroon", axes=F, cex=0.5)
+axis(side = 2,col="maroon", col.axis="maroon")
+mtext(side = 2, line = 3, expression(e[s] ~'% change per 1°C increase'),cex=cexi, col="maroon")
 
+#mtext(side = 2, line = 3, expression(frac(Delta * e[s],e[s]) ~'% change per 1°C increase'))
+legend("top", legend=c(expression(e[s](italic(T))), 
+       expression(frac(e[s](italic(T+1*degree*C)),e[s](italic(T))) - 1)),
+       lty=c(1,0), pch=c(NA, 20), col=c("blue", "maroon"), bty = "n")
+par(new = F)
+#expression(frac(Delta * e[s],e[s])(italic(+1*degree*C))~'%'))
+#plot(x,es(x), "l", col="blue", xlab ="Temperature [Celsius]" ,ylab=expression(e[s] ~ '[hPa]'), main=expression('Saturation water vapour pressure' ~ e[s])) #TeX("Saturation water vapour pressure $e_s$"),lwd=1.2)
+#lines(x,es(x)*(1+0.00384))
+dev.off()
 
+# es(x)[-1] #es(T+1degree)
+# es(x)[-length(x)] #es(T)
+# 
+# (es(x)[-1] - es(x)[-length(x)])/es(x)[-1]*100 #normed by es(t+1)
+# 
+# (es(x)[-1] - es(x)[-length(x)])/es(x)[-length(x)]*100 #normed by es(t)
+# 
+# (es(x)[-1] - es(x)[-length(x)])/es(x)[-length(x)]*100 - (es(x)[-1] - es(x)[-length(x)])/es(x)[-1]*100
