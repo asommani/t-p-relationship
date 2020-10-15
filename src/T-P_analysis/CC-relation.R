@@ -15,8 +15,7 @@ es <- function(Temp){
   es = 6.1094*exp(17.625*Temp/(Temp +243.04))
   return(es)}
 
-
-
+##### setting fonts
 
 ########################
 #6.1094 hPa
@@ -62,10 +61,10 @@ dev.off()
 ### For Thesis
 #quartzFonts(palatino = c("Palatino Regular","Palatino Italic", "Palatino Bold","Palatino Bold Italic"))
 #quartzFonts(avenir = c("Avenir Book", "Avenir Black", "Avenir Book Oblique", "Avenir Black Oblique"))
-cexi=1.6
+cexi=1.45
 
-pdf(paste0(plotdrive_temp,"/e_s.pdf"), width = 8, height = 5, bg=NA)
-#par(family = 'serif')
+pdf(paste0(plotdrive_temp,"/e_s.pdf"), width = 6, height = 4.375, bg=NA)
+par(family = 'serif')
 par(mar = c(5,5,2,5))
 par(bg=NA)
 plot(x,es(x),"l", ylab = NA, xlab=NA, col="blue", axes=F, lwd=2) 
