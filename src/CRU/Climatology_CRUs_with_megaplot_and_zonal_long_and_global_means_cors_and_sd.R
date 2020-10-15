@@ -275,6 +275,7 @@ dev.off()
 #### CLIMATOLOGY
 minyear_climatology <- 1961
 maxyear_climatology <- 1990
+spacial_corrs <- F
 
 #  alt+cmd+E   : run from line to end
 ##########
@@ -328,6 +329,35 @@ plot_CRU_slices(cld.mean, colp=colorRampPalette(brewer.pal(9,"Greys")[-9])(255),
 dev.off()
 
 
+if (spacial_corrs){
+        source(paste0(basedrive,"/sirius/src/CRU/spacial_corrs.R"))
+}
 
-#plot_CRU_slices(apply(tmp.annual[,,c(90:119)],c(1,2),mean, na.rm=TRUE) - apply(tmp.annual[,,c(61:90)],c(1,2),mean, na.rm=TRUE))
-                  
+pdf(paste0(plotdrive,"/",titleclim,"_zonal_T_P_VAP_PET.pdf"),width = 7.5, height = 8.4375)
+cexs =1.2
+par(mfrow=c(2,2))
+par(family='serif')
+test<- apply(tmp.mean, 2, mean, na.rm=T)
+plot(seq(-89.5,90,0.5),test,"l", main="Zonal temperature distribution on land",
+     xaxt="n", ylab="[°C]", cex.axis = 1.1, xlab="Latitude",cex.lab=cexs)
+axis(1, at = seq(-90, 90, by = 30), cex.axis=1.1)
+
+test<- apply(pre.mean, 2, mean, na.rm=T)
+plot(seq(-89.5,90,0.5),test,"l", main="Zonal precipitation distribution on land",
+     xaxt="n", ylab="[mm/yr]", cex.axis = 1.1, xlab="Latitude",cex.lab=cexs)
+axis(1, at = seq(-90, 90, by = 30), cex.axis=1.1)
+
+test<- apply(vap.mean, 2, mean, na.rm=T)
+test[347:348] <- NaN
+plot(seq(-89.5,90,0.5),test,"l", main="Zonal vapor pressure distribution \n on land",
+     xaxt="n", ylab="[hPa]", cex.axis = 1.1, xlab="Latitude",cex.lab=cexs)
+axis(1, at = seq(-90, 90, by = 30), cex.axis=1.1)
+
+test<- apply(pet.mean, 2, mean, na.rm=T)
+test[347:348] <- NaN
+plot(seq(-89.5,90,0.5),test,"l", main="Zonal potential evapotranspiration \n distribution on land",
+     xaxt="n", ylab="[mm/yr]", cex.axis = 1.1, xlab="Latitude",cex.lab=cexs)
+axis(1, at = seq(-90, 90, by = 30), cex.axis=1.1)
+dev.off()
+
+
