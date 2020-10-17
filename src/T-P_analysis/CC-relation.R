@@ -24,7 +24,7 @@ es <- function(Temp){
 #from Carla slides:
 es_carla = function(Temp){
   A = 6.11 #hPa
-  beta = 0.067 #Celsius^-1
+  beta = 0.068 #Celsius^-1
   return(A*exp(beta*Temp))
 }
 
@@ -58,12 +58,13 @@ legend("top",
        lty=c(1,0), pch=c(NA, 20), col=c("blue", "purple"), bty = "n")
 dev.off()
 
-### For Thesis
+### For Thesis!!!
+
 #quartzFonts(palatino = c("Palatino Regular","Palatino Italic", "Palatino Bold","Palatino Bold Italic"))
 #quartzFonts(avenir = c("Avenir Book", "Avenir Black", "Avenir Book Oblique", "Avenir Black Oblique"))
 cexi=1.45
 
-pdf(paste0(plotdrive_temp,"/e_s.pdf"), width = 6, height = 4.375, bg=NA)
+pdf(paste0(plotdrive_temp,"/e_s_serif.pdf"), width = 6, height = 4.375, bg=NA)
 par(family = 'serif')
 par(mar = c(5,5,2,5))
 par(bg=NA)
@@ -74,6 +75,7 @@ mtext(side = 4, line = 3, expression(e[s] ~ '[hPa]'), col="blue", cex=cexi)
 axis(side = 1,col="black", at = seq(-40,50,10), labels = F)
 axis(side = 1,col="black")
 mtext(side = 1, line = 3, "Temperature [Celsius]", cex=cexi)
+#lines(x, es_carla(x), col="purple")
 grid()
 par(new = T)
 plot(x[-1],(es(x)[-1]/es(x)[-length(x)]-1)*100, ylab = NA, xlab=NA, pch=20, col="maroon", axes=F, cex=0.5)
@@ -90,11 +92,8 @@ par(new = F)
 #lines(x,es(x)*(1+0.00384))
 dev.off()
 
-# es(x)[-1] #es(T+1degree)
-# es(x)[-length(x)] #es(T)
-# 
-# (es(x)[-1] - es(x)[-length(x)])/es(x)[-1]*100 #normed by es(t+1)
-# 
-# (es(x)[-1] - es(x)[-length(x)])/es(x)[-length(x)]*100 #normed by es(t)
-# 
-# (es(x)[-1] - es(x)[-length(x)])/es(x)[-length(x)]*100 - (es(x)[-1] - es(x)[-length(x)])/es(x)[-1]*100
+pdf(paste0(plotdrive_temp,"/e_s_percentage_error_in_using_simplified_version.pdf"), width = 6, height = 4.375, bg=NA)
+x <- c(-40:50)
+plot(x,(es_simplified(x)-es(x))*100/es(x),'l', xlab="[°C]",ylab="% error in e_s",
+     main="% Error in simplified CC: es=6.11*exp(0.067T)", cex.lab=cexi, cex.axis=cexi, cex.main=cexi*0.9)
+dev.off()

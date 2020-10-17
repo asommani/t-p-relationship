@@ -17,9 +17,9 @@ library(rgdal) # package for geospatial analysis
 library(ggplot2) # package for plotting
 library(RColorBrewer)
 
-nc_tmp <- nc_open(paste0(basedrive,'/sirius/datasets/Modern_climates/CRU/T-P-vap-Pet_1901-2019/cru_ts4.04.1901.2019.tmp.dat.nc'))
 nc_pre <- nc_open(paste0(basedrive,'/sirius/datasets/Modern_climates/CRU/T-P-vap-Pet_1901-2019/cru_ts4.04.1901.2019.pre.dat.nc'))
-nc_vap <- nc_open(paste0(basedrive,'/sirius/datasets/Modern_climates/CRU/T-P-vap-Pet_1901-2019/cru_ts4.04.1901.2019.vap.dat.nc'))
+nc_tmp <- nc_open(paste0(basedrive,'/sirius/datasets/Modern_climates/CRU/T-P-vap-Pet_1901-2019/cru_ts4.04.1901.2019.tmp.dat.nc'))
+#nc_vap <- nc_open(paste0(basedrive,'/sirius/datasets/Modern_climates/CRU/T-P-vap-Pet_1901-2019/cru_ts4.04.1901.2019.vap.dat.nc'))
 
 lon <- ncvar_get(nc_pre, "lon")
 lat <- ncvar_get(nc_pre, "lat")
@@ -27,7 +27,11 @@ time <- ncvar_get(nc_pre,"time") #monthly means from 1901 to 2019
 
 pre.array <- ncvar_get(nc_pre,"pre")
 tmp.array <- ncvar_get(nc_tmp,"tmp")
-vap.array <- ncvar_get(nc_vap,"vap")
+#vap.array <- ncvar_get(nc_vap,"vap")
+
+# es.monthly <- apply(tmp.array, c(1,2), es)
+# es.monthly <- aperm(es.monthly, c(2,3,1))
+
 
 dim(pre.array)
 dim(tmp.array)
@@ -38,7 +42,7 @@ print(pre_name_units)
 
 nc_close(nc_tmp)
 nc_close(nc_pre)
-rm(nc_tmp,nc_pre, nc_vap)
+rm(nc_tmp,nc_pre)
 
 
 
@@ -47,45 +51,45 @@ rm(nc_tmp,nc_pre, nc_vap)
 sd_as_vect <- function(matrix){return(sqrt(var(as.vector(matrix),na.rm=T)))}
 ts_global_monthly_sd <- apply(tmp.array,3,sd_as_vect)
 ps_global_monthly_sd <- apply(pre.array,3,sd_as_vect)
-vap_global_monthly_sd <- apply(vap.array,3,sd_as_vect)
+#vap_global_monthly_sd <- apply(vap.array,3,sd_as_vect)
 library(zoo)
 
-###### Global_monthly_variability plot
-pdf(paste0(plotdrive,"/Global_monthly_variability_of_T-P-Vapor_on_land_timeseries_with_five_yr_movave.pdf"), width = 6.8, height = 8.6)
-cexs.ax=1.8
-cexs.main = 1.8
-cexs = 1.8
-par(mfrow=c(3,1))
-par(mar=c(4.1,5.1,4.1,1.1))
-par(family='serif')
-plot(seq(from=1901,to=2020, length.out = 1428),ts_global_monthly_sd, type='l', xlab="year", ylab="[°C]",
-     main= paste0("Global standard deviation of mean annual temperature on land per year"),
-     cex.axis=cexs.ax, cex.lab=cexs, cex.main=cexs.main)
-
-lines(seq(from=1903,to=2017, length.out = 1393),rollmean(ts_global_monthly_sd,36), type="l", col="brown")
-abline(h=mean(ts_global_monthly_sd), col="grey20",lty=3)
-
-plot(seq(from=1901,to=2020, length.out = 1428),vap_global_monthly_sd, type='l', xlab="year", ylab="[hPa]",
-     main= paste0("Global standard deviation of mean annual vapor pressure on land per year")
-     ,col="darkorange4",
-     cex.axis=cexs.ax, cex.lab=cexs, cex.main=cexs.main)
-lines(seq(from=1903,to=2017, length.out = 1393),rollmean(vap_global_monthly_sd,36), type="l", col="goldenrod2")
-abline(h=mean(vap_global_monthly_sd), col="grey20",lty=3)
-
-plot(seq(from=1901,to=2020, length.out = 1428),ps_global_monthly_sd,type='l', col="darkslateblue", xlab="year", ylab="[mm/yr]",
-     main=paste0("Global standard deviation of annual precipitation on land per year \n corr sd T-Vap: ", 
-                 round(cor(ts_global_monthly_sd,vap_global_monthly_sd),2),", corr sd P-Vap: ",
-                 round(cor(ps_global_monthly_sd,vap_global_monthly_sd),2), ", corr sd P-T: ",
-                 round(cor(ts_global_monthly_sd,ps_global_monthly_sd),2)),
-     cex.axis=cexs.ax, cex.lab=cexs, cex.main=cexs.main)
-
-lines(seq(from=1903,to=2017, length.out = 1393),rollmean(ps_global_monthly_sd,36), col="dodgerblue2")
-abline(h=mean(ps_global_monthly_sd), col="grey20",lty=3)
-dev.off()
-######
-
-rm(vap.array,vap_global_monthly_sd,ts_global_monthly_sd,ps_global_monthly_sd)
-
+# ###### Global_monthly_variability plot #naaah
+# pdf(paste0(plotdrive,"/Global_monthly_variability_of_T-P-Vapor_on_land_timeseries_with_five_yr_movave.pdf"), width = 6.8, height = 8.6)
+# cexs.ax=1.8
+# cexs.main = 1.8
+# cexs = 1.8
+# par(mfrow=c(3,1))
+# par(mar=c(4.1,5.1,4.1,1.1))
+# par(family='serif')
+# plot(seq(from=1901,to=2020, length.out = 1428),ts_global_monthly_sd, type='l', xlab="year", ylab="[°C]",
+#      main= paste0("Global standard deviation of mean annual temperature on land per year"),
+#      cex.axis=cexs.ax, cex.lab=cexs, cex.main=cexs.main)
+# 
+# lines(seq(from=1903,to=2017, length.out = 1393),rollmean(ts_global_monthly_sd,36), type="l", col="brown")
+# abline(h=mean(ts_global_monthly_sd), col="grey20",lty=3)
+# 
+# plot(seq(from=1901,to=2020, length.out = 1428),vap_global_monthly_sd, type='l', xlab="year", ylab="[hPa]",
+#      main= paste0("Global standard deviation of mean annual vapor pressure on land per year")
+#      ,col="darkorange4",
+#      cex.axis=cexs.ax, cex.lab=cexs, cex.main=cexs.main)
+# lines(seq(from=1903,to=2017, length.out = 1393),rollmean(vap_global_monthly_sd,36), type="l", col="goldenrod2")
+# abline(h=mean(vap_global_monthly_sd), col="grey20",lty=3)
+# 
+# plot(seq(from=1901,to=2020, length.out = 1428),ps_global_monthly_sd,type='l', col="darkslateblue", xlab="year", ylab="[mm/yr]",
+#      main=paste0("Global standard deviation of annual precipitation on land per year \n corr sd T-Vap: ", 
+#                  round(cor(ts_global_monthly_sd,vap_global_monthly_sd),2),", corr sd P-Vap: ",
+#                  round(cor(ps_global_monthly_sd,vap_global_monthly_sd),2), ", corr sd P-T: ",
+#                  round(cor(ts_global_monthly_sd,ps_global_monthly_sd),2)),
+#      cex.axis=cexs.ax, cex.lab=cexs, cex.main=cexs.main)
+# 
+# lines(seq(from=1903,to=2017, length.out = 1393),rollmean(ps_global_monthly_sd,36), col="dodgerblue2")
+# abline(h=mean(ps_global_monthly_sd), col="grey20",lty=3)
+# dev.off()
+# ######
+# 
+# rm(vap.array,vap_global_monthly_sd,ts_global_monthly_sd,ps_global_monthly_sd)
+# 
 
 
 
@@ -96,6 +100,7 @@ corr.montly <- correlation_array_nc_element_wise(tmp.array,pre.array) #it takes 
 
 tmp.annual <- annual_mean_values(tmp.array) # it takes time
 prec.annual <- annual_sum_values(pre.array) # it takes time
+#es.annual <- annual_mean_values(es.monthly)
 
 pdiff <-  apply(prec.annual[,,100:119],c(1,2),mean, na.rm=T)-apply(prec.annual[,,60:89],c(1,2),mean, na.rm=T)
 tdiff <-  apply(tmp.annual[,,100:119],c(1,2),mean, na.rm=T)-apply(tmp.annual[,,60:89],c(1,2),mean, na.rm=T)
@@ -161,4 +166,6 @@ dimnames(tmp.annual) <- list(lon,lat,c(1901:2019))
 dimnames(prec.annual) <- list(lon,lat,c(1901:2019))
 saveRDS(tmp.annual, file = paste0(basedrive,"/sirius/data/CRU/tmp_annual_1901-2019.rds"))
 saveRDS(prec.annual, file = paste0(basedrive,"/sirius/data/CRU/pre_annual_1901-2019.rds"))
+#saveRDS(es.annual, file = paste0(basedrive,"/sirius/data/CRU/es_annual_1901-2019.rds"))
+
 #save(corr.montly,corr.annual, plist, tlist,corrlist, file = paste0(basedrive,"/sirius/data/CRU/TPcors.RData"))

@@ -3,6 +3,28 @@ es <- function(Temp){
   es = 6.1094*exp(17.625*Temp/(Temp +243.04))
   return(es)}
 
+# plot(c(-40:50),SSmicmen(-40:50, 17.625, 243.04),'l') the exponential value varies between -3 an 3!
+
+#fit_cc <- function(a,b,c,x){return(a*exp(((b*x)/(x +c))))}
+
+
+ es_simplified = function(Temp){
+  A = 6.11 #hPa
+  beta = 0.068 #Celsius^-1 #15 degree ~ global mean T
+  return(A*exp(beta*Temp))
+}
+
+# des <- function(x){ #derivative of CC
+#   a <- 6.1094
+#   b <- 17.625
+#   c <- 243.04
+#   return(a*b*c*exp(b*x/(c+x))/((c+x)^2))
+# }
+
+weighted_global_mean <- function(lonlatmatrix, wi){return(weighted.mean(as.vector(lonlatmatrix),wi,na.rm=T))}
+weighted_global_sd <- function(lonlatmatrix, wi){return( sqrt(weighted.var(as.vector(lonlatmatrix), wi) ))}
+
+
 plot_CRU_slices <- function(CRUslice, title ="",colorbarlab = "",
                             colp=rev(terrain.colors(255)), 
                             moveticks = NA, colNAs='transparent'){
@@ -75,3 +97,10 @@ nyears_mean_values <- function(Tsannual, nyearmean){  #Ts 3d array of temperatur
   }
   return(Tsnyr)
 }
+
+
+# lat_weighted_mean <- function(zonal_values, lats){
+#   w <- cos(lats*pi/180)
+#   weightedmean <- sum(w*zonal_values, na.rm = T)/sum(w[!is.na(zonal_values)])
+#   return(weightedmean)
+# }  #just use implemented function weighted.mean!
