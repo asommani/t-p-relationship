@@ -1,4 +1,4 @@
-# Do climatologies for 1901-2019 and 1961-1990
+# Do anomalies
 
 #rm(list = ls(all.names = TRUE)) #will clear all objects including hidden objects.
 #gc() #free up memrory and report the memory usage.
@@ -25,78 +25,65 @@ tmp.annual <- readRDS(file=  paste0(basedrive,"/sirius/data/CRU/tmp_annual_1901-
 lon <- as.numeric(dimnames(tmp.annual)[[1]])
 lat <- as.numeric(dimnames(tmp.annual)[[2]])
 years <-as.numeric(dimnames(tmp.annual)[[3]])
+
 pre.annual <- readRDS(file=  paste0(basedrive,"/sirius/data/CRU/pre_annual_1901-2019.rds"))
 pet.annual <- readRDS(file=  paste0(basedrive,"/sirius/data/CRU/pet_annual_1901-2019.rds"))
 vap.annual <- readRDS(file=  paste0(basedrive,"/sirius/data/CRU/vap_annual_1901-2019.rds"))
 cld.annual <- readRDS(file=  paste0(basedrive,"/sirius/data/CRU/cld_annual_1901-2019.rds"))
+RH.annual <- readRDS(file=  paste0(basedrive,"/sirius/data/CRU/RH_annual_1901-2019.rds"))
+es.annual <- readRDS(file = paste0(basedrive,"/sirius/data/CRU/es_annual_1901-2019.rds"))
+MI.annual<-readRDS(file = paste0(basedrive,"/sirius/data/CRU/MI_annual_1901-2019.rds"))
 
-# Old way: i decided to get e_s more precisely
-#es.annual <- apply(tmp.annual, c(1,2), es)
-#es.annual <- aperm(es.annual, c(2,3,1))
-#RH.annual <- vap.annual/es.annual
-#dim(RH.annual)
-#sum(RH.annual>1, na.rm=T)/sum(RH.annual>=0, na.rm=T)*100
-# 25.86% !!
-#RH.annual[which(RH.annual >1, arr.ind = T)] <- 1.2
+#MI.annual <- pre.annual/pet.annual
+#dimnames(MI.annual) <- dimnames(tmp.annual)
+#saveRDS(MI.annual, file = paste0(basedrive,"/sirius/data/CRU/MI_annual_1901-2019.rds"))
 
-
+#MI annual ?
 ####### Zonal longitudinal and global averages!
 ####### 
 #### Global temperature on land 
 
 
 ### do a weighted mean (by latitudes) of the global values!!
-# a <- matrix(c(1:15),nrow=3)
-# a
-# dim(a)
-# as.vector(a)
-# dim(tmp.annual)
-# as.vector(tmp.annual[,,1]) # will list fist all of the longitudes value for a given latitude and so on 
-
-# ti <- as.vector(tmp.annual[,,119])
-# wi <- rep(cos(lat*pi/180), each=length(lon))
-# weighted.mean(ti,wi, na.rm=T)
-# lat_weighted_mean(ti, rep(lat,each=length(lon))) # !!! #also the number of NA in each latitude circle matters!! 
-# weighted.mean(ts_latitudes[,1], cos(lat*pi/180),na.rm=T)
-# sum(wi*ti, na.rm = T)
-# sum(wi[!is.na(ti)])
-# sum(cos(lat*pi/180)*ts_latitudes[,119], na.rm = T)
-# sum(cos(lat*pi/180)[!is.na(ts_latitudes[,119])])
-# sum(cos(lat*pi/180)[!is.na(ts_latitudes[,119])])*720
-
 wi <- rep(cos(lat*pi/180), each=length(lon))
 
 ts_global <- apply(tmp.annual, 3, weighted_global_mean, wi) 
+ps_global_sum <- apply(pre.annual, 3, sum, na.rm = T) 
+
 ps_global <- apply(pre.annual, 3, weighted_global_mean, wi) 
 vap_global <- apply(vap.annual, 3, weighted_global_mean, wi) 
+RH_global <- apply(RH.annual , 3, weighted_global_mean,wi)
+es_global <- apply(es.annual, 3, weighted_global_mean,wi)
+cloud_global <- apply(cld.annual, 3, weighted_global_mean,wi)
 
 
 ts_global_sd <- apply(tmp.annual, 3, weighted_global_sd, wi) 
 ps_global_sd <- apply(pre.annual, 3, weighted_global_sd, wi) 
 vap_global_sd <- apply(vap.annual, 3, weighted_global_sd, wi) 
 
+source(paste0(basedrive,"/sirius/src/CRU/Plot_global_means_and_variability.R"))
 
 #ts_global_wrong <- apply(tmp.annual,3,mean,na.rm=T)
 #ps_global_wrong <- apply(pre.annual,3,mean,na.rm=T)
 #vap_global_wrong <- apply(vap.annual,3,mean,na.rm=T)
-
 # ts_global_sd_wrong <- apply(tmp.annual,3,sd_as_vect)
 # ps_global_sd_wrong <- apply(pre.annual,3,sd_as_vect)
 # vap_global_sd_wrong <- apply(vap.annual,3,sd_as_vect)
 
-
-### Check of clausius clayperon on ts... 
+fitCC <- F
+if(fitCC){
+### Fitting CC 
 plot(rollmean(ts_global,50),rollmean(vap_global,50),'l',ylim=c(12,16))
 x <- seq(from=13,to=13.7,length.out=100)
 model <- lm(log(es(x)) ~ x) #check if it works
 
 lines(x,es(x), col='blue', type='l')
 lines(x,exp(model$coefficients[1]+model$coefficients[2]*x), col='red')
-exp(model$coefficients[1])+model$coefficients[2] %6.47%
-        #6.1094*exp(17.625/(243.04)) = 6.568907
-
 # same as:
 #lines(x, exp(predict(model,data.frame(x=x))))
+exp(model$coefficients[1])+model$coefficients[2]
+# > 6.47%
+#6.1094*exp(17.625/(243.04)) = 6.568907 !
 model2 <- lm(log(rollmean(vap_global,50)) ~ rollmean(ts_global,50)) #fit the observations
 lines(rollmean(ts_global,50),exp(model2$coefficients[1]+model2$coefficients[2]*rollmean(ts_global,50)), col='red')
 a <- exp(model2$coefficients[1]) #6.66 (CC is 6.11)
@@ -104,7 +91,46 @@ b <- model2$coefficients[2] #0.0495 (CC is ~ 0.68/0/69)
 # 1 degree change:
 a*exp(b) # 7%  # woah! it's more or less ok
 
-###### trying to use a non linea model to fit clausius clapeyron...
+
+cor(RH_global,ps_global)
+cor(RH_global,vap_global)
+
+lmts <- lm(ts_global/sum(ts_global) ~ c(1901:2019))
+lmts$coefficients[2]
+
+lmvap <- lm(vap_global/sum(vap_global) ~ c(1901:2019))
+lmvap$coefficients[2]/lmts$coefficients[2] # vap increasing as 0.6  T increase
+
+lmRH <- lm(RH_global/sum(RH_global) ~ c(1901:2019))
+lmRH$coefficients[2]/lmts$coefficients[2] #RH increasin as 0.17 Tincrease
+
+
+lmpsum <- lm(ps_global_sum/sum(ps_global_sum) ~ c(1901:2019))
+lmpsum$coefficients[2]/lmts$coefficients[2] #total prec increasing as 0.4 T increase
+lmpsum$coefficients[2]/lmvap$coefficients[2] #total prec increasing as 0.67 vap increase  
+
+#4% T ? 
+
+lmps <- lm(ps_global/sum(ps_global) ~ c(1901:2019))
+lmps$coefficients[2]/lmts$coefficients[2] # pecipitation incresing as 0.3 T increase
+lmps$coefficients[2]/lmvap$coefficients[2] # pecipitation incresing as 0.5 with vap increase 
+lmps$coefficients[2]/lmRH$coefficients[2] #p increasing as 1.8 with RH increase
+
+plot(ts_global,type='l')
+
+lmes <- lm(es_global/sum(es_global)~ c(1901:2019))
+lmes$coefficients[2]/lmts$coefficients[2]  #es increasing as 0.65 T increase
+
+elm <- lm(log(vap_global) ~ ts_global) #check if it works
+exp(elm$coefficients[1]+elm$coefficients[2]) # 7.4 incease with T
+
+elmes <- lm(log(es_global) ~ ts_global)
+exp(elmes$coefficients[1]+elmes$coefficients[2]) #11.9 for es ... ? huuge!
+
+elmestheo <- lm(log(es(seq(12.59680,14.38973,length.out = 200))) ~seq(12.59680,14.38973,length.out = 200)) 
+exp(elmestheo$coefficients[1]+elmestheo$coefficients[2]) #6.8% increase per T... yep all good 
+
+###### trying to use a non linear model to fit clausius clapeyron...
 #library(minpack.lm)
 #test
 # fit <- nlsLM(es(x) ~ fit_cc(a,b,c,x), start = list(a =6, b = 17,c=240), trace = T, control = list(warnOnly = T, minFactor = 1/2048))
@@ -123,90 +149,21 @@ a*exp(b) # 7%  # woah! it's more or less ok
 # it's better to always use the real approx with minpack.lm!
 #lines(x, predict(fit),col="green")
 #lines(x, predict(fit2),col="green")
+}
 
-pdf(paste0(plotdrive,"/Global_T-P-Vapor_on_land_timeseries_with_five_yr_movave.pdf"), width = 6.8, height = 8.6)
-cexs.ax=1.8
-cexs.main = 1.8
-cexs = 1.8
-par(mfrow=c(3,1))
-par(mar=c(4.1,5.1,4.1,1.1))
-par(family='serif')
-plot(c(1901:2019),ts_global, type='l', xlab="year", ylab="[°C]",
-     main= paste0("Global mean annual temperature on land"),
-     cex.axis=cexs.ax, cex.lab=cexs, cex.main=cexs.main)
-abline(h=mean(ts_global), col="grey20",lty=3)
-lines(c(1903:2017),rollmean(ts_global,5), type="l", col="brown")
-
-plot(c(1901:2019),vap_global, type='l', xlab="year", ylab="[hPa]",
-     main= paste0("Global mean annual vapor pressure on land ")
-     ,col="darkorange4",
-     cex.axis=cexs.ax, cex.lab=cexs, cex.main=cexs.main)
-lines(c(1903:2017),rollmean(vap_global,5), type="l", col="goldenrod2")
-abline(h=mean(vap_global), col="grey20",lty=3)
-
-plot(c(1901:2019),ps_global,type='l', col="darkslateblue", xlab="year", ylab="[mm/yr]",
-     main=paste0("Global annual precipitation on land  \n corr T-Vap: ", 
-                round(cor(ts_global,vap_global),2),", corr P-Vap: ",
-                round(cor(ps_global,vap_global),2), ", corr P-T: ",
-                round(cor(ts_global,ps_global),2)),
-     cex.axis=cexs.ax, cex.lab=cexs, cex.main=cexs.main)
-abline(h=mean(ps_global), col="grey20",lty=3)
-lines(c(1903:2017),rollmean(ps_global,5), type="l", col="dodgerblue2")
-
-dev.off()
-
-
-pdf(paste0(plotdrive,"/Global_variability_of_T-P-Vapor_on_land_timeseries_with_five_yr_movave.pdf"), width = 6.8, height = 8.6)
-cexs.ax=1.8
-cexs.main = 1.8
-cexs = 1.8
-par(mfrow=c(3,1))
-par(mar=c(4.1,5.1,4.1,1.1))
-par(family='serif')
-plot(c(1901:2019),ts_global_sd, type='l', xlab="year", ylab="[°C]",
-     main= paste0("Global standard deviation of mean annual temperature on land per year"),
-     cex.axis=cexs.ax, cex.lab=cexs, cex.main=cexs.main)
-
-lines(c(1903:2017),rollmean(ts_global_sd,5), type="l", col="brown")
-abline(h=mean(ts_global_sd), col="grey20",lty=3)
-
-plot(c(1901:2019),vap_global_sd, type='l', xlab="year", ylab="[hPa]",
-     main= paste0("Global standard deviation of mean annual vapor pressure on land per year")
-     ,col="darkorange4",
-     cex.axis=cexs.ax, cex.lab=cexs, cex.main=cexs.main)
-lines(c(1903:2017),rollmean(vap_global_sd,5), type="l", col="goldenrod2")
-abline(h=mean(vap_global_sd), col="grey20",lty=3)
-
-plot(c(1901:2019),ps_global_sd,type='l', col="darkslateblue", xlab="year", ylab="[mm/yr]",
-     main=paste0("Global standard deviation of annual precipitation on land per year \n corr sd T-Vap: ", 
-                 round(cor(ts_global_sd,vap_global_sd),2),", corr sd P-Vap: ",
-                 round(cor(ps_global_sd,vap_global_sd),2), ", corr sd P-T: ",
-                 round(cor(ts_global_sd,ps_global_sd),2)),
-     cex.axis=cexs.ax, cex.lab=cexs, cex.main=cexs.main)
-
-lines(c(1903:2017),rollmean(ps_global_sd,5), col="dodgerblue2")
-abline(h=mean(ps_global_sd), col="grey20",lty=3)
-
-dev.off()
-
-# pdf(paste0(plotdrive,"/Global_T-P_on_land_timeseries_with_five_yr_movave.pdf"),width = 7, height = 8)
-# par(mfrow=c(2,1))
-# plot(c(1901:2019),ts_global, type='l', xlab="year", ylab="[°C]",
-#      main= paste0("Global mean annual temperature on land. Cor T-P: ", round(cor(ts_global,ps_global),2)))
-# lines(c(1903:2017),rollmean(ts_global), type="l", col="brown")
-# plot(c(1901:2019),ps_global,type='l', col="darkslateblue", xlab="year", ylab="[mm/year]",
-#      main="Global annual precipitation on land")
-# lines(c(1903:2017),rollmean(ps_global,5), type="l", col="dodgerblue2")
-# dev.off()
 
 #Latitudinal 
 ts_latitudes <- apply(tmp.annual,c(2,3),mean,na.rm=T)
 ps_latitudes <- apply(pre.annual,c(2,3),mean,na.rm=T)
 vap_latitudes <- apply(vap.annual,c(2,3),mean,na.rm=T)
+es_latitudes <- apply(es.annual,c(2,3),mean,na.rm=T)
+
 
 ts_latitudes <-  apply(ts_latitudes, 2, rev)
 ps_latitudes <-  apply(ps_latitudes, 2, rev)
 vap_latitudes <-  apply(vap_latitudes, 2, rev)
+es_latitudes <-  apply(es_latitudes, 2, rev)
+
 ts_latitudes_sd <- apply(tmp.annual,c(2,3),sd,na.rm=T)
 ps_latitudes_sd <- apply(pre.annual,c(2,3),sd,na.rm=T)
 vap_latitudes_sd <- apply(vap.annual,c(2,3),sd,na.rm=T)
@@ -217,6 +174,57 @@ vap_latitudes_sd <-  apply(vap_latitudes_sd, 2, rev)
 ts_sd_lat_means <- apply(ts_latitudes_sd,1,mean,na.rm=T)
 vap_sd_lat_means <- apply(vap_latitudes_sd,1,mean,na.rm=T)
 ps_sd_lat_means <- apply(ps_latitudes_sd,1,mean,na.rm=T)
+
+
+
+percents <- rep(NA,360)
+for (i in seq(360)){
+        if (!all(is.na(vap_latitudes[i,]))){
+                elmes <- lm(log(vap_latitudes[i,]) ~ ts_latitudes[i,])
+                percents[i] <- exp(elmes$coefficients[1]+elmes$coefficients[2]) 
+        }
+}
+weighted.mean(percents,cos(lat*pi/180),na.rm=T) #5.63 for vap
+
+percents <- array(dim=c(720,360))
+ptm <- proc.time() # ci mette 1 minuto
+for (i in seq(720)){
+        for (j in seq(360)){
+                if (!all(is.na(vap.annual[i,j,]))){
+                        elmes <- lm(log(vap.annual[i,j,]) ~ tmp.annual[i,j,])
+                        percents[i,j] <- exp(elmes$coefficients[1]+elmes$coefficients[2]) 
+                }
+        }
+}
+proc.time() - ptm
+plot_CRU_slices(percents)
+weighted_global_mean(percents) #6.44 !! per vap evaluated grid per grid!! (theoretical is ~ 6.8%)
+
+
+percents <- rep(NA,360)
+for (i in seq(360)){
+        if (!all(is.na(es_latitudes[i,]))){
+                elmes <- lm(log(es_latitudes[i,]) ~ ts_latitudes[i,])
+                percents[i] <- exp(elmes$coefficients[1]+elmes$coefficients[2]) 
+        }
+}
+weighted.mean(percents,cos(lat*pi/180),na.rm=T) #8.23 for es?
+
+
+percents <- array(dim=c(720,360))
+ptm <- proc.time() # ci mette 1 minuto
+for (i in seq(720)){
+        for (j in seq(360)){
+                if (!all(is.na(es.annual[i,j,]))){
+                        elmes <- lm(log(es.annual[i,j,]) ~ tmp.annual[i,j,])
+                        percents[i,j] <- exp(elmes$coefficients[1]+elmes$coefficients[2]) 
+                }
+        }
+}
+proc.time() - ptm
+plot_CRU_slices(percents)
+weighted_global_mean(percents) #8.390076
+
 
 # Zonal variability timeseries
 
@@ -343,8 +351,8 @@ dev.off()
 
 
 ########## CLIMATOLOGY
-minyear_climatology <- 1901
-maxyear_climatology <- 2019
+minyear_climatology <- 1961
+maxyear_climatology <- 1990
 spacial_corrs <- F
 
 #  alt+cmd+E   : run from line to end
@@ -360,10 +368,9 @@ tmp.mean <- apply(tmp.annual[,,c(miny:maxy)],c(1,2),mean, na.rm=TRUE)
 pre.mean <- apply(pre.annual[,,c(miny:maxy)],c(1,2),mean, na.rm=TRUE)
 vap.mean <- apply(vap.annual[,,c(miny:maxy)],c(1,2),mean, na.rm=TRUE)
 pet.mean <- apply(pet.annual[,,c(miny:maxy)],c(1,2),mean, na.rm=TRUE)
-
-es.mean <- apply(tmp.mean, c(1,2), es) #saturation vapor pressure
-MI.mean <- pre.mean/pet.mean
-RH.mean <- vap.mean*100/es.mean
+RH.mean <- apply(RH.annual[,,c(miny:maxy)],c(1,2),mean, na.rm=TRUE)
+es.mean <- apply(es.annual[,,c(miny:maxy)],c(1,2),mean, na.rm=TRUE)
+MI.mean <- apply(MI.annual[,,c(miny:maxy)],c(1,2),mean, na.rm=TRUE)
 
 #hist(RH.mean) # I have artificially added lot's of 101
 RH.mean.for.plot <- RH.mean
@@ -399,6 +406,7 @@ plot_CRU_slices(cld.mean, colp=colorRampPalette(brewer.pal(9,"Greys")[-9])(255),
 dev.off()
 
 
+# T-P spacial corrs global and for the pollen sites 
 if (spacial_corrs){
         source(paste0(basedrive,"/sirius/src/CRU/spacial_corrs.R"))
 }

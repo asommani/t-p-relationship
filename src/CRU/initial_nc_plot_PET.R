@@ -30,9 +30,7 @@ text(x = 247, y = 0, labels = "[mm/day]", xpd = NA,srt = 270, cex = 1)
 
 #dev.off()
 ###### Add continents
-library(maptools)
-data(wrld_simpl)
-plot(wrld_simpl, add = TRUE)
+
 #####
 
 mtext('aaaa', side = 4, padj =6.5)

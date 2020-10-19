@@ -1,3 +1,7 @@
+arrayexmp <- readRDS(file=  paste0(basedrive,"/sirius/data/CRU/tmp_annual_1901-2019.rds"))
+lon <- as.numeric(dimnames(arrayexmp)[[1]])
+lat <- as.numeric(dimnames(arrayexmp)[[2]])
+rm(arrayexmp)
 #Functions for CRU data 
 es <- function(Temp){ 
   es = 6.1094*exp(17.625*Temp/(Temp +243.04))
@@ -21,8 +25,8 @@ es <- function(Temp){
 #   return(a*b*c*exp(b*x/(c+x))/((c+x)^2))
 # }
 
-weighted_global_mean <- function(lonlatmatrix, wi){return(weighted.mean(as.vector(lonlatmatrix),wi,na.rm=T))}
-weighted_global_sd <- function(lonlatmatrix, wi){return( sqrt(weighted.var(as.vector(lonlatmatrix), wi) ))}
+weighted_global_mean <- function(lonlatmatrix, wi= rep(cos(lat*pi/180), each=length(lon))){return(weighted.mean(as.vector(lonlatmatrix),wi,na.rm=T))}
+weighted_global_sd <- function(lonlatmatrix, wi= rep(cos(lat*pi/180), each=length(lon))){return( sqrt(weighted.var(as.vector(lonlatmatrix), wi) ))}
 
 
 plot_CRU_slices <- function(CRUslice, title ="",colorbarlab = "",

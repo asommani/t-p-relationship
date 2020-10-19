@@ -8,7 +8,14 @@ basedrive = '/Users/annarella/Dropbox'
 #basedrive="/stacywork"
 source(paste0(basedrive,"/sirius/src/functions/plot_color_schemes.R"))
 
+#Script for obtianing:
+pet.annual <- readRDS(file=  paste0(basedrive,"/sirius/data/CRU/pet_annual_1901-2019.rds"))
+vap.annual <- readRDS(file=  paste0(basedrive,"/sirius/data/CRU/vap_annual_1901-2019.rds"))
+cld.annual <- readRDS(file=  paste0(basedrive,"/sirius/data/CRU/cld_annual_1901-2019.rds"))
+RH.annual <- readRDS(file=  paste0(basedrive,"/sirius/data/CRU/RH_annual_1901-2019.rds"))
 
+
+#########
 nc_vap <- nc_open(paste0(basedrive,'/sirius/datasets/Modern_climates/CRU/T-P-vap-Pet_1901-2019/cru_ts4.04.1901.2019.vap.dat.nc'))
 nc_pet <- nc_open(paste0(basedrive,'/sirius/datasets/Modern_climates/CRU/T-P-vap-Pet_1901-2019/cru_ts4.04.1901.2019.pet.dat.nc'))
 nc_cld <- nc_open(paste0(basedrive,'/sirius/datasets/Modern_climates/CRU/T-P-vap-Pet_1901-2019/cru_ts4.04.1901.2019.cld.dat.nc'))
@@ -63,4 +70,17 @@ dimnames(cld.annual) <- list(lon,lat,c(1901:2019))
 saveRDS(vap.annual, file = paste0(basedrive,"/sirius/data/CRU/vap_annual_1901-2019.rds"))
 saveRDS(pet.annual, file = paste0(basedrive,"/sirius/data/CRU/pet_annual_1901-2019.rds"))
 saveRDS(cld.annual, file = paste0(basedrive,"/sirius/data/CRU/cld_annual_1901-2019.rds"))
+
+
+
+##### Create RH.annual
+
+#### RH.annual
+es.monthly <- readRDS(file=  paste0(basedrive,"/sirius/datasets/Modern_climates/CRU/outputs_not_used/es_monthly_reconstructed_from_diurnal_range_1901-2019.rds"))
+RH.monthly <- vap.array*100/es.monthly
+rm(es.monthly,vap.array)
+RH.annual <- annual_mean_values(RH.monthly) #takes time
+saveRDS(RH.annual, file=  paste0(basedrive,"/sirius/data/CRU/RH_annual_1901-2019.rds"))
+
+
 
