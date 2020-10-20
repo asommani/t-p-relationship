@@ -71,7 +71,7 @@ RH.mean.for.plot <- RH.mean2- RH.mean1
 larghe= 8.2
 
 
-pdf(paste0(plotdrive,"/",titleclim,"_anomaly.pdf"),width = larghe, height = larghe*1.13)
+pdf(paste0(plotdrive,"/Anomalies/",titleclim,"_anomaly.pdf"),width = larghe, height = larghe*1.13)
 par(mfrow=c(4,2))
 par(family = 'serif')
 par(mar=c(2.1,2.1,3.1,2.1))
@@ -113,7 +113,7 @@ dev.off()
 
 
 
-pdf(paste0(plotdrive,"/",titleclim,"_zonal_anomaly_T_P_VAP_PET.pdf"),width = 7.5, height = 8.4375)
+pdf(paste0(plotdrive,"/Anomalies/",titleclim,"_zonal_anomaly_T_P_VAP_PET.pdf"),width = 7.5, height = 8.4375)
 cexs =1.2
 par(mfrow=c(2,2))
 par(family='serif')

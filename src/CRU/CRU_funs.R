@@ -26,7 +26,7 @@ es <- function(Temp){
 # }
 
 weighted_global_mean <- function(lonlatmatrix, wi= rep(cos(lat*pi/180), each=length(lon))){return(weighted.mean(as.vector(lonlatmatrix),wi,na.rm=T))}
-weighted_global_sd <- function(lonlatmatrix, wi= rep(cos(lat*pi/180), each=length(lon))){return( sqrt(weighted.var(as.vector(lonlatmatrix), wi) ))}
+weighted_global_sd <- function(lonlatmatrix, wi= rep(cos(lat*pi/180), each=length(lon))){return( sqrt(weighted.var(as.vector(lonlatmatrix), wi) ))} # fun defined in stat_fun.R
 
 
 plot_CRU_slices <- function(CRUslice, title ="",colorbarlab = "",
@@ -53,7 +53,7 @@ correlation_array_nc_element_wise <- function(Ts,Ps){
   return(corr.matix)
 }
 
-correlation_vect_latitudinal_element_wise <- function(Tslat,Pslat){
+correlation_vect_latitudinal_element_wise <- function(Tslat,Pslat){ #it's same also for longitudes
   corr.vect <- array(dim = dim(Tslat)[1])
   for (i in seq(dim(Tslat)[1])){
     corr.vect[i] <- cor(Tslat[i,],Pslat[i,])

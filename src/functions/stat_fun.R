@@ -17,7 +17,10 @@ weighted.var <- function(x,wi,type = 'anal'){ #biased, frequency weights, analyt
     } else if (type == 'bias') {return(S/V1) #biased weighted sample variance 
       }
 }
-                                       
+  
+weighted.scaling <- function(x,wi,type ='anal'){
+  return((x - weighted.mean(x,wi,na.rm=T))/sqrt(weighted.var(x,wi,type)))
+  }                                
                                        
                                        
                                        
