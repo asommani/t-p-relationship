@@ -21,8 +21,8 @@ load(paste0(basedrive, "/sirius/datasets/MNT-EMPD_data_for_reconstructions/MNT_m
 
 ## functions
 ########### #from gamma to norm 
-gammashape <- function(x){return((mean(x)**2)/var(x))}
-gammarate <- function(x){return(mean(x)/var(x))}
+gammashape <- function(x){return((mean(x)**2)/var(x))} #k = alpha
+gammarate <- function(x){return(mean(x)/var(x))} #beta = 1/theta
 #gammaxx <- function(x){  return(round(seq(min(x),max(x),length=200),0))}
 gammaxx <- function(x){ return(seq(min(x),max(x),length=200))}
 
@@ -57,7 +57,7 @@ exp(summary(log(x)))  #with log transformation the mean lowers!!
 # The fact the the mean P lowers!
 ##########################################################
 
-cruprecip <- read.table(paste0(basedrive,'/sirius/datasets/Modern_climates/crudata/grid_10min_pre.dat'))
+cruprecip <- read.table(paste0(basedrive,'/sirius/datasets/Modern_climates/crudata_ten_mins/grid_10min_pre.dat'))
 colnames(cruprecip) <- c('Latitude','Longitude','Pjan','Pfeb','Pmar','Papr','Pmay','Pjun','Pjul','Paug','Psep','Poct','Pnov','Pdec',paste0('CV ',c('Pjan','Pfeb','Pmar','Papr','Pmay','Pjun','Pjul','Paug','Psep','Poct','Pnov','Pdec')))
 hist(rowMeans(cruprecip[,c(3:14)]),breaks = 69) # to me it look poissonian-like
 hist(log(rowMeans(cruprecip[,c(3:14)]))*100,breaks = 90,add=TRUE, border = 'blue' )

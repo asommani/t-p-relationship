@@ -243,13 +243,36 @@ for(l in seq(length(lowpasses))){
 }
 
 
-pdf(paste0(plotdrive,"/Correlations/global_annual_correlations_1901-2019.pdf"),width = 6, height = 6.8)
+pdf(paste0(plotdrive,"/Correlations/global_t-P_corr_per_timeseries_1901-2019.pdf"),width = 6, height = 6.8)
 par(mar=c(4.1, 4.1, 4.1, 2.1))
 par(mfrow=c(2,1))
-plot(lowpasses,tp_corr_per_timescale, main ="Global T-Pmean corr 1901-2019 \n per timescales (Gauss. smooth)", xlab="timescale",ylab="correlation")
-plot(lowpasses,tpsum_corr_per_timescale, main ="Global T-Psum corr 1901-2019 \n per timescales (Gauss. smooth)", xlab="timescale",ylab="correlation")
+plot(lowpasses,tp_corr_per_timescale, main ="Global T-Pmean corr 1901-2019 \n per timescale (Gauss. smooth)", xlab="timescale",ylab="correlation")
+plot(lowpasses,tpsum_corr_per_timescale, main ="Global T-Psum corr 1901-2019 \n per timescale (Gauss. smooth)", xlab="timescale",ylab="correlation")
 dev.off()
 
+
+# same only for last 40 years
+
+lowpasses <- c(1:15)
+tp_corr_per_timescale <- rep(NA, length(lowpasses))
+tpsum_corr_per_timescale <- rep(NA, length(lowpasses))
+for(l in seq(length(lowpasses))){
+  lowpass <- lowpasses[l]
+  zts <- gaussdetr(zoo(ts_global[80:119], order.by = as.numeric(names(ts_global[80:119]))),lowpass)$Xsmooth
+  zps <- gaussdetr(zoo(ps_global[80:119], order.by = as.numeric(names(ts_global[80:119]))),lowpass)$Xsmooth
+  zpsum <- gaussdetr(zoo(ps_global_sum[80:119], order.by = as.numeric(names(ts_global[80:119]))),lowpass)$Xsmooth
+  
+  tp_corr_per_timescale[l] <- cor(zts,zps)
+  tpsum_corr_per_timescale[l] <- cor(zts,zpsum)
+}
+
+
+pdf(paste0(plotdrive,"/Correlations/global_t-P_corr_per_timeseries_1980-2019.pdf"),width = 6, height = 6.8)
+par(mar=c(4.1, 4.1, 4.1, 2.1))
+par(mfrow=c(2,1))
+plot(lowpasses,tp_corr_per_timescale, main ="Global T-Pmean corr 1980-2019 \n per timescale (Gauss. smooth)", xlab="timescale",ylab="correlation")
+plot(lowpasses,tpsum_corr_per_timescale, main ="Global T-Psum corr 1980-2019 \n per timescale (Gauss. smooth)", xlab="timescale",ylab="correlation")
+dev.off()
 
 
 #### word wide!:

@@ -1,0 +1,356 @@
+## CC fit on CRU
+#rm(list = ls(all.names = TRUE)) #will clear all objects including hidden objects.
+#gc() #free up memrory and report the memory usage.
+# Basedrive folder definition
+#basedrive="/mnt/ssh/dumbledore/stacywork"
+basedrive = '/Users/annarella/Dropbox'
+#basedrive="/stacywork"
+
+plotdrive <- paste0(basedrive,'/sirius/plots/Precipitation_T-P_CC/hystorical')
+
+source(paste0(basedrive,"/sirius/src/functions/CC_funs.R"))
+source(paste0(basedrive,"/sirius/src/functions/funs_T-P.R"))
+source(paste0(basedrive,"/sirius/src/functions/stat_fun.R"))
+source(paste0(basedrive,"/sirius/src/functions/plot_color_schemes.R"))
+source(paste0(basedrive,"/sirius/src/functions/CRU_funs.R"))
+library(ncdf4)
+library(raster) # package for raster manipulation
+library(rgdal) # package for geospatial analysis
+library(ggplot2) # package for plotting
+library(RColorBrewer)
+library(plot.matrix)
+library(viridis)
+library(zoo)
+
+### Annual means arrays
+tmp.annual <- readRDS(file=  paste0(basedrive,"/sirius/data/CRU/tmp_annual_1901-2019.rds"))
+lon <- as.numeric(dimnames(tmp.annual)[[1]])
+lat <- as.numeric(dimnames(tmp.annual)[[2]])
+years <-as.numeric(dimnames(tmp.annual)[[3]])
+
+pre.annual <- readRDS(file=  paste0(basedrive,"/sirius/data/CRU/pre_annual_1901-2019.rds"))
+pet.annual <- readRDS(file=  paste0(basedrive,"/sirius/data/CRU/pet_annual_1901-2019.rds"))
+vap.annual <- readRDS(file=  paste0(basedrive,"/sirius/data/CRU/vap_annual_1901-2019.rds"))
+RH.annual <- readRDS(file=  paste0(basedrive,"/sirius/data/CRU/RH_annual_1901-2019.rds"))
+es.annual <- readRDS(file = paste0(basedrive,"/sirius/data/CRU/es_annual_1901-2019.rds"))
+MI.annual<-readRDS(file = paste0(basedrive,"/sirius/data/CRU/MI_annual_1901-2019.rds"))
+
+# wi= rep(rep(cos(lat*pi/180), each=length(lon)), dim(tmp.annual)[3])
+# scaledT <- weighted.scaling(tmp.annual,wi)
+# scaledP <- weighted.scaling(pre.annual,wi)
+# scaledV <- weighted.scaling(vap.annual,wi)
+
+ts_latitudes <-apply(tmp.annual,c(2,3),mean,na.rm=T)
+ps_latitudes <-apply(pre.annual,c(2,3),mean,na.rm=T)
+vap_latitudes <-apply(vap.annual,c(2,3),mean,na.rm=T)
+es_latitudes <-apply(tmp.annual,c(2,3),mean,na.rm=T)
+
+# ts_lons <- apply(tmp.annual,c(1,3),weighted.mean,cos(lat*pi/180),na.rm=T)
+# ps_lons <- apply(pre.annual,c(1,3),weighted.mean,cos(lat*pi/180),na.rm=T)
+# vap_lons <- apply(vap.annual,c(1,3),weighted.mean,cos(lat*pi/180),na.rm=T)
+
+wi <- rep(cos(lat*pi/180), each=length(lon))
+ts_global <- apply(tmp.annual, 3, weighted_global_mean, wi) 
+ps_global_sum <- apply(pre.annual, 3, sum, na.rm = T) 
+ps_global <- apply(pre.annual, 3, weighted_global_mean, wi) 
+vap_global <- apply(vap.annual, 3, weighted_global_mean, wi) 
+es_global <- apply(es.annual, 3, weighted_global_mean, wi)
+RH_global <- apply(RH.annual, 3, weighted_global_mean, wi)
+MI_global <- apply(MI.annual, 3, weighted_global_mean, wi)
+
+
+pdf(paste0(plotdrive,"/Vap-Tann_global_mean_log_trans_CC.pdf"),width = 5, height = 5)
+plot(ts_global,log(vap_global), main = 'Global mean tann-vapann',xlab='tann °C',ylab='log(vap) [hPa]')
+lm <- lm(log(vap_global)~ ts_global) 
+lines(ts_global,predict(lm),col="blue")
+steep <- round(exp(lm$coefficients[1]+lm$coefficients[2]),2)
+fitcoef <- summary(lm)$coefficients
+errofit <- round(sqrt( (fitcoef[1,2]/fitcoef[1,1])**2 + (fitcoef[2,2]/fitcoef[2,1])**2) * steep,2)
+lmes <- lm(log(es(ts_global))~ ts_global) 
+essteep <- round(exp(lmes$coefficients[1]+lmes$coefficients[2]),2)
+esfitcoef <- summary(lmes)$coefficients
+eserrofit <- round(sqrt( (esfitcoef[1,2]/esfitcoef[1,1])**2 + (esfitcoef[2,2]/esfitcoef[2,1])**2) * essteep,2)
+text(14,2.56,paste0("~",steep," ± ",errofit," %/C"),col='blue')
+text(14,2.55,paste0("CC: ",essteep," %/C"),col='red')
+#text(14,2.55,paste0("CC: ~",essteep," ± ",eserrofit,"%/C"),col='red')
+dev.off()
+
+### figures as Li2013a, figure 2:
+######
+pdf(paste0(plotdrive,"/CC_Eq_evap_on_global_means.pdf"),width = 9.6, height = 7)
+par(mfrow=c(2,2))
+par(mar=c(4,4,3,1))
+# Vap
+yp <- prc.anom(vap_global)
+xt <- ts_global-mean(ts_global)
+plot(xt,yp, main = 'Global mean vap-tann',xlab='Temperature anomaly [°C]',ylab='Vapor pressure anomaly [%]')
+lm <- lm(yp~ xt)
+fitcoef <- summary(lm)$coefficients
+lines(xt,predict(lm),col="blue")
+steep <- round(fitcoef[2,1],2)
+errofit <- round(fitcoef[2,2],2)
+text(0.8,-1.5,paste0("~",steep," ± ",errofit," %/C"),col='blue')
+lmes <- lm(prc.anom(es(ts_global)) ~ xt) 
+lines(xt,predict(lmes),col="red")
+text(0.8,-2.2,paste0("CC: ",round(lmes$coefficients[2],2)," %/C"),col='red')
+lmeq <- lm(prc.anom(eq_evap(ts_global)) ~ xt) 
+lines(xt,predict(lmeq),col=3)
+text(0.8,-2.9,paste0("Eq. evap.: ",round(lmeq$coefficients[2],2)," %/C"),col=3)
+
+# RH
+yp <- prc.anom(RH_global)
+xt <- ts_global-mean(ts_global)
+plot(xt,yp, main = 'Global mean RH-tann',xlab='Temperature anomaly [°C]',ylab='Relative humidity anomaly [%]')
+lm <- lm(yp~ xt)
+fitcoef <- summary(lm)$coefficients
+lines(xt,predict(lm),col="blue")
+steep <- round(fitcoef[2,1],2)
+errofit <- round(fitcoef[2,2],2)
+text(0.8,-0.5,paste0("~",steep," ± ",errofit," %/C"),col='blue')
+lmes <- lm(prc.anom(es(ts_global)) ~ xt) 
+lines(xt,predict(lmes),col="red")
+text(0.8,-0.8,paste0("CC: ",round(lmes$coefficients[2],2)," %/C"),col='red')
+lmeq <- lm(prc.anom(eq_evap(ts_global)) ~ xt) 
+lines(xt,predict(lmeq),col=3)
+text(0.8,-1.1,paste0("Eq. evap.: ",round(lmeq$coefficients[2],2)," %/C"),col=3)
+
+# Prec
+yp <- prc.anom(ps_global_sum)
+xt <- ts_global-mean(ts_global)
+plot(xt,yp, main = 'Global mean Pann(sum)-tann',xlab='Temperature anomaly [°C]',ylab='Precip (sum) anomaly [%]')
+lm <- lm(yp~ xt)
+fitcoef <- summary(lm)$coefficients
+lines(xt,predict(lm),col="blue")
+steep <- round(fitcoef[2,1],2)
+errofit <- round(fitcoef[2,2],2)
+text(0.8,-1.5,paste0("~ ",steep," ± ",errofit," %/C"),col='blue')
+lmes <- lm(prc.anom(es(ts_global)) ~ xt) 
+lines(xt,predict(lmes),col="red")
+text(0.8,-2.2,paste0("CC: ",round(lmes$coefficients[2],2)," %/C"),col='red')
+lmeq <- lm(prc.anom(eq_evap(ts_global)) ~ xt) 
+lines(xt,predict(lmeq),col=3)
+text(0.8,-2.9,paste0("Eq. evap.: ",round(lmeq$coefficients[2],2)," %/C"),col=3)
+
+
+yp <- prc.anom(ps_global)
+xt <- ts_global-mean(ts_global)
+plot(xt,yp, main = 'Global mean Pann-tann',xlab='Temperature anomaly [°C]',ylab='Precipitation anomaly [%]')
+lm <- lm(yp~ xt)
+fitcoef <- summary(lm)$coefficients
+lines(xt,predict(lm),col="blue")
+steep <- round(fitcoef[2,1],2)
+errofit <- round(fitcoef[2,2],2)
+text(0.7,-2,paste0("~ ",steep," ± ",errofit," %/C"),col='blue')
+lmes <- lm(prc.anom(es(ts_global)) ~ xt) 
+lines(xt,predict(lmes),col="red")
+text(0.7,-3,paste0("CC: ",round(lmes$coefficients[2],2)," %/C"),col='red')
+lmeq <- lm(prc.anom(eq_evap(ts_global)) ~ xt) 
+lines(xt,predict(lmeq),col=3)
+text(0.8,-4,paste0("Eq. evap.: ",round(lmeq$coefficients[2],2)," %/C"),col=3)
+dev.off()
+# ES
+# yp <- prc.anom(es_global)
+# xt <- ts_global-mean(ts_global)
+# plot(xt,yp, main = 'Global mean es-tann',xlab='Temperature anomaly [°C]',ylab='Saturation vapor pressure anomaly [%]')
+# lm <- lm(yp~ xt)
+# fitcoef <- summary(lm)$coefficients
+# lines(xt,predict(lm),col="blue")
+# steep <- round(fitcoef[2,1],2)
+# errofit <- round(fitcoef[2,2],2)
+# text(0.8,-1.5,paste0("~",steep," ± ",errofit," %/C"),col='blue')
+# lines(xt,predict(lmes),col="red")
+# text(0.8,-2.2,paste0("CC: ",round(lmes$coefficients[2],2)," %/C"),col='red')
+
+
+# interestingly MI stays constant globally
+# yp <- prc.anom(MI_global)
+# xt <- ts_global-mean(ts_global)
+# plot(xt,yp, main = 'Global mean RH-tann',xlab='Temperature anomaly [°C]',ylab='Moisture Index anomaly [%]')
+# lm <- lm(yp~ xt)
+# fitcoef <- summary(lm)$coefficients
+# lines(xt,predict(lm),col="blue")
+# steep <- round(fitcoef[2,1],2)
+# errofit <- round(fitcoef[2,2],2)
+# text(0.8,-0.5,paste0("~",steep," ± ",errofit," %/C"),col='blue')
+#########
+
+percents_lat <- rep(NA,360)
+for (i in seq(360)){
+  if (!all(is.na(vap_latitudes[i,]))){
+    elmes <- lm(log(vap_latitudes[i,]) ~ ts_latitudes[i,])
+    percents_lat[i] <- exp(elmes$coefficients[1]+elmes$coefficients[2]) 
+  }
+}
+vapmeanlat <- weighted.mean(percents_lat,cos(lat*pi/180),na.rm=T) #5.63 for vap
+# sqrt(var.wtd(percents_lat,cos(lat*pi/180),type='bias'))
+# sqrt(var.wtd(percents_lat,cos(lat*pi/180),type='freq'))
+# sqrt(var.wtd(percents_lat,cos(lat*pi/180),type='anal'))
+
+percents_lat[348] <- NA # outlier
+plot(lat,percents_lat, main = 'Vapor pressure %/C per latitude',type='l')
+text(-50,8,paste0("mean: ",round(vapmeanlat,2)," %/C"))
+
+
+
+
+percents <- array(dim=c(720,360))
+vap.annual[vap.annual==0]<-1
+ptm <- proc.time() # ci mette 1 minuto
+for (i in seq(720)){
+  for (j in seq(360)){
+    if (!all(is.na(vap.annual[i,j,]))){
+      elmes <- lm(log(vap.annual[i,j,]) ~ tmp.annual[i,j,])
+      percents[i,j] <- exp(elmes$coefficients[1]+elmes$coefficients[2]) 
+    }
+  }
+}
+proc.time() - ptm
+percents[percents>1e+01] <- NA
+
+pdf(paste0(plotdrive,"/Vap_Tann_log_fit_latitudes_world_wide.pdf"),width = 6, height = 7)
+par(mfrow=c(2,1))
+plot(lat,percents_lat, main = 'Vapor pressure %/C per latitude',type='l')
+text(-50,8,paste0("mean: ",round(vapmeanlat,2)," %/C"))
+plot_CRU_slices(percents,colorbarlab = "",title = paste0("Vapor pressure %/C log fit, mean: ",round(weighted_global_mean(percents),2)))
+dev.off()
+
+####
+#prec lat 
+percents_lat <- rep(NA,360)
+ccpercents_lat <- rep(NA,360)
+eqevpercents_lat <- rep(NA,360)
+for (i in seq(360)){
+  if (!all(is.na(ps_latitudes[i,])))
+    {
+    yp <- prc.anom(ps_latitudes[i,])
+    xt <- ts_latitudes[i,]-mean(ts_latitudes[i,])
+    lm <- lm(yp~ xt)
+    fitcoef <- summary(lm)$coefficients
+    percents_lat[i] <-fitcoef[2,1] 
+    lmes <- lm(prc.anom(es(ts_latitudes[i,])) ~ xt)
+    ccpercents_lat[i] <- lmes$coefficients[2]
+    lmeq <- lm(prc.anom(eq_evap(ts_latitudes[i,])) ~ xt) 
+    eqevpercents_lat[i] <- lmeq$coefficients[2]
+  }
+}
+psmeanlat <- weighted.mean(percents_lat,cos(lat*pi/180),na.rm=T) #5.63 for vap
+
+pdf(paste0(plotdrive,"/Lat_prec_change_proof_that_prec_circulates_along_latitudes.pdf"),width = 6, height = 7)
+plot(lat,percents_lat, main = 'Precipitation %/C per latitude',type='l',ylim=c(-10,10))
+lines(lat,ccpercents_lat,col='red')
+lines(lat,eqevpercents_lat,col=3)
+text(-50,9,paste0("meanlat: ",round(psmeanlat,2)," %/C"))
+dev.off()
+
+percents <- array(dim=c(720,360))
+pre.annual[pre.annual==0]<-1
+ptm <- proc.time() # ci mette 1 minuto
+for (i in seq(720)){
+  for (j in seq(360)){
+    if (!all(is.na(pre.annual[i,j,]))){
+      yp <- prc.anom(pre.annual[i,j,])
+      xt <- tmp.annual[i,j,]-mean(tmp.annual[i,j,])
+      lm <- lm(yp~ xt)
+      percents[i,j] <- lm$coefficients[2]
+    }
+  }
+}
+proc.time() - ptm
+wtmean <- weighted_global_mean(percents)
+percents[abs(percents)>2e+01] <- NA
+pdf(paste0(plotdrive,"/World_wide_prec_changes.pdf"),width = 6, height = 7)
+
+plot_CRU_slices(percents,colorbarlab = "",title = paste0("Precipitation %/C fit, mean: ",round(weighted_global_mean(percents),2)))
+
+dev.off()
+
+
+
+
+
+
+
+
+
+
+
+fitCC <- F
+if(fitCC){
+  ### Fitting CC 
+  plot(rollmean(ts_global,50),rollmean(vap_global,50),'l',ylim=c(12,16))
+  x <- seq(from=13,to=13.7,length.out=100)
+  model <- lm(log(es(x)) ~ x) #check if it works
+  
+  lines(x,es(x), col='blue', type='l')
+  lines(x,exp(model$coefficients[1]+model$coefficients[2]*x), col='red')
+  # same as:
+  #lines(x, exp(predict(model,data.frame(x=x))))
+  exp(model$coefficients[1])+model$coefficients[2]
+  # > 6.47%
+  #6.1094*exp(17.625/(243.04)) = 6.568907 !
+  model2 <- lm(log(rollmean(vap_global,50)) ~ rollmean(ts_global,50)) #fit the observations
+  lines(rollmean(ts_global,50),exp(model2$coefficients[1]+model2$coefficients[2]*rollmean(ts_global,50)), col='red')
+  a <- exp(model2$coefficients[1]) #6.66 (CC is 6.11)
+  b <- model2$coefficients[2] #0.0495 (CC is ~ 0.68/0/69)
+  # 1 degree change:
+  a*exp(b) # 7%  # woah! it's more or less ok
+  
+  
+  cor(RH_global,ps_global)
+  cor(RH_global,vap_global)
+  
+  lmts <- lm(ts_global/sum(ts_global) ~ c(1901:2019))
+  lmts$coefficients[2]
+  
+  lmvap <- lm(vap_global/sum(vap_global) ~ c(1901:2019))
+  lmvap$coefficients[2]/lmts$coefficients[2] # vap increasing as 0.6  T increase
+  
+  lmRH <- lm(RH_global/sum(RH_global) ~ c(1901:2019))
+  lmRH$coefficients[2]/lmts$coefficients[2] #RH increasin as 0.17 Tincrease
+  
+  
+  lmpsum <- lm(ps_global_sum/sum(ps_global_sum) ~ c(1901:2019))
+  lmpsum$coefficients[2]/lmts$coefficients[2] #total prec increasing as 0.4 T increase
+  lmpsum$coefficients[2]/lmvap$coefficients[2] #total prec increasing as 0.67 vap increase  
+  
+  #4% T ? 
+  
+  lmps <- lm(ps_global/sum(ps_global) ~ c(1901:2019))
+  lmps$coefficients[2]/lmts$coefficients[2] # pecipitation incresing as 0.3 T increase
+  lmps$coefficients[2]/lmvap$coefficients[2] # pecipitation incresing as 0.5 with vap increase 
+  lmps$coefficients[2]/lmRH$coefficients[2] #p increasing as 1.8 with RH increase
+  
+  plot(ts_global,type='l')
+  
+  lmes <- lm(es_global/sum(es_global)~ c(1901:2019))
+  lmes$coefficients[2]/lmts$coefficients[2]  #es increasing as 0.65 T increase
+  
+  elm <- lm(log(vap_global) ~ ts_global) #check if it works
+  exp(elm$coefficients[1]+elm$coefficients[2]) # 7.4 incease with T
+  
+  elmes <- lm(log(es_global) ~ ts_global)
+  exp(elmes$coefficients[1]+elmes$coefficients[2]) #11.9 for es ... ? huuge!
+  
+  elmestheo <- lm(log(es(seq(12.59680,14.38973,length.out = 200))) ~seq(12.59680,14.38973,length.out = 200)) 
+  exp(elmestheo$coefficients[1]+elmestheo$coefficients[2]) #6.8% increase per T... yep all good 
+  
+  ###### trying to use a non linear model to fit clausius clapeyron...
+  #library(minpack.lm)
+  #test
+  # fit <- nlsLM(es(x) ~ fit_cc(a,b,c,x), start = list(a =6, b = 17,c=240), trace = T, control = list(warnOnly = T, minFactor = 1/2048))
+  # #fit obs
+  # y <- rollmean(vap_global,50)
+  # x <- rollmean(ts_global,50)
+  # data.df = data.frame(x= rollmean(ts_global,50), y=rollmean(vap_global,50))
+  # fit2 <- nlsLM(y ~ fit_cc(a,b,c,x), start=list(a =5, b = 10,c=200), trace = T,
+  #       control = list(warnOnly = T, minFactor = 1/(2048)**2,maxiter=500), lower = c(1,1,1), upper = c(20,100,400))
+  # fit2
+  # 2.083*exp(2.843/(7.451+14))
+  # 1.484*exp(3.277/(5.051+14))
+  # 5.942*exp(5.140/(75.073+14))
+  # 4.4178*exp(17.088/(192.761+14))
+  # different: ~ 4.798% incease in 1 deg 
+  # it's better to always use the real approx with minpack.lm!
+  #lines(x, predict(fit),col="green")
+  #lines(x, predict(fit2),col="green")
+}

@@ -33,14 +33,14 @@ load(paste0(basedrive,'/sirius/datasets/MNT-EMPD_data_for_reconstructions/MNT_mo
 load(paste0(basedrive, "/sirius/datasets/Events/EVENTS.RData"))
 
 # CRU data
-cruprecip <- read.table(paste0(basedrive,'/sirius/datasets/Modern_climates/crudata/grid_10min_pre.dat'))
+cruprecip <- read.table(paste0(basedrive,'/sirius/datasets/Modern_climates/crudata_ten_mins/grid_10min_pre.dat'))
 colnames(cruprecip) <- c('Latitude','Longitude','Pjan','Pfeb','Pmar','Papr','Pmay','Pjun','Pjul','Paug','Psep','Poct','Pnov','Pdec',paste0('CV',c('Pjan','Pfeb','Pmar','Papr','Pmay','Pjun','Pjul','Paug','Psep','Poct','Pnov','Pdec')))
 
 # Past Predictions with all sites
 #modelsWAPLS
 
 #load(paste0(basedrive,'/sirius/datasets/MNT-EMPD_data_for_reconstructions/saved_WAPLS_models/MNT_all_sites.Rdata'))
-source(file=paste0(basedrive,'/sirius/scr/functions/plot_mont_rec_components.R'))
+source(file=paste0(basedrive,'/sirius/src/functions/plot_mont_rec_components.R'))
 
 ```
 
@@ -54,7 +54,7 @@ xxfunc <- function(distribpoints, length = 200){ return(seq(min(distribpoints),m
 
 ## Introduction
 
-Precipitation are measured via [mm] of rain accumulated. 
+Precipitation are measured via [mm/time] of rain accumulated. 
 Let $X$ be a random variable for precipitation, then $X\in\mathbf{R^+}$.
 
 When performing climate reconstructions via the Weighted Averaged method (WA) or its Partial Least Squared expantion (WAPLS) however, the predicted precipitation value is not confined to $\mathbf{R^+}$ but can, theoretically be any valure in $\mathbf{R}$.
@@ -109,6 +109,7 @@ hist(log(EMPD_climate_meta$Pann), breaks = 50, col='blue', main = "log(Pann) his
 
 
 ```{r}
+Pann_EMPD <- EMPD_climate_meta$Pann 
 print
 exp(sqrt(mean(log(Pann_EMPD)**2)))
 

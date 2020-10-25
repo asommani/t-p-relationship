@@ -2,6 +2,7 @@ arrayexmp <- readRDS(file=  paste0(basedrive,"/sirius/data/CRU/tmp_annual_1901-2
 lon <- as.numeric(dimnames(arrayexmp)[[1]])
 lat <- as.numeric(dimnames(arrayexmp)[[2]])
 rm(arrayexmp)
+library(raster)
 #Functions for CRU data 
 es <- function(Temp){ 
   es = 6.1094*exp(17.625*Temp/(Temp +243.04))
@@ -91,16 +92,50 @@ annual_sum_values <- function(Ps){
 
 
 
-nyears_mean_values <- function(Tsannual, nyearmean){  #Ts 3d array of temperature values
-  nmeans <- dim(Tsannual)[3]%/%nyearmean
+nyears_mean_values <- function(Tsannual, nyearmean,broadcast=T){  #Ts 3d array of temperature values
+  if (length(dim(Tsannual))==3){
+  timelength <- dim(Tsannual)[3]
+  nmeans <- timelength%/%nyearmean
   Tsnyr <- array(dim = c(dim(Tsannual)[c(1,2)],nmeans))
+  
+  if(!broadcast){
   maxindex <- seq(to=dim(Tsannual)[3], by=nyearmean, length.out = nmeans)
-  for (i in c(1:nmeans)){
-
-  Tsnyr[,,i] <- apply(Tsannual[,,(maxindex[i]-nyearmean+1):maxindex[i]],c(1,2),mean, na.rm=TRUE)
+    for (i in c(1:nmeans)){
+  
+    Tsnyr[,,i] <- apply(Tsannual[,,(maxindex[i]-nyearmean+1):maxindex[i]],c(1,2),mean, na.rm=TRUE)
+    }
+  } else{
+  indexing <- matrix(c(nyearmean:timelength),nrow = nmeans)
+  broadTS <- array(Tsannual[,,indexing],dim = c(dim(Tsannual)[c(1,2)],nyearmean,nmeans))
+  Tsnyr <-  apply(broadTS, c(1,2,4), mean, na.rm=T)
   }
+  
+  } else if (is.null(dim(ts_global))){
+    timelength <- length(Tsannual)
+    nmeans <- timelength%/%nyearmean
+    Tsnyr <- rep(NA,nmeans)
+    maxindex <- seq(to=length(Tsannual), by=nyearmean, length.out = nmeans)
+    #lowindex <- (maxindex-nyearmean+1)
+    
+      for (i in c(1:nmeans)){
+        Tsnyr[i] <- mean(Tsannual[(maxindex[i]-nyearmean+1):maxindex[i]], na.rm = T)
+      }
+   }
+  
   return(Tsnyr)
+  
+  # test function
+  # ptm <- proc.time()
+  # m1 <- nyears_mean_values(tmp.annual,5)
+  # proc.time() - ptm #60sec
+  # gc()
+  # ptm <- proc.time()
+  # m2 <- nyears_mean_values(tmp.annual,5,broadcast = F)
+  # proc.time() -ptm #66 sec 
+  # # broadcasting i slightly faster.
+  # all(round(m1,0)==round(m2,0),na.rm=T) #True
 }
+
 
 
 # lat_weighted_mean <- function(zonal_values, lats){
