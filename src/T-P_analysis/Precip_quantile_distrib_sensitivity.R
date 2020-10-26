@@ -6,8 +6,8 @@ basedrive = '/Users/annarella/Dropbox'
 #basedrive="/stacywork"
 plotdrive <- paste0(basedrive,'/sirius/plots/Precipitation_T-P_CC/hystorical')
 source(paste0(basedrive,"/sirius/src/functions/stat_fun.R"))
-source(paste0(basedrive,"/sirius/src/T-P_analysis/funs_T-P.R"))
-source(paste0(basedrive,"/sirius/src/CRU/CRU_funs.R"))
+source(paste0(basedrive,"/sirius/src/functions/funs_T-P.R"))
+source(paste0(basedrive,"/sirius/src/functions/CRU_funs.R"))
 
 library(Hmisc) # weighted cumulatives
 library(zoo)
