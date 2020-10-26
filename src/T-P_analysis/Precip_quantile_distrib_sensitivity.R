@@ -136,54 +136,6 @@ dev.off()
 #                  est.arg.list = list(method = "bcmle"))
 #####
 
-#### global smoothed average increase:
-wi <- rep(cos(lat*pi/180), each=dim(tmp.annual)[1])
-lt <- dim(tmp.annual)[3]
-
-ts_global <- apply(tmp.annual, 3, weighted_global_mean, wi) 
-ps_global <- apply(pre.annual, 3, weighted_global_mean, wi)
-ps_global_sum <- apply(pre.annual, 3, sum)
-
-estest <- es(ts_global)
-lm <- lm(log(estest)~ ts_global) 
-exp(lm$coefficients[1]+lm$coefficients[2])
-
-lm <- lm(log(ps_global)~ ts_global) 
-exp(lm$coefficients[1]+lm$coefficients[2])
-
- #Do wth anomaly 
-Psensitivity <- prc.ch(ps_global[-1],ps_global[-lt])/(ts_global[-1]-ts_global[-lt])
-plot(c(2:lt),Psensitivity)
-median(Psensitivity[which(abs(Psensitivity)<30)])
-
-lowpasses=seq(5,100,by=5)
-meansens <- rep(NA,length(lowpasses))
-mediansens <- rep(NA,length(lowpasses))
-par(mfrow=c(4,5))
-for (i in seq(length(lowpasses))){
-lowpass = lowpasses[i]
-print(lowpass)
-zts <- as.numeric( gaussdetr(zoo(ts_global, order.by = as.numeric(names(ts_global))),lowpass)$Xsmooth )
-zps <- as.numeric( gaussdetr(zoo(ps_global, order.by = as.numeric(names(ts_global))),lowpass)$Xsmooth )
-Psensitivity <- prc.ch(zps[-1],zps[-119])/(zts[-1]-zts[-119])
-#plot(c(2:lt),Psensitivity)
-meansens[i] <- mean(Psensitivity[which(abs(Psensitivity)<30)])
-#mediansens[i] <- median(Psensitivity[which(abs(Psensitivity)<30)])
-plot(zts,zps,'l',main=lowpass)
-}
-par(mfrow=c(1,1))
-plot(lowpasses,meansens,'l',col='blue')
-abline(h=mean(meansens),lty=4,col='blue'); abline(h=0,lty=3,col='gray')
-
-meanyear <- 10
-ymTglob <- nyears_mean_values(ts_global,meanyear)
-ymPglob <- nyears_mean_values(ps_global,meanyear)
-lt <- length(ymTglob)
-plot(ymTglob,ymPglob,'l')
-Psensitivity <- prc.ch(ymPglob[-1],ymPglob[-lt])/(ymTglob[-1]-ymTglob[-lt])
-plot(c(2:lt),Psensitivity)
-mean(Psensitivity[which(abs(Psensitivity)<30)])
-median(Psensitivity[which(abs(Psensitivity)<30)])
 
 
 ### Extreme percipitation events:
@@ -192,6 +144,8 @@ median(Psensitivity[which(abs(Psensitivity)<30)])
 upseq <- c(seq(.50,.90,by=0.1),seq(.91,.99,by=0.01),seq(.991,.999,by=0.001),seq(.9991,.9999,by=0.0001))
 p1upper <- wtd.quantile(pre.annual[,,1:ranget], weights =  wi, probs=upseq)
 p2upper <- wtd.quantile(pre.annual[,,(119-ranget+1):119], weights =  wi, probs=upseq)
+
+pdf(paste0(plotdrive,"/",ranget,"-yrs_change_in_extremes_doesnt_work_beacause_I_have_annual_rates_and_not_daily_rates.pdf"),width = 7, height = 5)
 par(mar=c(4, 4, 1, 4))
 par(new=FALSE)
 plot(1-upseq,p1upper,type='l',log='xy',xlim=rev(range(1-upseq)), xaxt='n',ylab = '',xlab='')
@@ -205,4 +159,4 @@ axis(4, at=seq(-4,5,by=2))
 mtext("% change in precipitation", side = 4,padj=4)
 mtext("Percentile of distribution", side = 2,padj=-4)
 mtext("[mm/yr]", side = 1,padj=4)
-
+dev.off()

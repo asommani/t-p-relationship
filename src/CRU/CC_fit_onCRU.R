@@ -21,6 +21,7 @@ library(RColorBrewer)
 library(plot.matrix)
 library(viridis)
 library(zoo)
+library(nest)
 
 ### Annual means arrays
 tmp.annual <- readRDS(file=  paste0(basedrive,"/sirius/data/CRU/tmp_annual_1901-2019.rds"))
@@ -34,6 +35,7 @@ vap.annual <- readRDS(file=  paste0(basedrive,"/sirius/data/CRU/vap_annual_1901-
 RH.annual <- readRDS(file=  paste0(basedrive,"/sirius/data/CRU/RH_annual_1901-2019.rds"))
 es.annual <- readRDS(file = paste0(basedrive,"/sirius/data/CRU/es_annual_1901-2019.rds"))
 MI.annual<-readRDS(file = paste0(basedrive,"/sirius/data/CRU/MI_annual_1901-2019.rds"))
+cld.annual <- readRDS(file = paste0(basedrive,"/sirius/data/CRU/cld_annual_1901-2019.rds"))
 
 # wi= rep(rep(cos(lat*pi/180), each=length(lon)), dim(tmp.annual)[3])
 # scaledT <- weighted.scaling(tmp.annual,wi)
@@ -45,9 +47,9 @@ ps_latitudes <-apply(pre.annual,c(2,3),mean,na.rm=T)
 vap_latitudes <-apply(vap.annual,c(2,3),mean,na.rm=T)
 es_latitudes <-apply(tmp.annual,c(2,3),mean,na.rm=T)
 
-# ts_lons <- apply(tmp.annual,c(1,3),weighted.mean,cos(lat*pi/180),na.rm=T)
-# ps_lons <- apply(pre.annual,c(1,3),weighted.mean,cos(lat*pi/180),na.rm=T)
-# vap_lons <- apply(vap.annual,c(1,3),weighted.mean,cos(lat*pi/180),na.rm=T)
+ts_lons <- apply(tmp.annual,c(1,3),weighted.mean,cos(lat*pi/180),na.rm=T)
+ps_lons <- apply(pre.annual,c(1,3),weighted.mean,cos(lat*pi/180),na.rm=T)
+vap_lons <- apply(vap.annual,c(1,3),weighted.mean,cos(lat*pi/180),na.rm=T)
 
 wi <- rep(cos(lat*pi/180), each=length(lon))
 ts_global <- apply(tmp.annual, 3, weighted_global_mean, wi) 
@@ -57,7 +59,8 @@ vap_global <- apply(vap.annual, 3, weighted_global_mean, wi)
 es_global <- apply(es.annual, 3, weighted_global_mean, wi)
 RH_global <- apply(RH.annual, 3, weighted_global_mean, wi)
 MI_global <- apply(MI.annual, 3, weighted_global_mean, wi)
-
+PET_global <- apply(pet.annual, 3, weighted_global_mean, wi)
+cld_global <- apply(cld.annual, 3, weighted_global_mean, wi)
 
 pdf(paste0(plotdrive,"/Vap-Tann_global_mean_log_trans_CC.pdf"),width = 5, height = 5)
 plot(ts_global,log(vap_global), main = 'Global mean tann-vapann',xlab='tann °C',ylab='log(vap) [hPa]')
@@ -189,10 +192,6 @@ vapmeanlat <- weighted.mean(percents_lat,cos(lat*pi/180),na.rm=T) #5.63 for vap
 percents_lat[348] <- NA # outlier
 plot(lat,percents_lat, main = 'Vapor pressure %/C per latitude',type='l')
 text(-50,8,paste0("mean: ",round(vapmeanlat,2)," %/C"))
-
-
-
-
 percents <- array(dim=c(720,360))
 vap.annual[vap.annual==0]<-1
 ptm <- proc.time() # ci mette 1 minuto
@@ -215,10 +214,10 @@ plot_CRU_slices(percents,colorbarlab = "",title = paste0("Vapor pressure %/C log
 dev.off()
 
 ####
-#prec lat 
-percents_lat <- rep(NA,360)
-ccpercents_lat <- rep(NA,360)
-eqevpercents_lat <- rep(NA,360)
+#prec lat yearly
+percents_lat_one_year <- rep(NA,360)
+ccpercents_lat_one_year <- rep(NA,360)
+eqevpercents_lat_one_year <- rep(NA,360)
 for (i in seq(360)){
   if (!all(is.na(ps_latitudes[i,])))
     {
@@ -226,23 +225,112 @@ for (i in seq(360)){
     xt <- ts_latitudes[i,]-mean(ts_latitudes[i,])
     lm <- lm(yp~ xt)
     fitcoef <- summary(lm)$coefficients
-    percents_lat[i] <-fitcoef[2,1] 
+    percents_lat_one_year[i] <-fitcoef[2,1] 
     lmes <- lm(prc.anom(es(ts_latitudes[i,])) ~ xt)
-    ccpercents_lat[i] <- lmes$coefficients[2]
+    ccpercents_lat_one_year[i] <- lmes$coefficients[2]
     lmeq <- lm(prc.anom(eq_evap(ts_latitudes[i,])) ~ xt) 
+    eqevpercents_lat_one_year[i] <- lmeq$coefficients[2]
+  }
+}
+psmeanlat <- weighted.mean(percents_lat_one_year,cos(lat*pi/180),na.rm=T) #5.63 for vap
+
+pdf(paste0(plotdrive,"/Lat_prec_change_per_year_proof_that_prec_circulates_mostly_meridionally.pdf"),width = 6, height = 5)
+plot(lat,percents_lat_one_year, main = 'Precipitation %/C per latitude',type='l',ylim=c(-12,10))
+lines(lat,ccpercents_lat_one_year,col='red')
+lines(lat,eqevpercents_lat_one_year,col=3)
+text(-50,9,paste0("meanlat: ",round(psmeanlat,2)," %/C"))
+text(50,10,paste0("CC"),col='red')
+text(80,5,paste0("Eq. Ev"),col=3)
+abline(h=psmeanlat, lty=3, col='grey')
+dev.off()
+#######
+
+# with 50 yr smooth
+pdf(paste0(plotdrive,"/Lat_prec_change_smoothed_CC-ev_vap.pdf"),width = 10, height = 7)
+lowpasses <- c(1,3,5,10,15,20,30,40,50)
+par(mfrow = c(3,3))
+par(mar = c(3,3.2,3,1))
+for (l in seq(length(lowpasses))){
+percents_lat <- rep(NA,360)
+ccpercents_lat <- rep(NA,360)
+eqevpercents_lat <- rep(NA,360)
+for (i in seq(360)){
+  if (!all(is.na(ps_latitudes[i,]))){
+    lowpass <- lowpasses[l]
+    zps <- as.numeric( gaussdetr(zoo(ps_latitudes[i,], order.by = as.numeric(names(ts_global))),lowpass)$Xsmooth )
+    zts <- as.numeric( gaussdetr(zoo(ts_latitudes[i,], order.by = as.numeric(names(ts_global))),lowpass)$Xsmooth )
+    zps[zps==0] <- 1
+    yp <- prc.anom(zps)
+    xt <- zts-mean(zts)
+    lm <- lm(yp~ xt)
+    fitcoef <- summary(lm)$coefficients
+    percents_lat[i] <-fitcoef[2,1] 
+    lmes <- lm(prc.anom(es(zts)) ~ xt)
+    ccpercents_lat[i] <- lmes$coefficients[2]
+    lmeq <- lm(prc.anom(eq_evap(zts)) ~ xt) 
     eqevpercents_lat[i] <- lmeq$coefficients[2]
   }
 }
 psmeanlat <- weighted.mean(percents_lat,cos(lat*pi/180),na.rm=T) #5.63 for vap
-
-pdf(paste0(plotdrive,"/Lat_prec_change_proof_that_prec_circulates_along_latitudes.pdf"),width = 6, height = 7)
-plot(lat,percents_lat, main = 'Precipitation %/C per latitude',type='l',ylim=c(-10,10))
+#percents_lat[348] <- NA # outlier
+plot(lat,percents_lat, main = paste0('Prec. %/C per lat, yrmean= ',lowpass),type='l',xlab='',ylab='',ylim=c(-20,10))
 lines(lat,ccpercents_lat,col='red')
 lines(lat,eqevpercents_lat,col=3)
-text(-50,9,paste0("meanlat: ",round(psmeanlat,2)," %/C"))
+text(60,-10,paste0("mean: ",round(psmeanlat,2),"%/°C"))
+text(60,-13,paste0("CC"),col='red')
+text(60,-16,paste0("Eq. Ev"),col=3)
+abline(h=psmeanlat, lty=3, col='grey')
+mtext('P. anomaly [%/°C]',side=2,padj=-2.8, cex=0.8)
+mtext('lat',side=1,padj=2.8, cex=0.8)
+}
 dev.off()
 
-percents <- array(dim=c(720,360))
+
+### same for longitudes:
+# with 50 yr smooth
+pdf(paste0(plotdrive,"/lon_prec_change_smoothed_CC-ev_vap_meridional_transport_more_significant.pdf"),width = 10, height = 7)
+lowpasses <- c(1,3,5,10,15,20,30,40,50)
+par(mfrow = c(3,3))
+par(mar = c(3,3.2,3,1))
+for (l in seq(length(lowpasses))){
+  percents_lon <- rep(NA,360)
+  ccpercents_lon <- rep(NA,360)
+  eqevpercents_lon <- rep(NA,360)
+  for (i in seq(720)){
+    if (!all(is.na(ps_lons[i,]))){
+      lowpass <- lowpasses[l]
+      zps <- as.numeric( gaussdetr(zoo(ps_lons[i,], order.by = as.numeric(names(ts_global))),lowpass)$Xsmooth )
+      zts <- as.numeric( gaussdetr(zoo(ts_lons[i,], order.by = as.numeric(names(ts_global))),lowpass)$Xsmooth )
+      zps[zps==0] <- 1
+      yp <- prc.anom(zps)
+      xt <- zts-mean(zts)
+      lm <- lm(yp~ xt)
+      fitcoef <- summary(lm)$coefficients
+      percents_lon[i] <-fitcoef[2,1] 
+      lmes <- lm(prc.anom(es(zts)) ~ xt)
+      ccpercents_lon[i] <- lmes$coefficients[2]
+      lmeq <- lm(prc.anom(eq_evap(zts)) ~ xt) 
+      eqevpercents_lon[i] <- lmeq$coefficients[2]
+    }
+  }
+  psmeanlon <- mean(percents_lon,na.rm=T) #5.63 for vap
+  #percents_lon[348] <- NA # outlier
+  plot(lon,percents_lon, main = paste0('Prec. %/C per lon, yrmean= ',lowpass),type='l',xlab='',ylab='',ylim=c(-20,10))
+  lines(lon,ccpercents_lon,col='red')
+  lines(lon,eqevpercents_lon,col=3)
+  text(60,-10,paste0("mean: ",round(psmeanlon,2)," %/°C"))
+  text(60,-13,paste0("CC"),col='red')
+  text(60,-16,paste0("Eq. Ev"),col=3)
+  abline(h=psmeanlon, lty=3, col='grey')
+  mtext('P. anomaly [%/°C]',side=2,padj=-2.8, cex=0.8)
+  mtext('lon',side=1,padj=2.8, cex=0.8)
+}
+dev.off()
+
+
+
+#### Prec world wide 1 year
+percents_per_one_year <- array(dim=c(720,360))
 pre.annual[pre.annual==0]<-1
 ptm <- proc.time() # ci mette 1 minuto
 for (i in seq(720)){
@@ -251,31 +339,133 @@ for (i in seq(720)){
       yp <- prc.anom(pre.annual[i,j,])
       xt <- tmp.annual[i,j,]-mean(tmp.annual[i,j,])
       lm <- lm(yp~ xt)
+      percents_per_one_year[i,j] <- lm$coefficients[2]
+    }
+  }
+}
+proc.time() - ptm
+wtmeanp1 <- weighted_global_mean(percents_per_one_year)
+percents_per_one_year_per_map <- percents_per_one_year
+percents_per_one_year_per_map[abs(percents_per_one_year_per_map)>2e+01] <- NA
+#pdf(paste0(plotdrive,"/World_wide_prec_changes.pdf"),width = 6, height = 7)
+plot_CRU_slices(percents_per_one_year,colorbarlab = "",title = paste0("Precipitation %/C fit, mean: ",round(weighted_global_mean(percents_per_one_year),2)))
+#dev.off()
+
+
+### it takes very long
+lowpasses <- c(30) # do only one mean
+pre.annual[pre.annual==0]<-1
+list_perc <- list()
+for (l in seq(length(lowpasses))){
+percents <- array(dim=c(720,360))
+ptm <- proc.time() # ci mette 1 minuto
+for (i in seq(720)){
+  print(i)
+  for (j in seq(360)){
+    if (!all(is.na(pre.annual[i,j,]))){
+      lowpass <- lowpasses[l]
+      zps <- as.numeric( gaussdetr(zoo(pre.annual[i,j,], order.by = as.numeric(names(ts_global))),lowpass)$Xsmooth )
+      zts <- as.numeric( gaussdetr(zoo(tmp.annual[i,j,], order.by = as.numeric(names(ts_global))),lowpass)$Xsmooth )
+      zps[zps==0] <- 1
+      yp <- prc.anom(zps)
+      xt <- zts-mean(zts)
+      lm <- lm(yp~ xt)
       percents[i,j] <- lm$coefficients[2]
     }
   }
 }
 proc.time() - ptm
+list_perc[[l]] <- percents
+}
+
+
+pdf(paste0(plotdrive,"/World_wide_lowpasses_prec_changes.pdf"),width = 5.5, height = 6)
+par(mfrow = c(2,1))
+par(mar = c(3,3,3,1))
+plot_CRU_slices(percents_per_one_year_per_map,colorbarlab = "",title = paste0("Prec %/C fit, mean: ",round(weighted_global_mean(percents_per_one_year),2),' yrmean: 1'))
+for (l in seq(length(lowpasses))){
+percents <- list_perc[[l]]
 wtmean <- weighted_global_mean(percents)
 percents[abs(percents)>2e+01] <- NA
-pdf(paste0(plotdrive,"/World_wide_prec_changes.pdf"),width = 6, height = 7)
-
-plot_CRU_slices(percents,colorbarlab = "",title = paste0("Precipitation %/C fit, mean: ",round(weighted_global_mean(percents),2)))
-
+plot_CRU_slices(percents,colorbarlab = "",title = paste0("Prec %/C, mean: ",round(wtmean,2)," yrmean: ",lowpass))
+}
 dev.off()
 
 
 
 
 
+#### global mean smoothed average increase:
 
 
+plot_smoothed_glob_means <- function(yglobmean, titlep, ylabp){
+lowpasses <- c(1,3,5,10,15,20,30,40,50)
+par(mfrow = c(3,3))
+par(mar = c(3,3.2,3,1))
+for (l in seq(length(lowpasses))){
+lowpass <- lowpasses[l]
+zps <- as.numeric( gaussdetr(zoo(yglobmean, order.by = as.numeric(names(ts_global))),lowpass)$Xsmooth )
+zts <- as.numeric( gaussdetr(zoo(ts_global, order.by = as.numeric(names(ts_global))),lowpass)$Xsmooth )
+yp <- prc.anom(zps)
+xt <- ts_global-mean(ts_global)
+lm <- lm(yp~ xt)
+fitcoef <- summary(lm)$coefficients
+steep <- round(fitcoef[2,1],2)
+errofit <- round(fitcoef[2,2],2)
+lmes <- lm(prc.anom(es(xt)) ~ xt) 
+lmeq <- lm(prc.anom(eq_evap(xt)) ~ xt) 
+
+plot(xt,yp, main = paste0(titlep,' Lowp: ',lowpass) ,xlab='',ylab='',ylim=c(-4,4))
+lines(xt,predict(lm),col="blue")
+text(0.8,-1.8,paste0(steep," ± ",errofit," %/C"),col='blue')
+lines(xt,predict(lmes),col="red")
+text(0.8,-2.5,paste0("CC: ",round(lmes$coefficients[2],2)," %/C"),col='red')
+lines(xt,predict(lmeq),col=3)
+text(0.8,-3.2,paste0("Eq. evap.: ",round(lmeq$coefficients[2],2)," %/C"),col=3)
+mtext(ylabp,side=2,padj=-2.8, cex=0.8)
+mtext('T. anomaly',side=1,padj=2.8, cex=0.8)
+}
+}
 
 
+quartz()
+pdf(paste0(plotdrive,"/global_means_lowpass_CC_eq.ev_fit.pdf"),width = 10, height = 7)
+titlep <- 'Global mean P.(sum)-T'
+ylabp <- 'P. anomaly [%/°C]'
+plot_smoothed_glob_means(ps_global_sum,titlep,ylabp)
 
+titlep <- 'Global mean P.-T.'
+ylabp <- 'P. anomaly [%/°C]'
+plot_smoothed_glob_means(ps_global,titlep,ylabp)
+
+titlep <- 'Global mean Vap.-T.'
+ylabp <- 'Vap. anomaly [%/°C]'
+plot_smoothed_glob_means(vap_global,titlep,ylabp)
+
+titlep <- 'Global mean PET-T.'
+ylabp <- 'PET anomaly [%/°C]'
+plot_smoothed_glob_means(PET_global,titlep,ylabp)
+
+titlep <- 'Global mean Cloud-T.'
+ylabp <- 'Cloud anomaly [%/°C]'
+plot_smoothed_glob_means(cld_global,titlep,ylabp)
+
+titlep <- 'Global mean MI-T.'
+ylabp <- 'MI anomaly [%/°C]'
+plot_smoothed_glob_means(MI_global,titlep,ylabp)
+
+titlep <- 'Global mean RH-T.'
+ylabp <- 'RH anomaly [%/°C]'
+plot_smoothed_glob_means(RH_global,titlep,ylabp)
+
+titlep <- 'Global mean Es-T.'
+ylabp <- 'Es anomaly [%/°C]'
+plot_smoothed_glob_means(es_global,titlep,ylabp)
+dev.off()
 
 fitCC <- F
 if(fitCC){
+  ### old investigative code
   ### Fitting CC 
   plot(rollmean(ts_global,50),rollmean(vap_global,50),'l',ylim=c(12,16))
   x <- seq(from=13,to=13.7,length.out=100)
