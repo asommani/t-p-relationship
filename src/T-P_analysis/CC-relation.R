@@ -94,6 +94,6 @@ dev.off()
 
 pdf(paste0(plotdrive_temp,"/e_s_percentage_error_in_using_simplified_version.pdf"), width = 6, height = 4.375, bg=NA)
 x <- c(-40:50)
-plot(x,(es_simplified(x)-es(x))*100/es(x),'l', xlab="[°C]",ylab="% error in e_s",
+plot(x,(es_carla(x)-es(x))*100/es(x),'l', xlab="[°C]",ylab="% error in e_s",
      main="% Error in simplified CC: es=6.11*exp(0.067T)", cex.lab=cexi, cex.axis=cexi, cex.main=cexi*0.9)
 dev.off()

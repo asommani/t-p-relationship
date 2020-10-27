@@ -13,6 +13,7 @@ ps_global_sd <- apply(pre.annual, 3, weighted_global_sd, wi)
 vap_global_sd <- apply(vap.annual, 3, weighted_global_sd, wi) 
 
 
+
 # global means and variability plot
 plot_width= 6.8
 plot_heigth =  8.6

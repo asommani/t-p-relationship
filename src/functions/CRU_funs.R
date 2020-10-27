@@ -27,7 +27,7 @@ es <- function(Temp){
 # }
 
 weighted_global_mean <- function(lonlatmatrix, wi= rep(cos(lat*pi/180), each=length(lon))){return(weighted.mean(as.vector(lonlatmatrix),wi,na.rm=T))}
-weighted_global_sd <- function(lonlatmatrix, wi= rep(cos(lat*pi/180), each=length(lon))){return( sqrt(weighted.var(as.vector(lonlatmatrix), wi) ))} # fun defined in stat_fun.R
+weighted_global_sd <- function(lonlatmatrix, wi= rep(cos(lat*pi/180), each=length(lon)),type='anal'){return( sqrt(var.wtd(as.vector(lonlatmatrix), wi,type=type) ))} # fun defined in stat_fun.R
 
 
 plot_CRU_slices <- function(CRUslice, title ="",colorbarlab = "",
