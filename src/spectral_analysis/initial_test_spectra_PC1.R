@@ -21,7 +21,7 @@ ft <- as.numeric(rownames(fp))
 relp <- which(colSums(fp) > 0.05*length(ft)) 
 
 res.pca <- prcomp(x = sqrt(fp[, relp]), scale = TRUE) # base
-plot(res.pca, main = paste0(name,"_PCA"))
+plot(res.pca, main = paste0(sitename,"_PCA"))
 
 fviz_eig(res.pca, main = paste0(sitename))
 # it plots the percentage of explained variance
