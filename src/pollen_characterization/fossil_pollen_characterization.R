@@ -165,3 +165,8 @@ ggplot(df.ft, aes(x=PC1, y=PC2, color = ages)) +
   ylab(paste("PC2",PC2_variance_explained,"%")) + coord_fixed(ratio = PC2_variance_explained/PC1_variance_explained)
 if (plots){dev.off()}
 
+
+ggplot(df.ft, aes(x=PC1, y=PC2, color = ages)) +
+  geom_text(label=round(df.ft$years_ago*0.001,0))  + ggtitle(paste0("PCA fixed axis ratio, restrited up to ",round(0.08*length(ft),0))) + xlab(paste("PC1",PC1_variance_explained,"%")) +
+  ylab(paste("PC2",PC2_variance_explained,"%")) + coord_fixed(ratio = PC2_variance_explained/PC1_variance_explained)
+
