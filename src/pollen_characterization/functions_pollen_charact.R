@@ -96,45 +96,6 @@ pca_plot_variance_expl_with_ages <- function(fp, title=''){
 #   return(lreturn)
 # }
 
-createfossilandmodern_pollen_dataset <-  function(mp,mc,fp,fcoord, dist=20000,abovelat =0, min.year=NA, max.year=NA, remove_artic_cicle = F)
-{# second approach where I create a big matrix of pollen column names
-  # wahy better
-  if(is.na(min.year)){min.year <- min(as.numeric(rownames(fp)))}
-  if(is.na(max.year)){max.year <- max(as.numeric(rownames(fp)))}
-  
-  mask_mis <- as.numeric(rownames(fp)) >= min.year & as.numeric(rownames(fp)) <= max.year
-  fp <- fp[mask_mis,]
-  mask_distance <- distGeo(fcoord[-3],cbind(mc$Longitude,mc$Latitude)) < (dist*1e+3)
-  only_above <- mc$Latitude >abovelat
-  if (remove_artic_cicle){   only_above <- mc$Latitude >abovelat & mc$Latitude < 70
-  } else {  only_above <- mc$Latitude >abovelat}
-  mask_sites <- mask_distance & only_above
-  
-  mp <- mp[mask_sites,]
-  dim(mp)-  dim(fp)
-  dim(fp)
-  
-  namestoadd <- colnames(mp)[!(colnames(mp) %in% colnames(fp))]
-  extendfp <- matrix(0, ncol = length(namestoadd), nrow = dim(fp)[1])
-  colnames(extendfp) <- namestoadd
-  fp <- cbind(fp,extendfp)
-  fp <- fp[, colnames(fp)[which(colnames(fp) %in% colnames(mp))]]
-  
-  all(colnames(mp) %in% colnames(fp))
-  fp <- fp[,colnames(mp)]
-  all(colnames(mp) == colnames(fp))
-  
-  lats <- latclass(mc$Latitude[mask_sites])
-  
-  allp <- rbind(mp,fp)
-  allp <- allp[,which(colSums(allp)!=0)]
-  
-  details <- c(lats , assign_MIS(rownames(fp)))
-  samples <- c(rep("Modern",dim(mp)[1]), rep("Fossil",dim(fp)[1])) #for FMclassif=T
-  lreturn <- list(allp,details,samples)
-  names(lreturn) <- c("pollen","details","samples")
-  return(lreturn)
-}
 
 pca_of_allp<-function(allp, details,samples,legenda = T, titolo='',FMclassif = F, sqrt=T)
 { 

@@ -16,6 +16,9 @@ library(geosphere)
 library(limma)
 
 options(scipen=999)
+source(paste0(basedrive,'/sirius/src/pollen_characterization/functions_pollen_charact.R'))
+source(paste0(basedrive,'/sirius/src/functions/fp_mc_mf_subset_all_sq_dist.R'))
+
 load(paste0(basedrive, "/sirius/datasets/SHL_Cao_reconstructions/SHL_moderndata.RData"))
 CAO_climate <- mod.clim
 CAO_prc <- mod.poll
@@ -38,6 +41,15 @@ rm(FAR_foss.poll.cnt, FAR_foss.time)
 
 fp_list <- list(SHL_foss.poll,MNT_prc,TUL_foss.poll.prc,FAR_foss.poll.prc,LIT_foss.poll.prc)
 names(fp_list) <- c("SHL","MNT","TUL","FAR","LIT")
+
+mis_transitions <- c(0  ,14700 , 27800,  59400,  73500, 130000)
+Holo <- 11500
+
+coord_MNT <- c(15.605,40.931,656)
+coord_SHL <- c(126.6,42.2833,797)
+
+
+
 # fp <- foss.poll
 # mp <- mod.poll
 # mcl <- mod.clim
@@ -95,6 +107,22 @@ save_name <-"SHL_higher_lats_no_artic_cycle"
 remove_the_artic_cycle <- T
 source(paste0(basedrive,'/sirius/src/pollen_characterization/plot_clusterings.R'))
 
+# For SHL do same for all of the core
+save_name <-"SHL"
+above_latitude <- 0
+remove_the_artic_cycle <- F
+source(paste0(basedrive,'/sirius/src/pollen_characterization/plot_clusterings_all_per_distance.R'))
+
+save_name <-"SHL_higher_lats"
+above_latitude <- site_coord[2]-5
+remove_the_artic_cycle <- F
+source(paste0(basedrive,'/sirius/src/pollen_characterization/plot_clusterings_all_per_distance.R'))
+
+save_name <-"SHL_higher_lats_no_artic_cycle"
+above_latitude <- site_coord[2]-5
+remove_the_artic_cycle <- T
+source(paste0(basedrive,'/sirius/src/pollen_characterization/plot_clusterings_all_per_distance.R'))
+
 plotholocene <- T
 modern_pollen <- NAMPD_prc
 modern_climate <- NAMPD_climate
@@ -145,3 +173,49 @@ source(paste0(basedrive,'/sirius/src/pollen_characterization/plot_clusterings.R'
 save_name <-"LIT_higher_lats_no_artic_cycle"
 remove_the_artic_cycle <- T
 source(paste0(basedrive,'/sirius/src/pollen_characterization/plot_clusterings.R'))
+
+
+
+
+################
+# #Taxonomic distances between pollen assemblage
+# allp <- createfossilandmodern_pollen_dataset(mp= EMPD_prc, fp= MNT_prc, mc= EMPD_climate_meta, fcoord = coord_MNT)
+# nmod <- sum(allp[[3]] == "Modern")
+# nfos <- sum(allp[[3]] == "Fossil")
+# length(allp[[3]]) == nmod+nfos
+# 
+# 
+# EMPD <- space_restriction_on_mp_and_mc(mp=EMPD_prc,mc=EMPD_climate_meta, fcoord = coord_MNT)
+# fit <- MAT(EMPD$mp,EMPD$mc$MTWA, k=10, lean=FALSE)
+# performance(fit)
+# screeplot(fit)
+# MNT <- time_restriction(fp=MNT_prc, min.year=mis_transitions[2], max.year =mis_transitions[5])
+# rec <- predict(fit,MNT, k=10, lean=FALSE)
+# plot(rownames(MNT),rec$fit[,1],'l')                    
+# 
+# mpdistances<- fit[["dist"]]
+# fpdistances <- rec[["dist"]]
+
+# The median of distances between each fossil pollen assemblage and its closest ten modern analogues
+# was calculated and compared with the 10th and 5th percentile of all distances among all modern pollen
+# assemblages to assess the analogue quality. @Cao2017
+#mp; mc;  fcoord; 
+#dist=20000;abovelat = 0; belowlat = 90; abovelon= -180; belowlon = 180
+
+
+miny = mis_transitions[2];maxy = mis_transitions[5]
+pdf(paste0(basedrive,'/sirius/plots/pollen_characterization/SQ_distances_in_proxy_sites_MIS25.pdf'),height=7.4,width=13)
+par(mfrow=c(3,4))
+par(mar = c(4.1, 5.1, 0.3, 0.3))
+source(paste0(basedrive,'/sirius/src/pollen_characterization/plot_sites_SQ.R'))
+dev.off()
+miny = 0;maxy = 200000
+pdf(paste0(basedrive,'/sirius/plots/pollen_characterization/SQ_distances_in_proxy_sites.pdf'),height=7.4,width=13)
+par(mfrow=c(3,4))
+par(mar = c(4.1, 5.1, 0.3, 0.3))
+source(paste0(basedrive,'/sirius/src/pollen_characterization/plot_sites_SQ.R'))
+dev.off()
+
+
+
+
