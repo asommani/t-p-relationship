@@ -15,7 +15,7 @@ library(rioja)
 # data loading
 load(paste0(basedrive, "/sirius/datasets/MNT-EMPD_data_for_reconstructions/MNT_moderndata.RData"))
 load(paste0(basedrive,'/sirius/datasets/MNT-EMPD_data_for_reconstructions/MNT_modernclimate.Rdata'))
-source(file=paste0(basedrive,'/sirius/scr/plot_functions/plot_mont_rec_components.R'))
+source(file=paste0(basedrive,'/sirius/scr/functions/plot_mont_rec_components.R'))
 load(paste0(basedrive,'/sirius/datasets/MNT-EMPD_data_for_reconstructions/saved_WAPLS_models/fullclimvariables_reconstrucions_all_sites_first200taxa_Related.Rdata'))
 rm(tests_list,reconstructions)
 array_components_linear <- array_components
