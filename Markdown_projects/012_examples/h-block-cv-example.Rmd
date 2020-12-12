@@ -1,0 +1,312 @@
+---
+title: "H-block CV ecample"
+output: hblockcv_exmpl
+---
+https://cran.r-project.org/web/packages/palaeoSig/vignettes/h-block-crossvalidation.html
+
+Spatial autocorrelation can severely bias transfer function performance estimates. Telford and Birks (2009) suggested h-block cross-validation as a means of obtaining unbiased transfer function estimates. The problem is to estimate the optimal value of h: too small and the performance estimates are still over-optimistic, too large and the performance estimates are pessimistic. Trachsel and Telford (2015) presented three methods to estimate h:
+
+1.the performance of a transfer function on a spatially independent test set -> hard to find
+2.the autocorrelation in residuals of a weighted averaging transfer function
+3. Comparing the variance explained of a transfer function trained on random environmental data with similar spatial structure as the environmental data of influence with the correlation between the simulated data and the environmental data of influence.
+
+--> they reccomend to use the shortest $h$ between the variance explained method (3.) and the variougram range method (2.)
+
+```{r}
+#rm(list = ls(all.names = TRUE)) #will clear all objects including hidden objects.
+#gc() #free up memrory and report the memory usage.
+# Basedrive folder definition
+#basedrive="/mnt/ssh/dumbledore/stacywork"
+#basedrive = '/Users/annarella/Dropbox'
+basedrive="/stacywork"
+```
+
+
+```{r}
+library(palaeoSig)
+library(rioja)
+library(sp)
+library(gstat)
+library(tidyverse)
+
+# suppress warnings from MAT about duplicate samples (presumably 100% N. pachyderma)
+MAT <- function(...){
+  suppressWarnings(rioja::MAT(...))
+}
+```
+
+
+# 1. Spatially independent test set
+We use the foraminifera dataset by Kucera et al. (2005). We split the dataset into two parts, a North Atlantic (NA) dataset (north of 3°N) and a South Atlantic (SA) data set (south of 3°S). We use the NA dataset as training set and the SA dataset as spatially independent test set.
+
+```{r}
+#load data
+data(Atlantic)
+meta <- c("Core", "Latitude", "Longitude", "summ50")
+
+#N Atlantic
+N_Atlantic <- Atlantic %>% 
+  filter(Latitude > 3)
+N_Atlantic_meta <- N_Atlantic %>% 
+  select(one_of(meta)) %>% 
+  as.data.frame() # to keep rdist.earth happy
+N_Atlantic <- N_Atlantic %>% 
+  select(-one_of(meta)) 
+
+#S Atlantic
+S_Atlantic <- Atlantic %>% 
+  filter(Latitude < -3)
+S_Atlantic_meta <- S_Atlantic %>% 
+  select(one_of(meta))
+S_Atlantic <- S_Atlantic %>% 
+  select(-one_of(meta))
+
+
+#calculating distances among the sampled points in the North Atlantic foraminifera data set 
+geodist <- fields::rdist.earth(select(N_Atlantic_meta, Longitude, Latitude), miles = FALSE)
+
+#values of h for which h-block cross-validation is calculated
+threshs <- c(0.01, 100, 200, 400, 600, 700, 800, 900, 1000, 1200, 1400, 1600)
+
+#h-block cross-validation of the NA foraminifera dataset for different values of h
+#map_df : Apply a function to each element of a list or atomic vector
+res_h <- map_df(threshs, function(h){ 
+  mod <- MAT(N_Atlantic, N_Atlantic_meta$summ50, k = 5, lean = FALSE)
+  mod <- crossval(mod, cv.method = "h-block", h.dist = geodist, h.cutoff = h)
+  
+  tibble(h = h, 
+         RMSE = performance(mod)$crossval["N05", "RMSE"],
+         R2 = performance(mod)$crossval["N05", "R2"]
+  )
+})
+
+```
+First, we estimate the performance of the North Atlantic (NA) foraminifera training set when applied to the spatially independent data set from the South Atlantic (SA), which in our case contains the samples used by Kucera et al. (2005) that are situated south of 3°S.
+
+```{r}
+# Leave-one-out cross-validated RMSEP using MAT with k = 5
+round(res_h[1, "RMSE"], 2)
+# Predicting the Sout Atlantic test set
+mod.NA <- MAT(N_Atlantic, N_Atlantic_meta$summ50, k = 5)
+pred.SA <- predict(mod.NA, newdata = S_Atlantic)$fit
+# Determining RMSEP of the SA test set
+rmse.mat <- sqrt(mean((pred.SA[, 1] - S_Atlantic_meta$summ50)^2))
+# RMSEP of the SA test set using MAT with k = 5
+round(rmse.mat, 2)
+```
+The RMSEP of the NA training set is 1.15 (at h=0.01) while the RMSEP of the spatially independent SA data set is somewhat larger: 1.92. This is indicative of spatial autocorrelation. We have to find the the removal distance h at which the h-block cross-validated RMSEP and the RMSEP of the SA test set are similar.
+```{r, fig.width=4, fig.height=4}
+View(res_h)
+plot(res_h$h,res_h$RMSE,'l')
+
+```
+===> h~700km
+```{r}
+ll <- approx(x=res_h$h,y=res_h$RMSE,n=1000)
+ll$x[which.min(abs(ll$y -rmse.mat))]
+```
+~ 716km
+
+# 2. Variogram range
+The second method proposed in Trachsel and Telford is to fit a variogram to detrended residuals of a weighted average model and use the range of the variogram as h.
+```{r, fig.width=5, fig.height=4}
+#WA model
+modwa <- crossval(WA(sqrt(N_Atlantic), N_Atlantic_meta$summ50, mono = TRUE))
+#residuals of the WA model
+wa.resid <- residuals(modwa, cv = TRUE)
+#detrend to remove edge effects (loess with span = 0.1) 
+detrended_resid <- resid(loess(wa.resid[, 1] ~ N_Atlantic_meta$summ50, span = 0.1))
+#copy meta data and add coordinate system
+N_Atlantic_meta_c <- N_Atlantic_meta
+coordinates(N_Atlantic_meta_c) <- ~ Longitude + Latitude
+proj4string(N_Atlantic_meta_c) <- CRS("+proj=longlat +datum=WGS84")
+#variogram of the detrended residuals of the WA model 
+# variogram from the library `gstats
+v <- variogram(detrended_resid ~ 1, data = N_Atlantic_meta_c)
+#Fitting a spherical variogram (partial sill, range and nugget are approximately estimated from the empirical variogram)
+vm <- fit.variogram(v, vgm(psill = 2, "Sph", range = 1500, nugget =  0.5))
+plot(v, vm)
+```
+```{r}
+vm$range[2]
+```
+h ~ 987km
+
+# 3. Variance explained
+The third method suggested is based on simulated environmental variables with the same spatial structure as the environmental variable of interest. The transfer function performance (r2) of the simulated variable is compared to the r2 between the environmental variable of interest and the simulated variables. The optimal value for h is the value that minimises the difference these two r2.
+
+To simulate the environmental variables of interest, we first have to estimate their spatial structure with a variogram and then use kriging with the variogram to simulate environmental variables with same spatial structure as the observed variable.
+```{r, fig.width=3, fig.height=2}
+#Estimate the variogram model for the environmental variable of interest
+ve <- variogram(summ50 ~ 1, data = N_Atlantic_meta_c)
+vem <- fit.variogram(ve, vgm(40, "Mat", 5000, .1, kappa = 1.8))
+plot(ve, vem)
+```
+Figure 3: Semi-variogram model (Matérn class) fitted to the North Atlantic summer sea temperature at 50 m depth.
+```{r}
+?krige
+#Simulating environmental variables
+sim <- krige(sim ~ 1, locations = N_Atlantic_meta_c, dummy = TRUE, nsim = 100, beta = mean(N_Atlantic_meta[,"summ50"]), model = vem, newdata = N_Atlantic_meta_c)
+#> [using unconditional Gaussian simulation]
+
+#convert spatialpointsdataframe back to a regular data.frame
+sim <- as.data.frame(sim) %>% 
+  select(-Longitude, -Latitude)
+```
+Running a MAT models for each simulation at each value of h would be very slow, but since the same analogues would be chosen for any environmental variable, we can make a much faster version of MAT.
+
+Not working on Rstudio :(
+```{r}
+#Function for h-block cross-validating several simulations at a time
+mat.h1 <- function (y, x, noanalogues, geodist, thresh)
+{
+    if (!inherits(y, "dist")) {
+        if (is.data.frame(y) || !(ncol(y) == nrow(y) & sum(diag(y)) ==
+            0)) {
+            y <- dist(sqrt(y))^2#squared chord distance
+        }
+    }
+    y <- as.matrix(y)
+    diag(y) <- Inf
+    if (inherits(geodist, "dist"))
+        geodist = as.matrix(geodist)
+    sapply(seq_len(nrow(y)), function(n) {browser()
+        exneigh <- geodist[n, ] >= thresh
+        x2 <- x[exneigh, ]
+        y2 <- y[n, ][exneigh]
+        analogues <- which(rank(y2, ties.method = "random") <= noanalogues)
+        colMeans(x2[analogues, ])
+    })
+}
+
+
+#h-block cross-validation of the simulated variables
+simhr <- sapply(threshs, function(h) {
+  hn <- mat.h1(N_Atlantic, sim, noanalogues = 5, geodist = geodist, thresh = h)
+    diag(cor(t(hn), sim)^2)
+})
+ 
+#Estimating squared correlation between environmental varible of interest and simulated variables  
+sim.obs.r2 <- sapply(sim, cor, N_Atlantic_meta$summ50)^2
+#Calculating sum of squares between the two squared correlations
+so.squares <- apply(simhr, 2, function(x){
+  sum((x - sim.obs.r2) ^ 2)
+  })
+
+tibble(threshs, so.squares) %>% 
+  ggplot(aes(x = threshs, y = so.squares)) +
+  geom_point() + 
+  labs(x = "h km", y = "Sum of squares")
+```
+Figure 5: Scatterplot of squared correlation coefficients between simulated variables and the environmental variable of interest and transfer function r2.
+
+Figure 6: Relationship between the sum of squares between the two r2 as function of distance h.
+
+Following the rule described in Trachsel and Telford the value of h is estimated as h = 700 km.
+
+Hence the three methods proposed result in similar values of h: h = 715 km for the spatially independent test set, h = 987 km for the variogram range method and h = 700 km for the variance explained method.
+
+
+
+Too complicate!
+I will just use the second method!
+
+
+
+# Test the variogram method with SHL
+```{r}
+load(paste0(basedrive, "/sirius/datasets/SHL_Cao_reconstructions/SHL_moderndata.RData"))
+coord_SHL <- c(126.6,42.2833,797)
+```
+
+
+```{r}
+#WA model
+modwa <- crossval(WA(sqrt(mod.poll), mod.clim$Pann, mono = TRUE))
+#residuals of the WA model
+wa.resid <- residuals(modwa, cv = TRUE)
+#detrend to remove edge effects (loess with span = 0.1) 
+detrended_resid <- resid(loess(wa.resid[, 1] ~  mod.clim$Pann, span = 0.1))
+#copy meta data and add coordinate system
+mod.clim_c <- mod.clim
+coordinates(mod.clim_c) <- ~ Longitude + Latitude
+proj4string(mod.clim_c) <- CRS("+proj=longlat +datum=WGS84")
+#variogram of the detrended residuals of the WA model 
+# variogram from the library `gstats
+v <- variogram(detrended_resid ~ 1, data = mod.clim_c)
+#Fitting a spherical variogram (partial sill, range and nugget are approximately estimated from the empirical variogram)
+vm <- fit.variogram(v, vgm(psill = NA, "Sph",nugget =  0.5))
+plot(v, vm)
+vm$range[2]
+
+```
+# 720 km... 
+
+with space restriction of 2000km ?
+```{r}
+source(paste0(basedrive,'/sirius/src/functions/fp_mc_mf_subset_all_sq_dist.R'))
+
+mdata <- space_restriction_on_mp_and_mc(mp= mod.poll,mc=mod.clim, fcoord  = coord_SHL, dist=1100)
+```
+
+```{r}
+modwa <- crossval(WA(sqrt(mdata$mp), mdata$mc$Pann, mono = TRUE))
+#residuals of the WA model
+wa.resid <- residuals(modwa, cv = TRUE)
+#detrend to remove edge effects (loess with span = 0.1) 
+detrended_resid <- resid(loess(wa.resid[, 1] ~  mdata$mc$Pann, span = 0.1))
+#copy meta data and add coordinate system
+mod.clim_c <- mdata$mc
+coordinates(mod.clim_c) <- ~ Longitude + Latitude
+proj4string(mod.clim_c) <- CRS("+proj=longlat +datum=WGS84")
+#variogram of the detrended residuals of the WA model 
+# variogram from the library `gstats
+v <- variogram(detrended_resid ~ 1, data = mod.clim_c)
+#Fitting a spherical variogram (partial sill, range and nugget are approximately estimated from the empirical variogram)
+vm <- fit.variogram(v, vgm(psill = NA, "Sph",nugget =  0.5))
+plot(v, vm)
+vm$range[2]
+
+```
+```{r}
+xd <- seq(1000,2500,50)
+xd <- c(xd, seq(2600,3400,100))
+xd <- c(xd, seq(3600,5000,200))
+vmranges <- rep(NA, length(xd))
+```
+```{r}
+for (d in seq(length(xd))){
+print(d)
+mdata <- space_restriction_on_mp_and_mc(mp= mod.poll,mc=mod.clim, fcoord  = coord_SHL, dist=xd[d])
+modwa <- crossval(WA(sqrt(mdata$mp), mdata$mc$Pann, mono = TRUE))
+#residuals of the WA model
+wa.resid <- residuals(modwa, cv = TRUE)
+#detrend to remove edge effects (loess with span = 0.1) 
+detrended_resid <- resid(loess(wa.resid[, 1] ~  mdata$mc$Pann, span = 0.1))
+#copy meta data and add coordinate system
+mod.clim_c <- mdata$mc
+coordinates(mod.clim_c) <- ~ Longitude + Latitude
+proj4string(mod.clim_c) <- CRS("+proj=longlat +datum=WGS84")
+#variogram of the detrended residuals of the WA model 
+# variogram from the library `gstats
+v <- variogram(detrended_resid ~ 1, data = mod.clim_c)
+#Fitting a spherical variogram (partial sill, range and nugget are approximately estimated from the empirical variogram)
+vm <- fit.variogram(v, vgm(psill = NA, "Sph",nugget =  0.5))
+vmranges[d] <- vm$range[2]
+}
+```
+```{r}
+save(xd,vmranges, file=paste0(basedrive,'/sirius/Markdown_projects/012_examples/SHL_h_per_trainisetsize.Rdata'))
+pdf(file=paste0(basedrive,'/sirius/Markdown_projects/012_examples/SHL_h_per_trainisetsize.pdf'))
+
+plot(xd,vmranges)
+#lines(xd,xd) #1100 is super outlier 
+dev.off()
+```
+```{r}
+mean(vmranges[-3][1:20])
+xd[1:20]
+```
+
+
+
