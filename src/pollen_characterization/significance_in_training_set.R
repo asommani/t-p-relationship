@@ -87,8 +87,9 @@ sig.matr[i+1,d*2] <-  rdamp$CCA$eig[1]/rdamp$CA$eig[3]
 }
 SHL.sig.matr <- sig.matr
 View(SHL.sig.matr)
-write.csv(SHL.sig.matr,paste0(basedrive,'/sirius/plots/pollen_characterization/SHL_significance_of_cariables_in_modern_training_set.csv'))
+write.csv(SHL.sig.matr,paste0(basedrive,'/sirius/plots/pollen_characterization/SHL_significance_of_variables_in_modern_training_set.csv'))
 
+SHL.signif.matr <- read.csv(file= paste0(basedrive,'/sirius/plots/pollen_characterization/SHL_significance_of_variables_in_modern_training_set.csv'))
 
 
 

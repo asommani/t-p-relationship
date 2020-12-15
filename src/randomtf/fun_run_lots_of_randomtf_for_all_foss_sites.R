@@ -59,7 +59,7 @@ for (i in c(1:5)){
           sqrt(fplist[[i]][time_mask,]), #fossil pollen
           fun = WAPLS,
           col = comp,
-          n = nrand)
+          n = nrand, ord = cca)
       }
       print("MAT")
       modelslist[[4]] <- randomTF(
@@ -67,7 +67,7 @@ for (i in c(1:5)){
         mclimlist_masked[[i]], #modern climate
         sqrt(fplist[[i]][time_mask,]), #fossil pollen
         fun = MAT,
-        n = nrand)
+        n = nrand, ord = cca)
       names(modelslist) <- c("WA","WAPLS2","WAPLS3","MAT")
       singlesite[[timeranges]] <- modelslist
     }
@@ -89,7 +89,7 @@ for (i in c(1:5)){
           sqrt(fplist[[i]][time_mask,]), #fossil pollen
           fun = WAPLS,
           col = comp,
-          n = nrand)
+          n = nrand, ord= cca)
       }
       print("MAT")
       
@@ -98,7 +98,7 @@ for (i in c(1:5)){
         mclimlist_masked[[i]], #modern climate
         sqrt(fplist[[i]][time_mask,]), #fossil pollen
         fun = MAT,
-        n = nrand)
+        n = nrand, ord=cca)
       names(modelslist) <- c("WA","WAPLS2","WAPLS3","MAT")
       singlesite[[timeranges]] <- modelslist
     }

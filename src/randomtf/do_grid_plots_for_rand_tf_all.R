@@ -1,20 +1,20 @@
 ## Script for plotting as grid per site the randomtf_lists.RData data file
 
-library(ggplot2)
-library(gridExtra)
-
-#rm(list = ls(all.names = TRUE)) #will clear all objects including hidden objects.
-#gc() #free up memrory and report the memory usage.
-#basedrive="/stacywork"
-#basedrive="/mnt/ssh/dumbledore/stacywork"
-basedrive = '/Users/annarella/Dropbox'
-projectdir <- paste0(basedrive,"/sirius/temp")
-plotsdir <- paste0(projectdir,"/plots_randomtf")
-if (!file.exists(plotsdir)){
-  
-  dir.create(file.path(plotsdir))
-}
-load(paste0(projectdir,"/randomtf_lists.RData"))
+# library(ggplot2)
+# library(gridExtra)
+# 
+# #rm(list = ls(all.names = TRUE)) #will clear all objects including hidden objects.
+# #gc() #free up memrory and report the memory usage.
+# #basedrive="/stacywork"
+# #basedrive="/mnt/ssh/dumbledore/stacywork"
+# basedrive = '/Users/annarella/Dropbox'
+# projectdir <- paste0(basedrive,"/sirius/temp")
+# plotsdir <- paste0(projectdir,"/plots_randomtf")
+# if (!file.exists(plotsdir)){
+#   
+#   dir.create(file.path(plotsdir))
+# }
+# load(paste0(projectdir,"/randomtf_lists.RData"))
 
 gettimeranges <- function(result_randomTF){
   return(c(round(min(as.numeric(names(result_randomTF$preds[[1]]))*0.001),1),round(max(as.numeric(names(result_randomTF$preds[[1]]))*0.001),1)))

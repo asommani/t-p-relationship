@@ -1,6 +1,7 @@
 ### Do plots for random tf
 
 # Load Libraries
+library(vegan)
 library(rioja)
 library(palaeoSig)
 library(geosphere)
@@ -10,11 +11,11 @@ library(gridExtra)
 #Set the directory
 #rm(list = ls(all.names = TRUE)) #will clear all objects including hidden objects.
 #gc() #free up memrory and report the memory usage.
-basedrive="/stacywork"
+#basedrive="/stacywork"
 #basedrive="/mnt/ssh/dumbledore/stacywork"
-#basedrive = '/Users/annarella/Dropbox'
-projectdir <- paste0(basedrive,"/sirius/temp/randomtf")
-plotsdir <- paste0(projectdir,"/plots_randomtf")
+basedrive = '/Users/annarella/Dropbox'
+projectdir <- paste0(basedrive,"/sirius/datasets/randtf_outputs")
+plotsdir <- paste0(basedrive,"/sirius/plots/randomtf/randTF_all_sites_more_distances_CCA")
 if (!file.exists(plotsdir)){
   
   dir.create(file.path(plotsdir))
@@ -63,108 +64,8 @@ envs <- c("Tann","Pann","MTWT","MPWT","MTDR","MPDR","MTWA","MPWA","MTCO","MPCO",
 nrand <- 999
 timerestrictions <- list(c(0,100500),c(mis_transitions[2],mis_transitions[5]), c(0,mis_transitions[2]))
 
-####### Commented out, done a function out of it!
-#######
-# list_mask_distances <- list(distGeo(coord_SHL[-3],cbind(CAO_climate$Longitude,CAO_climate$Latitude)) < distance_to_site
-#                             ,EMPD_selected_subsets$distances_to_MNT < distance_to_site
-#                             ,TUL_meta$`distances from NAMPD sites` < distance_to_site
-#                             ,LIT_meta$`distances from NAMPD sites` < distance_to_site
-#                             ,FAR_meta$`distances from NAMPD sites` < distance_to_site
-#                             )
-# names(list_mask_distances) <- paste0(sites,"_mask_distance")
-# list_mask_nonzeropollen <- list(colSums(CAO_prc[list_mask_distances[[1]],]) != 0
-#                                 ,colSums(EMPD_prc[list_mask_distances[[2]],]) != 0
-#                                 ,colSums(NAMPD_prc[list_mask_distances[[3]],]) != 0
-#                                 ,colSums(NAMPD_prc[list_mask_distances[[4]],]) != 0
-#                                 ,colSums(NAMPD_prc[list_mask_distances[[5]],]) != 0)
-# names(list_mask_nonzeropollen) <- paste0(sites,"_mask_nonzeropollen")
-# 
-# 
-# 
-# mplist_masked <- list()
-# mclimlist_masked <- list()
-# for (i in c(1:5)){
-#   mclimlist_masked[[i]] <- mclimlist[[i]][list_mask_distances[[i]],envs]
-#   mplist_masked[[i]] <- mplist[[i]][list_mask_distances[[i]],list_mask_nonzeropollen[[i]]]
-# }
-# 
-# 
-# 
-# ptm <- proc.time()
-# 
-# All_randomTF <- list()
-# for (i in c(1:5)){
-#   singlesite <- list()
-#   print(paste0("site: ",sites[i]))
-#   if (sites[i] == "SHL" | sites[i] == "TUL"){
-#     for (timeranges in c(1:3)){
-#       timelimits <- timerestrictions[[timeranges]]
-#       print(paste0("timerange: ",timeranges))
-#       modelslist <- list()
-#       time_mask <- as.numeric(rownames(fplist[[i]])) > timelimits[1] & as.numeric(rownames(fplist[[i]])) < timelimits[2]
-# 
-#       for (comp in c(1:3)){
-#         print(paste0("WAPLScomp: ",comp))
-#         
-#       modelslist[[comp]] <- randomTF(
-#           sqrt(mplist_masked[[i]]), #modern pollen
-#           mclimlist_masked[[i]], #modern climate
-#           sqrt(fplist[[i]][time_mask,]), #fossil pollen
-#           fun = WAPLS,
-#           col = comp,
-#           n = nrand)
-#       }
-#       print("MAT")
-#       modelslist[[4]] <- randomTF(
-#         sqrt(mplist_masked[[i]]), #modern pollen
-#         mclimlist_masked[[i]], #modern climate
-#         sqrt(fplist[[i]][time_mask,]), #fossil pollen
-#         fun = MAT,
-#         n = round(nrand/2))
-#       names(modelslist) <- c("WA","WAPLS2","WAPLS3","MAT")
-#       singlesite[[timeranges]] <- modelslist
-#     }
-#     
-#     names(singlesite) <- c("All_ts","LGP","Holo")
-#     
-#   } else{
-#     for (timeranges in c(1:2)){
-#       print(paste0("timerange: ",timeranges))
-#       modelslist <- list()
-#       timelimits <- timerestrictions[[timeranges]]
-#       time_mask <- as.numeric(rownames(fplist[[i]])) > timelimits[1] & as.numeric(rownames(fplist[[i]])) < timelimits[2]
-#       
-#       for (comp in c(1:3)){
-#       print(paste0("WAPLScomp: ",comp))
-#       modelslist[[comp]] <- randomTF(
-#           sqrt(mplist_masked[[i]]), #modern pollen
-#           mclimlist_masked[[i]], #modern climate
-#           sqrt(fplist[[i]][time_mask,]), #fossil pollen
-#           fun = WAPLS,
-#           col = comp,
-#           n = nrand)
-#       }
-#       print("MAT")
-#       
-#       modelslist[[4]] <- randomTF(
-#         sqrt(mplist_masked[[i]]), #modern pollen
-#         mclimlist_masked[[i]], #modern climate
-#         sqrt(fplist[[i]][time_mask,]), #fossil pollen
-#         fun = MAT,
-#         n = round(nrand/2))
-#       names(modelslist) <- c("WA","WAPLS2","WAPLS3","MAT")
-#       singlesite[[timeranges]] <- modelslist
-#     }
-#     
-#     names(singlesite) <- c("All_ts","LGP")
-#   }
-#   All_randomTF[[i]] <- singlesite
-# }
-# names(All_randomTF) <- sites
-# 
-# proc.time() - ptm 
-#######
-source(paste0(projectdir,"/fun_run_lots_of_randomtf_for_all_foss_sites.R"))
+source(paste0(basedrive,"/sirius/src/randomtf/fun_run_lots_of_randomtf_for_all_foss_sites.R"))
+source(paste0(basedrive,"/sirius/src/randomtf/do_grid_plots_for_rand_tf_all.R"))
 
 All_randomTF_3500000 <- create_big_list_of_randomTF_for_all_five_sites(distance_to_site = 3500000,timerestrictions,nrand= nrand,
                                                                        fplist = fplist, mplist = mplist, mclimlist = mclimlist, coord_list = coord_list)
@@ -191,18 +92,18 @@ All_randomTF_1000000 <- create_big_list_of_randomTF_for_all_five_sites(distance_
 
 
 
-save(All_randomTF_1000000,All_randomTF_1500000,All_randomTF_2000000, All_randomTF_2500000, All_randomTF_3000000, All_randomTF_3500000, file = paste0(projectdir,"/randomtf_lists.RData"))
+#save(All_randomTF_1000000,All_randomTF_1500000,All_randomTF_2000000, All_randomTF_2500000, All_randomTF_3000000, All_randomTF_3500000, file = paste0(projectdir,"/randomtf_lists_cca.RData"))
 
 ##################################
 Do_the_plots:
   
 for (i in c(1:5)){
   do_randomtf_grid_plots_per_sites(All_randomTF_3500000,i=i, envs = envs,"3500km",plotsdir = plotsdir)
-  # do_randomtf_grid_plots_per_sites(All_randomTF_3000000,i=i, envs = envs,"3000km",plotsdir = plotsdir)
-  # do_randomtf_grid_plots_per_sites(All_randomTF_2500000,i=i, envs = envs,"2500km",plotsdir = plotsdir)
-  # do_randomtf_grid_plots_per_sites(All_randomTF_2000000,i=i, envs = envs,"2000km",plotsdir = plotsdir)
-  # do_randomtf_grid_plots_per_sites(All_randomTF_1500000,i=i, envs = envs,"1500km",plotsdir = plotsdir)
-  # do_randomtf_grid_plots_per_sites(All_randomTF_1000000,i=i, envs = envs,"1000km",plotsdir = plotsdir)
+  do_randomtf_grid_plots_per_sites(All_randomTF_3000000,i=i, envs = envs,"3000km",plotsdir = plotsdir)
+   do_randomtf_grid_plots_per_sites(All_randomTF_2500000,i=i, envs = envs,"2500km",plotsdir = plotsdir)
+   do_randomtf_grid_plots_per_sites(All_randomTF_2000000,i=i, envs = envs,"2000km",plotsdir = plotsdir)
+   do_randomtf_grid_plots_per_sites(All_randomTF_1500000,i=i, envs = envs,"1500km",plotsdir = plotsdir)
+   do_randomtf_grid_plots_per_sites(All_randomTF_1000000,i=i, envs = envs,"1000km",plotsdir = plotsdir)
 }
 
 
