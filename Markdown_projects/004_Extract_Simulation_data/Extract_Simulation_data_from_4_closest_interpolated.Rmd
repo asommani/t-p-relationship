@@ -1,0 +1,326 @@
+---
+title: "R Notebook"
+output: html_notebook
+---
+
+Models we have for LGP: 
+##### 1. LOVECLIM MIS3 (10.5194/cp-10-63-2014)
+only  mean annual surf T and P other possible variables (annual): surface evaporation could also be interesting to me! (http://apdrc.soest.hawaii.edu/las/v6/dataset?catitem=17891)
+##### 2. LOVECLIM 800kyr  (http://dx.doi.org/10.1038/s41586-019-1529-0)
+For the 800kyr LOVECLIM run, data is only available every 1000 years! (only mean annual temp/precip are available)
+##### 3. BBC - BRIDGE: HadCM3 (10.5194/gmd-10-3715-2017)
+Already processed: a processed dataset of temperature (annual, jja, djf), precip (annual), and pfts
+However, monthly values avaliable! Each 4,2,1 years (depending how back in time)
+
+##### 4. FAMOUS (10.1007/s00382-011-1283-y)
+Monthly surface temperature and precip from -120ka to 2380 year available. 10 years! (The simulation starts with December -121kyrs and ends with January 2390, yeas -118050 -118040 -118030 -118020 and -990 are missing from the simulation!
+
+
+Extract sim data averaging the 4 closest gridpoints
+
+```{r}
+library(ncdf4)
+library(geosphere)
+coord_FAR <- c(-122.519,45.886, 200)
+coord_LIT <- c(-123.584,44.168, 217)
+coord_MNT <- c(15.605,40.931,656)
+coord_SHL <- c(126.6,42.286,797)  #lon, lat, elevation
+coord_TUL <- c(-81.504,27.586, 36)
+sites <- c('FAR','LIT','MNT','SHL','TUL')
+fcordinate <- list(coord_FAR,coord_LIT,coord_MNT,coord_SHL,coord_TUL)
+rm(coord_FAR,coord_LIT,coord_MNT,coord_SHL,coord_SHL,coord_TUL)
+names(fcordinate) <- sites
+
+source(file='/stacywork/sirius/Markdown_projects/004_Extract_Simulation_data/Sim_data_extraction_functions.R')
+```
+
+## LOVECLIM MIS3
+For the LOVECLIM MIS3 simulation (with DO events):
+```{r}
+#mis3
+nc <- nc_open("/stacydata/data/LOVECLIM/mis3/annual_surface_temperature.nc")
+lon <- ncvar_get(nc,"LONN31_33")
+lat <- ncvar_get(nc,"LAT")
+time <- ncvar_get(nc,"TAX")-50000 #("YRS AFTER 50KA BP"?, it says "YRS AFTER 30KA BP" which is clearly wrong, I might be 200yr off)
+temperature <- ncvar_get(nc,"TS")
+nc <- nc_open("/stacydata/data/LOVECLIM/mis3/annual_total_precipitation.nc")
+precip <- ncvar_get(nc,"PP")*10
+
+```
+These are just mean annual temperatures
+Unfortunately seasonal temperatures / precip are not publicly available
+```{r}
+dimnames(temperature)[[1]] <- lon; dimnames(temperature)[[2]] <- lat; dimnames(temperature)[[3]] <- time; dimnames(precip)[[1]] <- lon; dimnames(precip)[[2]] <- lat; dimnames(precip)[[3]] <- time
+
+set_of_simulation_points <- as.matrix(data.frame(lon = rep(lon, each = length(lat)), lat = rep(lat, length(lon))))
+```
+# creating arrays of simulation and coordinates
+```{r}
+vars <- c("Tann","Pann")
+modvars <- list(temperature, precip)
+names(modvars) <- vars
+
+MODEL_ARRAY <- array(dim = c(5,length(vars),length(time)))
+dimnames(MODEL_ARRAY)[[1]] <- sites ;dimnames(MODEL_ARRAY)[[2]] <- vars ; dimnames(MODEL_ARRAY)[[3]] <- time
+
+coord_MODEL_ARRAY <- array(dim = c(5,4,3))
+dimnames(coord_MODEL_ARRAY)[[1]] <- sites ; dimnames(coord_MODEL_ARRAY)[[3]] <- c("Longitude","Latitude","Distance")
+for (s in sites){
+  coord_MODEL_ARRAY[s,,] <- extract4closest(fcordinate[[s]],set_of_simulation_points)
+}
+
+for (s in sites){
+  for (v in vars){
+    MODEL_ARRAY[s,v,] <- extract_wm_of_model_output(coord_MODEL_ARRAY, modvars[[v]],s)
+  }
+}
+
+loveclim_mis3_wm <- list(MODEL_ARRAY,coord_MODEL_ARRAY)
+names(loveclim_mis3_wm) <- c("LOVECLIM_MIS3","coord_LOVECLIM_MIS3")
+#save(loveclim_mis3_wm, file='/stacywork/sirius/Markdown_projects/004_Extract_Simulation_data/loveclim_mis3_wm.RData')
+rm(coord_MODEL_ARRAY,MODEL_ARRAY)
+```
+
+**LOVECLIM 800kyr**
+For the 800kyr LOVECLIM run, data is only available every 1000 years (and only mean annual temp/precip):
+```{r}
+#800k
+nc <- nc_open("/stacydata/data/LOVECLIM/800k/precipitation.nc")
+precip <- ncvar_get(nc,"PRECIP")*10
+nc <- nc_open("/stacydata/data/LOVECLIM/800k/surface_air_temperature.nc")
+lon <- ncvar_get(nc,"LONN31_33")
+lat <- ncvar_get(nc,"LAT")
+time <- (ncvar_get(nc,"TAX")-783) * 1000 #("YRS AFTER 783K BP", actually "kyr after 783ka")
+temperature <- ncvar_get(nc,"TSURF")
+
+```
+```{r}
+dimnames(temperature)[[1]] <- lon; dimnames(temperature)[[2]] <- lat; dimnames(temperature)[[3]] <- time; dimnames(precip)[[1]] <- lon; dimnames(precip)[[2]] <- lat; dimnames(precip)[[3]] <- time
+
+set_of_simulation_points <- as.matrix(data.frame(lon = rep(lon, each = length(lat)), lat = rep(lat, length(lon))))
+```
+```{r}
+vars <- c("Tann","Pann")
+modvars <- list(temperature, precip)
+names(modvars) <- vars
+
+MODEL_ARRAY <- array(dim = c(5,2,length(time)))
+dimnames(MODEL_ARRAY)[[1]] <- sites ;dimnames(MODEL_ARRAY)[[2]] <- vars ; dimnames(MODEL_ARRAY)[[3]] <- time
+
+coord_MODEL_ARRAY <- array(dim = c(5,4,3))
+dimnames(coord_MODEL_ARRAY)[[1]] <- sites ; dimnames(coord_MODEL_ARRAY)[[3]] <- c("Longitude","Latitude","Distance")
+for (s in sites){
+  coord_MODEL_ARRAY[s,,] <- extract4closest(fcordinate[[s]],set_of_simulation_points)
+}
+
+for (s in sites){
+  for (v in vars){
+    MODEL_ARRAY[s,v,] <- extract_wm_of_model_output(coord_MODEL_ARRAY, modvars[[v]],s)
+  }
+}
+
+
+loveclim_800krs_wm <- list(MODEL_ARRAY,coord_MODEL_ARRAY)
+names(loveclim_800krs_wm) <- c("LOVECLIM_MIS3","coord_LOVECLIM_MIS3")
+#save(loveclim_800krs_wm, file='/stacywork/sirius/Markdown_projects/004_Extract_Simulation_data/loveclim_800krs_wm.RData')
+rm(coord_MODEL_ARRAY,MODEL_ARRAY)
+```
+
+**BBC**
+The BBC data is a bit more complicated. We have simulations for every 2-4kyr, which are each around 1000 years with constant boundary conditions (but at least we have monthly data...). I have a processed dataset of temperature (annual, jja, djf), precip (annual), and pfts. You can start with this ones and we can extract more if necessary.
+The timesteps are
+```{r}
+sim_dates <- c(seq(120,80,by=-4),seq(78,22,by=-2),seq(21,0,by=-1))
+#Nils Data:
+load("/home/sirius/Data/bridge_data.RData")
+```
+bridge_data loads a series of array:
+bridge_pft (plant functional types)
+bridge_precip
+bridge_ts
+bridge_ts_djf
+bridge_ts_jja
+The temperature is given in Kelvin!
+```{r}
+nc <- nc_open("/stacydata/data/BRIDGE/bbc_all_triff_rec_dyn04/teii01.temp_mm_srf.monthly.nc") #load for lon and lat information
+lat <- rev(ncvar_get(nc,"latitude"))
+lon <- ncvar_get(nc,"longitude")
+nc_close(nc)
+```
+```{r}
+dimnames(bridge_precip)[[1]] <- sim_dates ; dimnames(bridge_precip)[[2]] <- lon ; dimnames(bridge_precip)[[3]] <- lat
+dimnames(bridge_ts)[[1]] <- sim_dates ; dimnames(bridge_ts)[[2]] <- lon ; dimnames(bridge_ts)[[3]] <- lat
+dimnames(bridge_ts_djf)[[1]] <- sim_dates ; dimnames(bridge_ts_djf)[[2]] <- lon ; dimnames(bridge_ts_djf)[[3]] <- lat
+dimnames(bridge_ts_jja)[[1]] <- sim_dates ; dimnames(bridge_ts_jja)[[2]] <- lon ; dimnames(bridge_ts_jja)[[3]] <- lat
+# Plant functional types
+dimnames(bridge_pft)[[1]] <- sim_dates ; dimnames(bridge_pft)[[2]] <- lon ; dimnames(bridge_pft)[[3]] <- lat ; dimnames(bridge_pft)[[4]] <- c("Broadleaf tree [Tropical]", "Needleleaf tree", "C3 grass"," C4 grass", "Shrub",  "Urban", "Inland water", "Bare soil", "Ice")
+
+tlon <- transform_longitudes(lon)
+set_of_simulation_points <- as.matrix(data.frame(lon = rep(tlon, each = length(lat)), lat = rep(lat, length(lon))))
+time <- sim_dates
+```
+```{r}
+vars <- c("Tann","Pann","Tdjf","Tjja")
+secs_in_a_year <- 3600*24*360 #360 days per year in the simulation!
+modvars <- list(-273.15 + bridge_ts, secs_in_a_year * bridge_precip, -273.15 + bridge_ts_djf, -273.15 + bridge_ts_jja)
+names(modvars) <- vars
+
+MODEL_ARRAY <- array(dim = c(5,length(vars),length(time)))
+dimnames(MODEL_ARRAY)[[1]] <- sites; dimnames(MODEL_ARRAY)[[2]] <- vars ; dimnames(MODEL_ARRAY)[[3]] <- time
+
+coord_MODEL_ARRAY <- array(dim = c(5,4,3))
+dimnames(coord_MODEL_ARRAY)[[1]] <- sites ; dimnames(coord_MODEL_ARRAY)[[3]] <- c("Longitude","Latitude","Distance")
+for (s in sites){
+  coord_MODEL_ARRAY[s,,] <- extract4closest(fcordinate[[s]],set_of_simulation_points)
+}
+######
+# only for BBC!! Longitude have to be positive
+coord_MODEL_ARRAY[,,1] <- abs(coord_MODEL_ARRAY[,,1])+(sign(coord_MODEL_ARRAY[,,1])*-90 + 90)
+#######
+
+for (s in sites){
+  for (v in vars){
+    MODEL_ARRAY[s,v,] <- extract_wm_of_model_output(coord_MODEL_ARRAY, modvars[[v]],s, lonlattime = F)
+  }
+}
+
+
+bbc_array_wm <- list(MODEL_ARRAY,coord_MODEL_ARRAY)
+names(bbc_array_wm) <- c("LOVECLIM_MIS3","coord_LOVECLIM_MIS3")
+#save(bbc_array_wm, file='/stacywork/sirius/Markdown_projects/004_Extract_Simulation_data/bbc_array_wm.RData')
+rm(coord_MODEL_ARRAY,MODEL_ARRAY)
+```
+
+
+
+Nils: If you want other months of temperature / precip, you can adapt the following script:
+```
+nc <- nc_open("/stacydata/data/BRIDGE/bbc_all_triff_rec_dyn04/teii01.temp_mm_srf.monthly.nc")
+lat <- rev(ncvar_get(nc,"latitude"))
+lon <- ncvar_get(nc,"longitude")
+time <- ncvar_get(nc,"t")
+sim_names <- paste(read.csv("/stacydata/data/BRIDGE/BRIDGE.csv",header=TRUE)$bbc_all_triff_rev_dyn04)[1:62]
+sim_dates <- c(seq(120,80,by=-4),seq(78,22,by=-2),seq(21,0,by=-1))
+# Mean temperature
+bridge_ts <- array(0,dim=c(length(sim_dates),length(lon),length(lat)))
+for (i in 1:length(sim_dates)) {
+  nc <- nc_open(paste("/stacydata/data/BRIDGE/bbc_all_triff_rec_dyn04/",sim_names[i],".temp_mm_srf.monthly.nc",sep=""))
+  bridge_ts[i,,] <- apply(ncvar_get(nc,"temp_mm_srf")[,length(lat):1,9601:12000],c(1,2),mean)
+}
+```
+```{r}
+nc <- nc_open("/stacydata/data/BRIDGE/bbc_all_triff_rec_dyn04/teii01.temp_mm_srf.monthly.nc")
+lat <- rev(ncvar_get(nc,"latitude"))
+lon <- ncvar_get(nc,"longitude")
+time <- ncvar_get(nc,"t")
+test <- ncvar_get(nc,"temp_mm_srf") #lat, lon #time??!
+73*12
+12000
+dim(test)
+#12000 #booh!
+```
+
+
+## FAMOUS
+**FAMOUS**
+Also here, temperature in Kelvin and precipitaiton in Kg/(s*m^2)
+It has even the months!
+(heavy 1GB)
+```{r nils FAMOUS}
+#Monthly:
+nc <- nc_open("/stacydata/data/FAMOUS/glacial_cycle/ALL-5G-MON_3236.cdf") # temperature
+famous_ts <- ncvar_get(nc,"air_temperature")-273.15 #it was Kelvin
+famous_time <- ncvar_get(nc,"time")
+lat <- ncvar_get(nc,"latitude")
+lon <- ncvar_get(nc,"longitude")
+nc <- nc_open("/stacydata/data/FAMOUS/glacial_cycle/ALL-5G-MON_5216.cdf") #precipitation
+famous_precip <- ncvar_get(nc,"precipitation_flux")*3600*24*30  #30 days per month in the simulation!
+# Density of water ?
+```
+Time here is a pain in the ass
+famous_time, is given as monthly means
+The year is given by whats before the dot, multiplied by 10.
+Whats after the dot rapresent the month!
+The simulation starts with December -120010ka and ends with January 2390
+```{r}
+famous_time_corrected <- famous_time
+for (i in 1:length(famous_time)){
+  if (famous_time[i]< 0){
+    famous_time_corrected[i] <- famous_time[i]-1
+  }
+}
+
+(length(famous_time_corrected)-2)%%12 #without Dec 120010ka and January 2390 it has 12 months for each year
+
+a_negative <- c(-0.075, rep(seq(from = -0.9, to = -0.075, by = 0.075),143928%/%12))
+a_positive <- c(rep(seq(from = 0.075, to = 0.9, by =0.075),(146798-143929-1)%/%12),0.075)
+anew_monthly_values <- c(a_negative,a_positive)
+timef_integer <- (abs(famous_time_corrected)%/%1)*10*sign(famous_time_corrected)
+time_corrected_nicely <- timef_integer +anew_monthly_values
+```
+``` 
+# time details
+months_frac <- time_corrected_nicely%%sign(time_corrected_nicely)
+years <- time_corrected_nicely%/%sign(time_corrected_nicely)
+
+dictionary <-  cbind(rep(1:12), seq(from = -0.9, to = -0.075, by = 0.075),rep(seq(from = 0.075, to = 0.9, by =0.075)))
+colnames(dictionary) <- c('month','negative years','positive years')
+
+get_month <- function(x){return(which(round(x%%sign(x),3)==round(dictionary[,(sign(x)*0.5+2.5)],3)))}
+months <- apply(time_corrected_nicely, 1, get_month)
+
+str_famous <- "Monthly surface temperature and precip from -120ka to 2380 year available. 10 years! (The simulation starts with December -121kyrs and ends with January 2390, yeas -118050 -118040 -118030 -118020 and -990 are missing from the simulation!"
+
+
+uni <- unique(timef_integer)
+tseq <- seq(from = -120010, to = 2390, by = 10)
+tseq[which(tseq %!in% uni)]
+```
+The years -118050 -118040 -118030 -118020 -990 are missing from the simulation!! 
+
+```{r}
+dimnames(famous_ts)[[1]] <- lon ; dimnames(famous_ts)[[2]] <- lat; dimnames(famous_ts)[[3]] <- time_corrected_nicely
+dimnames(famous_precip)[[1]] <- lon; dimnames(famous_precip)[[2]] <- lat; dimnames(famous_precip)[[3]] <- time_corrected_nicely
+
+
+tlon <- transform_longitudes(lon)
+set_of_simulation_points <- as.matrix(data.frame(lon = rep(tlon, each = length(lat)), lat = rep(lat, length(tlon))))
+
+```
+```{r}
+time <- time_corrected_nicely
+vars <- c("Tmonth","Pmonth")
+modvars <- list(famous_ts, famous_precip)
+names(modvars) <- vars
+
+MODEL_ARRAY <- array(dim = c(5,length(vars),length(time)))
+dimnames(MODEL_ARRAY)[[1]] <- sites; dimnames(MODEL_ARRAY)[[2]] <- vars ; dimnames(MODEL_ARRAY)[[3]] <- time
+
+coord_MODEL_ARRAY <- array(dim = c(5,4,3))
+dimnames(coord_MODEL_ARRAY)[[1]] <- sites ; dimnames(coord_MODEL_ARRAY)[[3]]<-c("Longitude","Latitude","Distance")
+for (s in sites){
+  coord_MODEL_ARRAY[s,,] <- extract4closest(fcordinate[[s]],set_of_simulation_points)
+}
+######
+# only for Famous (and bbc)!! Longitude have to be positive
+coord_MODEL_ARRAY[,,1] <- abs(coord_MODEL_ARRAY[,,1])+(sign(coord_MODEL_ARRAY[,,1])*-90 + 90)
+#######
+
+for (s in sites){
+  for (v in vars){
+    MODEL_ARRAY[s,v,] <- extract_wm_of_model_output(coord_MODEL_ARRAY, modvars[[v]],s)
+  }
+}
+
+```
+
+```{r}
+famous_array_wm <- list(MODEL_ARRAY,coord_MODEL_ARRAY)
+names(famous_array_wm) <- c("LOVECLIM_MIS3","coord_LOVECLIM_MIS3")
+save(famous_array_wm, file='/stacywork/sirius/Markdown_projects/004_Extract_Simulation_data/famous_array_wm.Rdata')
+rm(coord_MODEL_ARRAY,MODEL_ARRAY)
+```
+
+
+
+

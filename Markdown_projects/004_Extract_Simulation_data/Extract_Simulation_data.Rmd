@@ -6,6 +6,18 @@ output: html_document
 ---
 ## In this Markdown file I want to extract all the simulation data for my fossil locations!
 
+Models we have for LGP: 
+##### 1. LOVECLIM MIS3 (10.5194/cp-10-63-2014)
+only  mean annual surf T and P other possible variables (annual): surface evaporation could also be interesting to me! (http://apdrc.soest.hawaii.edu/las/v6/dataset?catitem=17891)
+##### 2. LOVECLIM 800kyr  (http://dx.doi.org/10.1038/s41586-019-1529-0)
+For the 800kyr LOVECLIM run, data is only available every 1000 years! (only mean annual temp/precip are available)
+##### 3. BBC - BRIDGE: HadCM3 (10.5194/gmd-10-3715-2017)
+Already processed: a processed dataset of temperature (annual, jja, djf), precip (annual), and pfts
+However, monthly values avaliable! Each 4,2,1 years (depending how back in time)
+
+##### 4. FAMOUS (10.1007/s00382-011-1283-y)
+Monthly surface temperature and precip from -120ka to 2380 year available. 10 years! (The simulation starts with December -121kyrs and ends with January 2390, yeas -118050 -118040 -118030 -118020 and -990 are missing from the simulation!
+
 ```{r setup, include=FALSE}
 knitr::opts_chunk$set(echo = TRUE)
 # Basedrvie 
@@ -80,7 +92,6 @@ First dimention is Longitude, then Latitude then years
 dimnames(temperature)[[1]] <- lon
 dimnames(temperature)[[2]] <- lat
 dimnames(temperature)[[3]] <- time
-
 dimnames(precip)[[1]] <- lon
 dimnames(precip)[[2]] <- lat
 dimnames(precip)[[3]] <- time
@@ -89,6 +100,7 @@ dimnames(precip)[[3]] <- time
 Cheking which points are the closest to my fossil pollen sites
 ```{r}
 set_of_simulation_points <- as.matrix(data.frame(lon = rep(lon, each = length(lat)), lat = rep(lat, length(lon))))
+
 sort(distGeo(set_of_simulation_points, coord_FAR[1:2]))[1:10]
 sort(distGeo(set_of_simulation_points, coord_LIT[1:2]))[1:10]
 sort(distGeo(set_of_simulation_points, coord_MNT[1:2]))[1:10]
@@ -98,9 +110,11 @@ sort(distGeo(set_of_simulation_points, coord_TUL[1:2]))[1:10]
 
 Extract the data t the closest point
 ```{r}
-
+# saving points with distances: 
 # c("Longitude","Latitude","Distance")
-sim_point_FAR <- c(set_of_simulation_points[which.min(distGeo(set_of_simulation_points, coord_FAR[1:2])),],min(distGeo(set_of_simulation_points, coord_FAR[1:2])))
+sim_point_FAR <- c(
+  set_of_simulation_points[which.min(distGeo(set_of_simulation_points,coord_FAR[1:2])),],
+  min(distGeo(set_of_simulation_points, coord_FAR[1:2])))
 sim_point_LIT <- c(set_of_simulation_points[which.min(distGeo(set_of_simulation_points, coord_LIT[1:2])),],min(distGeo(set_of_simulation_points, coord_LIT[1:2])))
 sim_point_MNT <- c(set_of_simulation_points[which.min(distGeo(set_of_simulation_points, coord_MNT[1:2])),],min(distGeo(set_of_simulation_points, coord_MNT[1:2])))
 sim_point_SHL <- c(set_of_simulation_points[which.min(distGeo(set_of_simulation_points, coord_SHL[1:2])),],min(distGeo(set_of_simulation_points, coord_SHL[1:2])))
@@ -263,7 +277,7 @@ load("/home/sirius/Data/bridge_data.RData")
 ```
 bridge_data loads a series of array:
 
-bridge_pft
+bridge_pft (plant functional types)
 bridge_precip
 bridge_ts
 bridge_ts_djf
@@ -271,7 +285,7 @@ bridge_ts_jja
 
 The temperature is given in Kelvin!
 ```{r}
-dim(bridge_pft) # 62 96 73  9
+dim(bridge_pft) # 62 96 73  9 #9 plant functional types
 dim(bridge_precip) # 62 96 73
 dim(bridge_ts) # 62 96 73
 dim(bridge_ts_djf) # 62 96 73
@@ -285,7 +299,6 @@ lon <- ncvar_get(nc,"longitude")
 length(lat)
 length(lon)
 ```
-I have no idea what bridge_pft is, but the other arrays loaded (bridge_...) are given in
 *time longitude latitude*
 ```{r}
 dimnames(bridge_precip)[[1]] <- sim_dates
@@ -443,16 +456,15 @@ It has even the months!
 (heavy 1GB)
 ```{r nils FAMOUS}
 #Monthly:
-nc <- nc_open("/stacydata/data/FAMOUS/glacial_cycle/ALL-5G-MON_3236.cdf")
+nc <- nc_open("/stacydata/data/FAMOUS/glacial_cycle/ALL-5G-MON_3236.cdf") # temperature
 famous_ts <- ncvar_get(nc,"air_temperature")-273.15 #it was Kelvin
 famous_time <- ncvar_get(nc,"time")
 famous_lat <- ncvar_get(nc,"latitude")
 famous_lon <- ncvar_get(nc,"longitude")
-nc <- nc_open("/stacydata/data/FAMOUS/glacial_cycle/ALL-5G-MON_5216.cdf")
+nc <- nc_open("/stacydata/data/FAMOUS/glacial_cycle/ALL-5G-MON_5216.cdf") #precipitation
 famous_precip <- ncvar_get(nc,"precipitation_flux")*3600*24*30  #30 days per month in the simulation!
 # Density of water ?
 ```
-
 
 It's little tricky to use them (and it's a large dataset). When you import them we can check that you do it correctly (basically you have to multiply the years by 10 in the time variable, but not the months)
 ```{r}
@@ -512,7 +524,7 @@ length(famous_time_corrected)
 ```
 
 
-Now I will simply create new decimals for the camous_time, that are not periodic and doesn't fuck up all the time.
+Now I will simply create new decimals for the camous_time, that are not periodic and don't fuck up all the time.
 
 The simulation starts with December -121kyrs and ends with January 239kyrs
 This means that -12001.00 is actually December of -120.000a!!!
@@ -526,6 +538,13 @@ Indeed:
 c_negative <- c(-0.04, rep(seq(from = -0.48, to = -0.04, by = 0.04),143928%/%12))
 c_positive <- c(rep(seq(from = 0.04, to = 0.48, by =0.04),(146798-143929-1)%/%12),0.04)
 new_montly_values <- c(c_negative,c_positive)
+
+
+# alternative: 
+a_negative <- c(-0.075, rep(seq(from = -0.9, to = -0.075, by = 0.075),143928%/%12))
+a_positive <- c(rep(seq(from = 0.075, to = 0.9, by =0.075),(146798-143929-1)%/%12),0.075)
+anew_monthly_values <- c(a_negative,a_positive)
+
 ```
 
 ```{r}
@@ -541,7 +560,6 @@ timef_integer[146780:146798]
 
 ```{r}
 timef <- timef_integer + new_montly_values
-
 timef[1:10]
 timef[mask_tmp_zero]
 timef[146780:146798]
@@ -550,8 +568,28 @@ length(unique(timef))==length(timef)
 round(timef[1:10])
 round(timef[mask_tmp_zero])
 round(timef[146780:146798])
+
 ```
 Finally!!!! :D
+
+```{r} 
+# aggiunto a dicembre 2020 per averci un tempo scritto un po' meglio
+time_corrected_nicely <- timef_integer +anew_monthly_values
+
+months_frac <- time_corrected_nicely%%sign(time_corrected_nicely)
+years <- time_corrected_nicely%/%sign(time_corrected_nicely)
+
+dictionary <-  cbind(rep(1:12), seq(from = -0.9, to = -0.075, by = 0.075),rep(seq(from = 0.075, to = 0.9, by =0.075)))
+colnames(dictionary) <- c('month','negative years','positive years')
+
+get_month <- function(x){return(which(round(x%%sign(x),3)==round(dictionary[,(sign(x)*0.5+2.5)],3)))}
+months <- apply(time_corrected_nicely, 1, get_month)
+
+str_famous <- "Monthly surface temperature and precip from -120ka to 2380 year available. 10 years! (The simulation starts with December -121kyrs and ends with January 2390, yeas -118050 -118040 -118030 -118020 and -990 are missing from the simulation!"
+#test <- c(12,rep(c(1:12), length(months)%/%12),1)
+#all(test==months) #TRUE
+```
+
 
 ```{r}
 length(unique(timef_integer))
@@ -559,11 +597,10 @@ uni <- unique(timef_integer)
 
 tseq <- seq(from = -120010, to = 2390, by = 10)
 
-all(uni %in% tseq)
+all(tseq %in% uni)
 tseq[which(tseq %!in% uni)]
 ```
 ```{r}
-famous_time_corrected[which(famous_time_corrected < -11801 & famous_time_corrected>- 11807)]
 famous_time_corrected[which(famous_time_corrected < -11801 & famous_time_corrected>- 11807)]
 
 famous_time_corrected[which(famous_time_corrected < -98 & famous_time_corrected>- 101)]
@@ -571,6 +608,9 @@ famous_time_corrected[which(famous_time_corrected < -98 & famous_time_corrected>
 ```
 The values -118050 -118040 -118030 -118020 are missing from the simulation!! 
 As well as the year -990 !!!!!
+
+
+
 
 
 #### Correcting the temperature and prec
@@ -630,7 +670,7 @@ sim_point_SHL <- c(set_of_simulation_points[which.min(distGeo(set_of_simulation_
 sim_point_TUL <- c(set_of_simulation_points[which.min(distGeo(set_of_simulation_points, coord_TUL[1:2])),],min(distGeo(set_of_simulation_points, coord_TUL[1:2])))
 ```
 
-correct the long as the model wants it
+correct the lon as the model wants it
 ```{r}
 sim_point_FAR[1] <- 120.0+180
 sim_point_LIT[1] <- 120.0+180
@@ -686,6 +726,8 @@ list_FAMOUS_montly_original_time[[1]] <- FAMOUS_montly
 list_FAMOUS_montly_original_time[[2]] <- coord_FAMOUS_montly
 names(list_FAMOUS_montly_original_time) <- c("FAMOUS_montly","coord_FAMOUS_montly")
 save(list_FAMOUS_montly_original_time, file=paste0(projectdir,"/FAMOUS_montly_original_time.RData"))
+save(time_corrected_nicely, months_frac, years, dictionary, get_month, months,str_famous, file='/stacywork/sirius/Markdown_projects/004_Extract_Simulation_data/Famous_time_correction.Rdata')
+
 ```
 
 
