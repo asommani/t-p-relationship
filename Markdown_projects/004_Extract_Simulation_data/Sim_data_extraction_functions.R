@@ -1,30 +1,44 @@
 
+#fcoord <- fcordinate[[1]]
+#simpoints <- set_of_simulation_points
 
 extract4closest<- function(fcoord, simpoints){
 sortdistances <- sort(distGeo(simpoints, fcoord[-3]),index=T)
-closest4grid <- simpoints[sortdistances$ix[1:4],]
+indexclosesites <-  sortdistances$ix[sortdistances$x < 500000]
+closest4grid <- simpoints[indexclosesites,]
 closests <- cbind(closest4grid,distGeo(closest4grid, fcoord[-3]))
-#colnames(closests) <- c('lon','lat','distance')
+colnames(closests) <- c('lon','lat','distance')
 return(closests)
 }
 
 
-# arrayofgridcoords <- coord_MODEL_ARRAY
-# array_modelouput <- modvars[['Tmonth']]
-# s <- 'FAR'
+#arrayofgridcoords <- coord_MODEL_ARRAY[['FAR']]
+#array_modelouput <- modvars[['Tann']]
 
-extract_wm_of_model_output<- function(arrayofgridcoords, array_modelouput,s, lonlattime=T){
+
+extract_wm_of_model_output<- function(arrayofgridcoords, array_modelouput, lonlattime=T){
   if (lonlattime){
-  vs <- array_modelouput[as.character(arrayofgridcoords[s,,1]),as.character(arrayofgridcoords[s,,2]),] #lon lat time for Loveclim and famous
-  wt_vs <- apply(vs, 3, weighted.mean)
-  
-  } else{
+    vs <- array(dim = c(dim(arrayofgridcoords)[1],dim(array_modelouput)[3])) 
     
-    vs <- array_modelouput[,as.character(arrayofgridcoords[s,,1]),as.character(arrayofgridcoords[s,,2])] #time lon lat, for BBC 
-  wt_vs <- apply(vs, 1, weighted.mean)
+    for (i in seq(dim(arrayofgridcoords)[1])){
+    vs[i,] <- array_modelouput[as.character(arrayofgridcoords[i,1]),as.character(arrayofgridcoords[i,2]),] #lon lat time for Loveclim and famous
+    }
+    wt_vs <- apply(vs, 2, weighted.mean, w = arrayofgridcoords[,3])
+    
+  } else{
+    vs <- array(dim = c(dim(arrayofgridcoords)[1],dim(array_modelouput)[1])) 
+    
+    for (i in seq(dim(arrayofgridcoords)[1])){
+      vs[i,] <- array_modelouput[,as.character(arrayofgridcoords[i,1]),as.character(arrayofgridcoords[i,2])] #time lon lat, for BBC extracted by Nils
+    }
+    wt_vs <- apply(vs, 2, weighted.mean, w = arrayofgridcoords[,3])
   }
   return(wt_vs)
 }
+
+
+
+
 
 transform_longitudes <- function(lons){
   tlons <- rep(NA,length(lons))

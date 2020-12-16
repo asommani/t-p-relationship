@@ -63,15 +63,17 @@ names(modvars) <- vars
 MODEL_ARRAY <- array(dim = c(5,length(vars),length(time)))
 dimnames(MODEL_ARRAY)[[1]] <- sites ;dimnames(MODEL_ARRAY)[[2]] <- vars ; dimnames(MODEL_ARRAY)[[3]] <- time
 
-coord_MODEL_ARRAY <- array(dim = c(5,4,3))
-dimnames(coord_MODEL_ARRAY)[[1]] <- sites ; dimnames(coord_MODEL_ARRAY)[[3]] <- c("Longitude","Latitude","Distance")
-for (s in sites){
-  coord_MODEL_ARRAY[s,,] <- extract4closest(fcordinate[[s]],set_of_simulation_points)
+
+coord_MODEL_ARRAY <- list()
+for (i in seq(length(sites))){
+  coord_MODEL_ARRAY[[i]] <- extract4closest(fcordinate[[sites[i]]],set_of_simulation_points)
 }
+names(coord_MODEL_ARRAY) <- sites 
+
 
 for (s in sites){
   for (v in vars){
-    MODEL_ARRAY[s,v,] <- extract_wm_of_model_output(coord_MODEL_ARRAY, modvars[[v]],s)
+    MODEL_ARRAY[s,v,] <- extract_wm_of_model_output(coord_MODEL_ARRAY[[s]], modvars[[v]])
   }
 }
 
@@ -104,21 +106,21 @@ vars <- c("Tann","Pann")
 modvars <- list(temperature, precip)
 names(modvars) <- vars
 
-MODEL_ARRAY <- array(dim = c(5,2,length(time)))
+MODEL_ARRAY <- array(dim = c(5,length(vars),length(time)))
 dimnames(MODEL_ARRAY)[[1]] <- sites ;dimnames(MODEL_ARRAY)[[2]] <- vars ; dimnames(MODEL_ARRAY)[[3]] <- time
 
-coord_MODEL_ARRAY <- array(dim = c(5,4,3))
-dimnames(coord_MODEL_ARRAY)[[1]] <- sites ; dimnames(coord_MODEL_ARRAY)[[3]] <- c("Longitude","Latitude","Distance")
-for (s in sites){
-  coord_MODEL_ARRAY[s,,] <- extract4closest(fcordinate[[s]],set_of_simulation_points)
+coord_MODEL_ARRAY <- list()
+for (i in seq(length(sites))){
+  coord_MODEL_ARRAY[[i]] <- extract4closest(fcordinate[[sites[i]]],set_of_simulation_points)
 }
+names(coord_MODEL_ARRAY) <- sites 
+
 
 for (s in sites){
   for (v in vars){
-    MODEL_ARRAY[s,v,] <- extract_wm_of_model_output(coord_MODEL_ARRAY, modvars[[v]],s)
+    MODEL_ARRAY[s,v,] <- extract_wm_of_model_output(coord_MODEL_ARRAY[[s]], modvars[[v]])
   }
 }
-
 
 loveclim_800krs_wm <- list(MODEL_ARRAY,coord_MODEL_ARRAY)
 names(loveclim_800krs_wm) <- c("LOVECLIM_MIS3","coord_LOVECLIM_MIS3")
@@ -127,7 +129,7 @@ rm(coord_MODEL_ARRAY,MODEL_ARRAY)
 ```
 
 **BBC**
-The BBC data is a bit more complicated. We have simulations for every 2-4kyr, which are each around 1000 years with constant boundary conditions (but at least we have monthly data...). I have a processed dataset of temperature (annual, jja, djf), precip (annual), and pfts. You can start with this ones and we can extract more if necessary.
+The BBC data is a bit more complicated. We have simulations for every 2-4kyr, which are each means around 1000 years with constant boundary conditions (but at least we have monthly data...). I have a processed dataset of temperature (annual, jja, djf), precip (annual), and pfts. You can start with this ones and we can extract more if necessary.
 The timesteps are
 ```{r}
 sim_dates <- c(seq(120,80,by=-4),seq(78,22,by=-2),seq(21,0,by=-1))
@@ -168,22 +170,21 @@ names(modvars) <- vars
 MODEL_ARRAY <- array(dim = c(5,length(vars),length(time)))
 dimnames(MODEL_ARRAY)[[1]] <- sites; dimnames(MODEL_ARRAY)[[2]] <- vars ; dimnames(MODEL_ARRAY)[[3]] <- time
 
-coord_MODEL_ARRAY <- array(dim = c(5,4,3))
-dimnames(coord_MODEL_ARRAY)[[1]] <- sites ; dimnames(coord_MODEL_ARRAY)[[3]] <- c("Longitude","Latitude","Distance")
-for (s in sites){
-  coord_MODEL_ARRAY[s,,] <- extract4closest(fcordinate[[s]],set_of_simulation_points)
+
+coord_MODEL_ARRAY <- list()
+for (i in seq(length(sites))){
+  coord_MODEL_ARRAY[[i]] <- extract4closest(fcordinate[[sites[i]]],set_of_simulation_points)
+  # only for BBC and Famous!! Longitudes have to be positive
+  coord_MODEL_ARRAY[[i]][,1] <- abs(coord_MODEL_ARRAY[[i]][,1])+(sign(coord_MODEL_ARRAY[[i]][,1])*-90 + 90)
 }
-######
-# only for BBC!! Longitude have to be positive
-coord_MODEL_ARRAY[,,1] <- abs(coord_MODEL_ARRAY[,,1])+(sign(coord_MODEL_ARRAY[,,1])*-90 + 90)
-#######
+names(coord_MODEL_ARRAY) <- sites 
+
 
 for (s in sites){
   for (v in vars){
-    MODEL_ARRAY[s,v,] <- extract_wm_of_model_output(coord_MODEL_ARRAY, modvars[[v]],s, lonlattime = F)
+    MODEL_ARRAY[s,v,] <- extract_wm_of_model_output(coord_MODEL_ARRAY[[s]], modvars[[v]], lonlattime = F)
   }
 }
-
 
 bbc_array_wm <- list(MODEL_ARRAY,coord_MODEL_ARRAY)
 names(bbc_array_wm) <- c("LOVECLIM_MIS3","coord_LOVECLIM_MIS3")
@@ -296,19 +297,18 @@ names(modvars) <- vars
 MODEL_ARRAY <- array(dim = c(5,length(vars),length(time)))
 dimnames(MODEL_ARRAY)[[1]] <- sites; dimnames(MODEL_ARRAY)[[2]] <- vars ; dimnames(MODEL_ARRAY)[[3]] <- time
 
-coord_MODEL_ARRAY <- array(dim = c(5,4,3))
-dimnames(coord_MODEL_ARRAY)[[1]] <- sites ; dimnames(coord_MODEL_ARRAY)[[3]]<-c("Longitude","Latitude","Distance")
-for (s in sites){
-  coord_MODEL_ARRAY[s,,] <- extract4closest(fcordinate[[s]],set_of_simulation_points)
+coord_MODEL_ARRAY <- list()
+for (i in seq(length(sites))){
+  coord_MODEL_ARRAY[[i]] <- extract4closest(fcordinate[[sites[i]]],set_of_simulation_points)
+  # only for BBC and Famous!! Longitudes have to be positive
+  coord_MODEL_ARRAY[[i]][,1] <- abs(coord_MODEL_ARRAY[[i]][,1])+(sign(coord_MODEL_ARRAY[[i]][,1])*-90 + 90)
 }
-######
-# only for Famous (and bbc)!! Longitude have to be positive
-coord_MODEL_ARRAY[,,1] <- abs(coord_MODEL_ARRAY[,,1])+(sign(coord_MODEL_ARRAY[,,1])*-90 + 90)
-#######
+names(coord_MODEL_ARRAY) <- sites 
+
 
 for (s in sites){
   for (v in vars){
-    MODEL_ARRAY[s,v,] <- extract_wm_of_model_output(coord_MODEL_ARRAY, modvars[[v]],s)
+    MODEL_ARRAY[s,v,] <- extract_wm_of_model_output(coord_MODEL_ARRAY[[s]], modvars[[v]])
   }
 }
 
