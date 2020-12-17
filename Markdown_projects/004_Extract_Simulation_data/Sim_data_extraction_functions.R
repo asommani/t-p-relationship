@@ -23,7 +23,7 @@ extract_wm_of_model_output<- function(arrayofgridcoords, array_modelouput, lonla
     for (i in seq(dim(arrayofgridcoords)[1])){
     vs[i,] <- array_modelouput[as.character(arrayofgridcoords[i,1]),as.character(arrayofgridcoords[i,2]),] #lon lat time for Loveclim and famous
     }
-    wt_vs <- apply(vs, 2, weighted.mean, w = arrayofgridcoords[,3])
+    wt_vs <- apply(vs, 2, weighted.mean, w = 1/arrayofgridcoords[,3])
     
   } else{
     vs <- array(dim = c(dim(arrayofgridcoords)[1],dim(array_modelouput)[1])) 
@@ -31,7 +31,7 @@ extract_wm_of_model_output<- function(arrayofgridcoords, array_modelouput, lonla
     for (i in seq(dim(arrayofgridcoords)[1])){
       vs[i,] <- array_modelouput[,as.character(arrayofgridcoords[i,1]),as.character(arrayofgridcoords[i,2])] #time lon lat, for BBC extracted by Nils
     }
-    wt_vs <- apply(vs, 2, weighted.mean, w = arrayofgridcoords[,3])
+    wt_vs <- apply(vs, 2, weighted.mean, w = 1/arrayofgridcoords[,3])
   }
   return(wt_vs)
 }

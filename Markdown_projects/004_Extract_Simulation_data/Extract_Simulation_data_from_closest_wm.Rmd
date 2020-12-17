@@ -28,7 +28,7 @@ coord_SHL <- c(126.6,42.286,797)  #lon, lat, elevation
 coord_TUL <- c(-81.504,27.586, 36)
 sites <- c('FAR','LIT','MNT','SHL','TUL')
 fcordinate <- list(coord_FAR,coord_LIT,coord_MNT,coord_SHL,coord_TUL)
-rm(coord_FAR,coord_LIT,coord_MNT,coord_SHL,coord_SHL,coord_TUL)
+rm(coord_FAR,coord_LIT,coord_MNT,coord_SHL,coord_TUL)
 names(fcordinate) <- sites
 
 source(file='/stacywork/sirius/Markdown_projects/004_Extract_Simulation_data/Sim_data_extraction_functions.R')
@@ -79,7 +79,7 @@ for (s in sites){
 
 loveclim_mis3_wm <- list(MODEL_ARRAY,coord_MODEL_ARRAY)
 names(loveclim_mis3_wm) <- c("LOVECLIM_MIS3","coord_LOVECLIM_MIS3")
-#save(loveclim_mis3_wm, file='/stacywork/sirius/Markdown_projects/004_Extract_Simulation_data/loveclim_mis3_wm.RData')
+save(loveclim_mis3_wm, file='/stacywork/sirius/Markdown_projects/004_Extract_Simulation_data/loveclim_mis3_wm.RData')
 rm(coord_MODEL_ARRAY,MODEL_ARRAY)
 ```
 
@@ -124,7 +124,7 @@ for (s in sites){
 
 loveclim_800krs_wm <- list(MODEL_ARRAY,coord_MODEL_ARRAY)
 names(loveclim_800krs_wm) <- c("LOVECLIM_MIS3","coord_LOVECLIM_MIS3")
-#save(loveclim_800krs_wm, file='/stacywork/sirius/Markdown_projects/004_Extract_Simulation_data/loveclim_800krs_wm.RData')
+save(loveclim_800krs_wm, file='/stacywork/sirius/Markdown_projects/004_Extract_Simulation_data/loveclim_800krs_wm.RData')
 rm(coord_MODEL_ARRAY,MODEL_ARRAY)
 ```
 
@@ -188,7 +188,7 @@ for (s in sites){
 
 bbc_array_wm <- list(MODEL_ARRAY,coord_MODEL_ARRAY)
 names(bbc_array_wm) <- c("LOVECLIM_MIS3","coord_LOVECLIM_MIS3")
-#save(bbc_array_wm, file='/stacywork/sirius/Markdown_projects/004_Extract_Simulation_data/bbc_array_wm.RData')
+save(bbc_array_wm, file='/stacywork/sirius/Markdown_projects/004_Extract_Simulation_data/bbc_array_wm.RData')
 rm(coord_MODEL_ARRAY,MODEL_ARRAY)
 ```
 
