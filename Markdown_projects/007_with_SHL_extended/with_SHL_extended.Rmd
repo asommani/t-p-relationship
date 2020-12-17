@@ -13,7 +13,7 @@ knitr::opts_chunk$set(echo = TRUE)
 #basedrive="/stacywork"
 #basedrive="/mnt/ssh/dumbledore/stacywork"
 basedrive = '/Users/annarella/Dropbox'
-projectdir <- paste0(basedrive,"/sirius/temp/with_SHL_extended")
+projectdir <- paste0(basedrive,"/sirius/Markdown_projects/007_with_SHL_extended")
 plotsdir <- paste0(projectdir,"/with_SHL_extended_plots")
 if (!file.exists(plotsdir)){
   
@@ -100,6 +100,7 @@ return(array_filters)
 ```{r, fig.width=12}
 #pdf(paste0(plotsdir,"/map_of_sites.pdf"),bg= "transparent", width = 14, height = 5.8)
 source(file= paste0(projectdir,"/src/mapofsites.R"))
+abline(h=25)
 #dev.off()
 ```
 ### AP timeseries

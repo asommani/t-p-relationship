@@ -43,6 +43,7 @@ d_to_shl <- distGeo(coords[-3],cbind(mclim$Longitude,mclim$Latitude))
 sorted <- sort(d_to_shl, index=T)
 d_to_shl
 even_sample_divitions <- seq(1,5192, by =5192/11)
+ceiling(sorted$x[even_sample_divitions])
 sorted$x[even_sample_divitions][-1]- sorted$x[even_sample_divitions[-1]-1]
 
 

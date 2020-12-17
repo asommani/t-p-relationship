@@ -24,7 +24,7 @@ SHL<-list()
 SHL$loc<- c(42.283300,126.600000,797.0)
 
 #% loads the functions mycirc and vectordestination
-source(file=paste0(basedrive,"/sirius/scr/SHL/Original_Kira_e_miei_appunti/functions/circlevector.R"))
+source(file=paste0(basedrive,"/sirius/src/SHL/Original_Kira_e_miei_appunti/functions/circlevector.R"))
 
 Point<-SHL$loc[c(2,1)]
 
@@ -99,10 +99,12 @@ lines(mycirc(Point,3000*1000),col="magenta")
 plotRGB(mondo,ext = extent(70,185,15,85), interpolate= TRUE, axes=TRUE, xlab="Longitude",ylab="Latitude")
 points(mod.clim$Longitude,mod.clim$Latitude,cex=0.5,col="gray15")
 points(Point[1],Point[2],cex=2,pch=3,col="maroon4",lwd=3)
-lines(mycirc(Point,500*1000),col="maroon") #500 km
+#lines(mycirc(Point,500*1000),col="maroon") #500 km
 lines(mycirc(Point,1000*1000),col="maroon") #1000 km
 lines(mycirc(Point,2000*1000),col="maroon") #2000 km
 lines(mycirc(Point,3000*1000),col="maroon") #3000 km
+lines(mycirc(Point,4000*1000),col="maroon") #4000 km
+abline(h=25)
 #dev.off()
 
 

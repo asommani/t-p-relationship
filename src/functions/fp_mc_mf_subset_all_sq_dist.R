@@ -25,9 +25,12 @@ space_restriction_on_mp_and_mc <- function(mp,mc, fcoord, dist=20000,abovelat = 
   return(flist)
 }
 
+
 createfossilandmodern_pollen_dataset <-  function(mp,mc,fp,fcoord, dist=20000,abovelat =0, min.year=NA, max.year=NA, remove_artic_cicle = F)
 {# second approach where I create a big matrix of pollen column names
   # wahy better
+  source(paste0(basedrive,'/sirius/src/pollen_characterization/functions_pollen_charact.R'))
+  
   if(is.na(min.year)){min.year <- min(as.numeric(rownames(fp)))}
   if(is.na(max.year)){max.year <- max(as.numeric(rownames(fp)))}
   
@@ -66,7 +69,19 @@ createfossilandmodern_pollen_dataset <-  function(mp,mc,fp,fcoord, dist=20000,ab
 }
 
 
-plot_sq_distances <- function(dist,mp,mc,fp,fcoord, min_year = 0,max_year = 200000,site_code='',cexi=1){
+
+# 
+# return_sq_distances <- function(mp,mc,fp,fcoord,min_year=0,max_year = 100000,site_code='', onlysitewhitinkm=20000){
+#   moderndata <- space_restriction_on_mp_and_mc(mp=mp,mc=mc, fcoord = fcoord, dist=onlysitewhitinkm)
+#   fp <- time_restriction(fp=fp, min.year=min_year, max.year =max_year)
+#   allp <- createfossilandmodern_pollen_dataset(mp=moderndata$mp,mc=moderndata$mc, fp = fp, fcoord = fcoord)
+#   nmod <- sum(allp[[3]] == "Modern")
+#   nfos <- sum(allp[[3]] == "Fossil")
+#   
+#   
+# }
+
+plot_sq_distances <- function(dist,mp,mc,fp,fcoord, min_year = 0,max_year = 100000,site_code='',cexi=1){
   #By convention, dissimilarity coefficients are defined for proportional data. As the data used
   #in this example are percentages we need to convert them to proportions.
   moderndata <- space_restriction_on_mp_and_mc(mp=mp,mc=mc, fcoord = fcoord, dist=dist)
@@ -74,8 +89,8 @@ plot_sq_distances <- function(dist,mp,mc,fp,fcoord, min_year = 0,max_year = 2000
   allp <- createfossilandmodern_pollen_dataset(mp=moderndata$mp,mc=moderndata$mc, fp = fp, fcoord = fcoord)
   nmod <- sum(allp[[3]] == "Modern")
   nfos <- sum(allp[[3]] == "Fossil")
-  length(allp[[3]])== (nfos+nmod) #50% 90% 0.4354973 0.9133409
-  
+  length(allp[[3]])== (nfos+nmod) 
+  #50% 90% 0.4354973 0.9133409
   # Squared chord distance values can range from 0.0 to 2.0,
   #with 0.0 indicating identical proportions of species within the samples being compared.
   #I have to divide for 100 to give proportions [0,1], 
