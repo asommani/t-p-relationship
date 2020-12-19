@@ -81,7 +81,7 @@ createfossilandmodern_pollen_dataset <-  function(mp,mc,fp,fcoord, dist=20000,ab
 #   
 # }
 
-plot_sq_distances <- function(dist,mp,mc,fp,fcoord, min_year = 0,max_year = 100000,site_code='',cexi=1){
+plot_sq_distances <- function(dist,mp,mc,fp,fcoord, min_year = 0,max_year = 100000,site_code='',cexi=1, return.out=F){
   #By convention, dissimilarity coefficients are defined for proportional data. As the data used
   #in this example are percentages we need to convert them to proportions.
   moderndata <- space_restriction_on_mp_and_mc(mp=mp,mc=mc, fcoord = fcoord, dist=dist)
@@ -107,16 +107,24 @@ plot_sq_distances <- function(dist,mp,mc,fp,fcoord, min_year = 0,max_year = 1000
   
   t <- as.numeric(rownames(fp))*0.001
   plot(t, mediantop10, xlim = rev(range(t)), ylim=c(0:1), ylab = 'Sq.chord/2',xlab='ka BP',cex.lab=cexi)
-  abline(h=mpquantiles[1],lty=2)
+  abline(h=mpquantiles[1],lty=5)
   text(max(t)-2, y=mpquantiles[1]+0.02, labels = '5%', cex = cexi)
   text(max(t)-2, y=mpquantiles[2]+0.02, labels = '10%', cex = cexi)
-  text(max(t)-2, y=mpquantiles[3]+0.02, labels = '20%', cex = cexi)
-  abline(h=mpquantiles[2],lty=5)
-  abline(h=mpquantiles[3],lty=1)
+  #text(max(t)-2, y=mpquantiles[3]+0.02, labels = '20%', cex = cexi)
+  abline(h=mpquantiles[2],lty=1) #5
+  #abline(h=mpquantiles[3],lty=1)
   
   abline(h=mean(mediantop10),lty=3, col='maroon')
   legend('topleft',legend = paste0(site_code,' ',dist,' km'),bty = 'n', cex=cexi)
-}
+  if(return.out){
+    
+    names(mediantop10) <- rownames(fp)
+    dataout <- list(mediantop10,mpquantiles)
+    names(dataout) <- c('mediantop10','mpquantiles')
+
+  return(dataout)
+  }
+  }
 
 first10<- function(x){
   first10closest <- sort(x)[1:10]

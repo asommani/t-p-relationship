@@ -209,6 +209,9 @@ par(mfrow=c(3,4))
 par(mar = c(4.1, 5.1, 0.3, 0.3))
 source(paste0(basedrive,'/sirius/src/pollen_characterization/plot_sites_SQ.R'))
 dev.off()
+
+
+### Do same with all of the time series
 miny = 0;maxy = 200000
 pdf(paste0(basedrive,'/sirius/plots/pollen_characterization/SQ_distances_in_proxy_sites.pdf'),height=7.4,width=13)
 par(mfrow=c(3,4))

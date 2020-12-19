@@ -18,8 +18,8 @@ if (!file.exists(plotsdir)){
 }
 
 distances <- c(1200,1600,seq(2000,3500,by=300),4000,5000)*1000
-
-envs <- c("Tann","Pann","MTWT","MPWT","MTDR","MPDR","MTWA","MPWA","MTCO","MPCO", "Tjja","Pjja","Tdjf","Pdjf","Tmam","Pmam","Tson","Pson")
+envs <- c("Tann","Pann","Tdjf","Pdjf","Tjja","Pjja","Tmam","Pmam","Tson","Pson","MTWA","MPWA","MTCO","MPCO","MTWT","MPWT","MTDR","MPDR")
+ens <- c("Tann","Pann","MTWT","MPWT","MTDR","MPDR","MTWA","MPWA","MTCO","MPCO", "Tjja","Pjja","Tdjf","Pdjf","Tmam","Pmam","Tson","Pson")
 #timelimits <- c(0,10000)
 #nameofplot <- "SHL_holocene_without_deglaciation"
 timelimits <- c(14700,73500)
@@ -117,3 +117,8 @@ nooftrasnfun <- length(listofrandtfperdistances[[1]])
 pdf(paste0(plotsdir,"/",nameofplot,'.pdf'),bg= "transparent", width = 6.66667*length(plist)/nooftrasnfun, height = 12, onefile = TRUE)
 do.call(grid.arrange, c(plist,ncol=length(plist)/nooftrasnfun, top="Modern sample size",left="Transfer function"))  
 dev.off()
+
+
+
+
+### func 

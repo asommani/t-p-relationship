@@ -4,7 +4,7 @@ library(sp)
 library(gstat)
 library(tidyverse)
 library(magick)
-library(map)
+library(maps)
 
 h_cv <- 678.5
 basedrive = '/Users/annarella/Dropbox'
@@ -82,3 +82,11 @@ image_write(image = img_animated,
 # }
 # plot(foss.time,ranges)
 # mean(ranges)
+
+
+
+
+mdata <- space_restriction_on_mp_and_mc(mp= mod.poll,mc=mod.clim, fcoord  = fcoord, dist=1000,abovelat = 25) #aall of the sites
+geodist <- fields::rdist.earth(select(mdata$mc, Longitude, Latitude), miles = FALSE)
+mod_l <- crossval(MAT(mdata$mp, mdata$mc[,'Tann'],lean=F,k=10), cv.method='lgo')
+mod_h <- crossval(MAT(mdata$mp, mdata$mc[,'Tann'],lean=F,k=10), cv.method = "h-block", h.dist = geodist, h.cutoff = h_cv)

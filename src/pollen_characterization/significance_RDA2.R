@@ -16,7 +16,7 @@ SHL_prc <- foss.poll
 SHL_time <- foss.time
 rm(mod.poll.meta,mod.poll,foss.poll,foss.time,mod.clim)
 coord_SHL <- c(126.6,42.2833,797)
-climate_variables <-  c("Tann","Pann","Tdjf","Pdjf","Tjja","Pjja","Tmam","Pmam","Tson","Pson","MTWA","MPWA","MTCO","MPCO")
+climate_variables <-  c("Tann","Pann","Tdjf","Pdjf","Tjja","Pjja","Tmam","Pmam","Tson","Pson","MTWA","MPWA","MTCO","MPCO","MTWT","MPWT","MTDR","MPDR")
 dist <- seq(1000,4000,50) #km
 nsamples <- rep(NA, length(dist))
 sig.matr <- matrix(nrow = (length(climate_variables)+1),ncol= length(dist))
