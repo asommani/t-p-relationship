@@ -55,8 +55,6 @@ plot_wapls_cv_outputs <- function(besthbl,bestloo){
 #   return(rmse)
 # }
 
-# TO DO : better assessment of xd
-#xd in km!
 Cvs_models <- function(vars, fcoord,site, h_cv, mod.clim, mod.poll, xd, MATmod=T, WAmod = T, WAPLSmod=T, extraname='',abovelat = 25){
   require(palaeoSig)
   require(rioja)
@@ -146,6 +144,102 @@ Cvs_models <- function(vars, fcoord,site, h_cv, mod.clim, mod.poll, xd, MATmod=T
   }
   
 }
+
+
+
+
+
+Cvs_models_con_h_specific <- function(vars, fcoord,site, mod.clim, mod.poll, xd, MATmod=T, WAmod = T, WAPLSmod=T, extraname='',abovelat = 25){
+  require(palaeoSig)
+  require(rioja)
+  require(sp)
+  require(gstat)
+  require(tidyverse)
+  dir.create(file.path( paste0(basedrive,"/sirius/datasets/Models_CV/",site)), showWarnings = FALSE)
+  
+  #MAT
+  # suppress warnings from MAT about duplicate samples (presumably 100% N. pachyderma)
+  if (MATmod){ #doesn't make sense to do many different kms it with MAT!!!
+    MAT <- function(...){
+      suppressWarnings(rioja::MAT(...))
+    }
+    for (i in seq(length(vars))){
+      v <- vars[i]
+      print(paste0(v,' MAT'))
+      mdata <- space_restriction_on_mp_and_mc(mp= mod.poll,mc=mod.clim, fcoord  = fcoord, abovelat = abovelat) #with all of the points for MAT
+      geodist <- fields::rdist.earth(select(mdata$mc, Longitude, Latitude), miles = FALSE)
+      
+      mod_l <- crossval(MAT(mdata$mp, mdata$mc[,v],lean=F,k=10))
+      mod_h <- crossval(MAT(mdata$mp, mdata$mc[,v],lean=F,k=10), cv.method = "h-block", h.dist = geodist, h.cutoff = h_cv)
+      mods <- list(mod_l,mod_h)
+      names(mods) <-  c('lgo','h-block')
+      rm(mod_h,mod_l, mdata,geodist)
+      print(paste0("saving ",basedrive,"/sirius/datasets/Models_CV/",site,"/",v,"_",site,"_CV_MAT",extraname,".rds"))
+      saveRDS(mods, file = paste0(basedrive,"/sirius/datasets/Models_CV/",site,"/",v,"_",site,"_CV_MAT",extraname,".rds"))
+      rm(mods)
+      gc()
+    }
+  }
+  
+  if (WAmod){
+    for (i in seq(length(vars))){
+      v <- vars[i]
+      mods <- list()
+      mod_hs <- list()
+      mod_ls <- list()
+      for (d in seq(length(xd))){
+        print(paste0(d,' ',v,' WA'))
+        
+        mdata <- space_restriction_on_mp_and_mc(mp= mod.poll,mc=mod.clim, fcoord  = fcoord, dist=xd[d], abovelat = abovelat)
+        geodist <- fields::rdist.earth(select(mdata$mc, Longitude, Latitude), miles = FALSE)
+        
+        mod_l <- crossval(WA(sqrt(mdata$mp), mdata$mc[,v], mono = TRUE))
+        mod_ls[[d]] <- mod_l
+        mod_h <- crossval(WA(sqrt(mdata$mp), mdata$mc[,v], mono = TRUE), cv.method = "h-block", h.dist = geodist, h.cutoff = h_cv)
+        mod_hs[[d]] <- mod_h
+      }
+      names(mod_hs) <- xd
+      names(mod_ls) <- xd
+      mods <- list(mod_ls,mod_hs)
+      names(mods) <-  c('loo','h-block')
+      rm(mod_ls,mod_h,mod_l,mod_hs, mdata,geodist)
+      saveRDS(mods, file = paste0(basedrive,"/sirius/datasets/Models_CV/",site,"/",v,"_",site,"_CV_WA",extraname,".rds"))
+      rm(mods)
+      gc()
+    }
+  }
+  
+  if (WAPLSmod){
+    for (i in seq(length(vars))){
+      v <- vars[i]
+      mods <- list()
+      mod_hs <- list()
+      mod_ls <- list()
+      for (d in seq(length(xd))){
+        print(paste0(d,' ',v,' WAPLS'))
+        
+        mdata <- space_restriction_on_mp_and_mc(mp= mod.poll,mc=mod.clim, fcoord  = fcoord, dist=xd[d],abovelat = abovelat)
+        geodist <- fields::rdist.earth(select(mdata$mc, Longitude, Latitude), miles = FALSE)
+        
+        mod_l <- crossval(WAPLS(sqrt(mdata$mp), mdata$mc[,v]))
+        mod_ls[[d]] <- mod_l
+        mod_h <- crossval(WAPLS(sqrt(mdata$mp), mdata$mc[,v]), cv.method = "h-block", h.dist = geodist, h.cutoff = h_cv)
+        mod_hs[[d]] <- mod_h
+      }
+      names(mod_hs) <- xd
+      names(mod_ls) <- xd
+      mods <- list(mod_ls,mod_hs)
+      names(mods) <-  c('loo','h-block')
+      rm(mod_ls,mod_h,mod_l,mod_hs, mdata,geodist)
+      saveRDS(mods, file = paste0(basedrive,"/sirius/datasets/Models_CV/",site,"/",v,"_",site,"_CV_WAPLS",extraname,".rds"))
+      rm(mods)
+      gc()
+    }
+  }
+  
+}
+
+
 
 
 
