@@ -8,7 +8,7 @@ fcoord <- coord_SHL
 site_code <- 'SHL'
 for (dist in seq(400,4800, by=400)){
   print(dist)
-  plot_sq_distances(dist=dist,mp=mp,mc=mc,fp=fp,fcoord=fcoord, site_code=site_code,cexi=cexi,min_year = miny,max_year = maxy)
+  sq_distances(dist=dist,mp=mp,mc=mc,fp=fp,fcoord=fcoord, site_code=site_code,cexi=cexi,min_year = miny,max_year = maxy)
 }
 
 mp <- EMPD_prc
@@ -18,7 +18,7 @@ fcoord <- coord_MNT
 site_code <- 'MNT'
 for (dist in seq(400,4800, by=400)){
   print(dist)
-  plot_sq_distances(dist=dist,mp=mp,mc=mc,fp=fp,fcoord=fcoord, site_code=site_code,cexi=cexi, min_year = miny,max_year = maxy)
+  sq_distances(dist=dist,mp=mp,mc=mc,fp=fp,fcoord=fcoord, site_code=site_code,cexi=cexi, min_year = miny,max_year = maxy)
 }
 
 mp <- NAMPD_prc
@@ -28,7 +28,7 @@ fcoord <- TUL_meta$coordinate
 site_code <- 'TUL'
 for (dist in seq(400,4800, by=400)){
   print(dist)
-  plot_sq_distances(dist=dist,mp=mp,mc=mc,fp=fp,fcoord=fcoord, site_code=site_code,cexi=cexi, min_year = miny,max_year = maxy)
+  sq_distances(dist=dist,mp=mp,mc=mc,fp=fp,fcoord=fcoord, site_code=site_code,cexi=cexi, min_year = miny,max_year = maxy)
 }
 
 mp <- NAMPD_prc
@@ -38,7 +38,7 @@ fcoord <- LIT_meta$coordinate
 site_code <- 'LIT'
 for (dist in seq(400,4800, by=400)){
   print(dist)
-  plot_sq_distances(dist=dist,mp=mp,mc=mc,fp=fp,fcoord=fcoord, site_code=site_code,cexi=cexi, min_year = miny,max_year = maxy)
+  sq_distances(dist=dist,mp=mp,mc=mc,fp=fp,fcoord=fcoord, site_code=site_code,cexi=cexi, min_year = miny,max_year = maxy)
 }
 
 
@@ -49,7 +49,7 @@ fcoord <- FAR_meta$coordinate
 site_code <- 'FAR'
 for (dist in seq(400,4800, by=400)){
   print(dist)
-  plot_sq_distances(dist=dist,mp=mp,mc=mc,fp=fp,fcoord=fcoord, site_code=site_code,cexi=cexi, min_year = miny,max_year = maxy)
+  sq_distances(dist=dist,mp=mp,mc=mc,fp=fp,fcoord=fcoord, site_code=site_code,cexi=cexi, min_year = miny,max_year = maxy)
 }
 
 

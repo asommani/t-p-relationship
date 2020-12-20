@@ -27,6 +27,8 @@ fp <- SHL_prc
 site <-'SHL'
 ################
 # 0. determine the reconstruction distances range!
+# from source(paste0(basedrive,'/sirius/src/functions/even_spacing_of_samples.R'))
+# # from source(paste0(basedrive,'/sirius/src/functions/analogs.R'))
 
 dists<-?
 
@@ -39,9 +41,12 @@ dists<-?
   
   
 # 1. Perform randomTF
+  # from source(paste0(basedrive,'/sirius/src/functions/randomtf.R'))
+
 listofrandtfperdistances <- rantf_on_single_site(fp=fp,mp=mp,mclim=mc,coords = fcoord,datadir = paste0(basedrive,'/data/Processed_data/Var_select/randtf'),site = site,
                      distances = dists, return.out=T)
-
+save(listofrandtfperdistances,file = paste0(basedrive,'/data/Processed_data/Var_select/randtf/', site,"_randomTF_MIS2-4.Rdata"))
+plot_rantf_on_single_site(listofrandtfperdistances,plotname=paste0(basedrive,'/plots/randomtf/',site,'_randomTF_MIS2-4.pdf'))
 
 #1. spermman correlation
 mdata <- space_restriction_on_mp_and_mc(mp= mp,mc=mc, fcoord  = fcoord, abovelat = 25)

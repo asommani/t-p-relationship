@@ -81,7 +81,7 @@ createfossilandmodern_pollen_dataset <-  function(mp,mc,fp,fcoord, dist=20000,ab
 #   
 # }
 
-plot_sq_distances <- function(dist,mp,mc,fp,fcoord, min_year = 0,max_year = 100000,site_code='',cexi=1, return.out=F){
+sq_distances <- function(dist,mp,mc,fp,fcoord, min_year = 0,max_year = 100000,site_code='',cexi=1, return.out=F, do.plot=T){
   #By convention, dissimilarity coefficients are defined for proportional data. As the data used
   #in this example are percentages we need to convert them to proportions.
   moderndata <- space_restriction_on_mp_and_mc(mp=mp,mc=mc, fcoord = fcoord, dist=dist)
@@ -99,13 +99,29 @@ plot_sq_distances <- function(dist,mp,mc,fp,fcoord, min_year = 0,max_year = 1000
   modern.distances <- modern.distances[upper.tri(modern.distances)]
   mpquantiles <- quantile(modern.distances, c(.05,.1,.2)) 
   mpquantiles 
-  
 
   
   fpdistances <- as.matrix(paldist2(allp[[1]][1:nmod,]/100,allp[[1]][(nmod+1):(nmod+nfos),]/100,dist.method="sq.chord"))/2
   mediantop10 <- apply(fpdistances,2,first10)
   
-  t <- as.numeric(rownames(fp))*0.001
+
+  if (do.plot){
+  plot_sq(mediantop10 = mediantop10, mpquantiles = mpquantiles, cexi=cexi, site_code = site_code, dist=dist) 
+}
+  if(return.out){
+    
+    names(mediantop10) <- rownames(fp)
+    dataout <- list(mediantop10,mpquantiles)
+    names(dataout) <- c('mediantop10','mpquantiles')
+    
+    return(dataout)
+  }
+
+  }
+
+
+plot_sq <- function(mediantop10, mpquantiles, cexi,site_code,dist){
+  t <- as.numeric(names(mediantop10))
   plot(t, mediantop10, xlim = rev(range(t)), ylim=c(0:1), ylab = 'Sq.chord/2',xlab='ka BP',cex.lab=cexi)
   abline(h=mpquantiles[1],lty=5)
   text(max(t)-2, y=mpquantiles[1]+0.02, labels = '5%', cex = cexi)
@@ -116,15 +132,7 @@ plot_sq_distances <- function(dist,mp,mc,fp,fcoord, min_year = 0,max_year = 1000
   
   abline(h=mean(mediantop10),lty=3, col='maroon')
   legend('topleft',legend = paste0(site_code,' ',dist,' km'),bty = 'n', cex=cexi)
-  if(return.out){
-    
-    names(mediantop10) <- rownames(fp)
-    dataout <- list(mediantop10,mpquantiles)
-    names(dataout) <- c('mediantop10','mpquantiles')
-
-  return(dataout)
-  }
-  }
+}
 
 first10<- function(x){
   first10closest <- sort(x)[1:10]

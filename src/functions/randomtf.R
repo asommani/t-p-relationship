@@ -1,6 +1,6 @@
 #### Function random tf of sites
 
-rantf_on_single_site <- function(fp,mp,mclim,coords,timelimits = c(14700,73500),datadir,site,extranames='',
+rantf_on_single_site <- function(fp,mp,mclim,coords,timelimits = c(14700,73500),
                                  distances, 
                                  envs=c("Tann","Pann","Tdjf","Pdjf","Tjja","Pjja","Tmam","Pmam","Tson","Pson","MTWA","MPWA","MTCO","MPCO","MTWT","MPWT","MTDR","MPDR")
                                  , return.out=F){
@@ -46,17 +46,15 @@ rantf_on_single_site <- function(fp,mp,mclim,coords,timelimits = c(14700,73500),
   }
   
   names(listofrandtfperdistances) <- as.character(distances*0.001)
-  save(listofrandtfperdistances,file = paste0(datadir,"/", site,extranames,"_randomTF_MIS2-4.Rdata"))
-  if (return.out){
-  return(listofrandtfperdistances)}
+  return(listofrandtfperdistances)
 }
 
 
 
 
 
-plot_rantf_on_single_site <- function(listofrandtfperdistances,plotsdir,nameofplot,envs=c("Tann","Pann","Tdjf","Pdjf","Tjja","Pjja","Tmam","Pmam","Tson","Pson","MTWA","MPWA","MTCO","MPCO","MTWT","MPWT","MTDR","MPDR")){
-
+plot_rantf_on_single_site <- function(listofrandtfperdistances,plotname,envs=c("Tann","Pann","Tdjf","Pdjf","Tjja","Pjja","Tmam","Pmam","Tson","Pson","MTWA","MPWA","MTCO","MPCO","MTWT","MPWT","MTDR","MPDR")){
+### add n of modern samples?
 plist <- list()
 for (t in seq(length(listofrandtfperdistances))){ #time periods
   indexp <- t
@@ -68,7 +66,7 @@ for (t in seq(length(listofrandtfperdistances))){ #time periods
 }
 nooftrasnfun <- length(listofrandtfperdistances[[1]])
 
-pdf(paste0(plotsdir,"/",nameofplot,'.pdf'),bg= "transparent", width = 6.66667*length(plist)/nooftrasnfun, height = 12, onefile = TRUE)
+pdf(plotname,bg= "transparent", width = 6.66667*length(plist)/nooftrasnfun, height = 12, onefile = TRUE)
 do.call(grid.arrange, c(plist,ncol=length(plist)/nooftrasnfun, top="Modern sample size",left="Transfer function"))  
 dev.off()
 }
