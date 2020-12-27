@@ -7,6 +7,11 @@ basedrive="/stacywork"
 library(corrplot)
 library(geosphere)
 library(palaeoSig)
+require(vegan)
+require(rioja)
+library(scales)
+library(ggfortify)
+library(gridExtra)
 
 source(paste0(basedrive,'/sirius/src/functions/fp_mc_mf_subset_all_sq_dist.R'))
 source(paste0(basedrive,'/sirius/src/functions/randomtf.R'))
@@ -17,35 +22,27 @@ climate_variables <-  c("Tann","Pann","Tdjf","Pdjf","Tjja","Pjja","Tmam","Pmam",
 
 Ts <-  c("Tann","Tdjf","Tjja","Tmam","Tson","MTWA","MTCO","MTWT","MTDR")
 Ps <-  c("Pann","Pdjf","Pjja","Pmam","Pson","MPWA","MPCO","MPWT","MPDR")
-
-corrcol <- rev((colorRampPalette(c("#67001F", "#B2182B", "#D6604D", "#F4A582",
-                                   "#FDDBC7", "#FFFFFF", "#D1E5F0", "#92C5DE",
-                                   "#4393C3", "#2166AC", "#053061")))(200))
-colscorrslab <- c("black","blue")
-
-
+auto <- F
 ###### Specific for each dataset:
 mc <- CAO_climate
 mp <- CAO_prc
 fcoord <-coord_SHL 
 fp <- time_restriction(fp = SHL_prc, min.year=14700, max.year=73500)
 site <-'SHL'
-################
-# 0. determine the reconstruction distances range!
-dists <- seq(1500,3500,by=500)*1000
+dists <- seq(1500,3500,by=500)*1000 # determine the reconstruction distances ranges!
 
-# 1. Perform randomTF
+###########
+##### 1. Perform randomTF
 
-# take some time... 
-listofrandtfperdistances <- rantf_on_single_site(fp=fp,mp=mp,mclim=mc,coords = fcoord,datadir = paste0(basedrive,'/data/Processed_data/Var_select/randtf'),site = site,
-                                                 distances = dists)
-
-save(listofrandtfperdistances,file = paste0(basedrive,'/sirius/data/Processed_data/Var_select/randtf/', site,"_randomTF_MIS2-4.Rdata"))
-
-#load(file = paste0(basedrive,'/sirius/data/Processed_data/Var_select/randtf/', site,"_randomTF_MIS2-4.Rdata"))
-plot_rantf_on_single_site(listofrandtfperdistances,plotname=paste0(basedrive,'/sirius/plots/randomtf/',site,'_randomTF_MIS2-4.pdf'))
-
-
+if (file.exists(paste0(basedrive,'/sirius/data/Processed_data/Var_select/randtf/', site,"_randomTF_MIS2-4.Rdata"))){
+  load(file = paste0(basedrive,'/sirius/data/Processed_data/Var_select/randtf/', site,"_randomTF_MIS2-4.Rdata")) 
+  } else { 
+    # take some time... 
+  listofrandtfperdistances <- rantf_on_single_site(fp=fp,mp=mp,mclim=mc,coords = fcoord,datadir = paste0(basedrive,'/data/Processed_data/Var_select/randtf'),site = site,
+                                                            distances = dists)
+  save(listofrandtfperdistances,file = paste0(basedrive,'/sirius/data/Processed_data/Var_select/randtf/', site,"_randomTF_MIS2-4.Rdata"))
+  plot_rantf_on_single_site(listofrandtfperdistances,plotname=paste0(basedrive,'/sirius/plots/randomtf/',site,'_randomTF_MIS2-4.pdf'))
+}
 
 # take best performing one!
 envs <- names(listofrandtfperdistances[[1]]$WA$sig)
@@ -71,14 +68,13 @@ for (i in seq(length(dists)-2)){
   boolarr0 <- rbind(boolarr0, randtf.sigs[length(trainedmodels),])
 }
 tot.signif <- colSums(boolarr0 <0.05)
-that.are.significant <- names(which(tot.signif> floor(3*length(dists)/2)))
-
+that.are.significant <- sort(vars.signif[names(which(tot.signif> floor(3*length(dists)/2)))])
 
 #vars.signif1 <- colMeans(randtf.sigs)
 if (is.null(that.are.significant)){print('no significant variables')} else {
   ##!!!!!
-  firstvar <- names(which.min(vars.signif[that.are.significant]))
-  print(paste0('Most significant variable: ', firstvar))
+  firstvar <- names(which.min(that.are.significant))
+  print(paste0('Most significant fist variable: ', firstvar))
   ###
 }
 
@@ -87,28 +83,61 @@ if (firstvar %in% Ts){
 } else {secondchoise <- c(Ts)}
 
 
-### take time!
-############=============> write better function that does it without saving all the useless stuff 
-#################### important: plots, listof_conditioned_randtf[[d]][[m]]$sig
-listof_conditioned_randtf <- rantf_conditioning(fp=fp,mp=mp,mclim=mc,coords = fcoord,site = site,
-                                                distances = dists,firstvar = firstvar, envs = secondchoise)
-# Don't save! it take lot of memory :( (40GB)
+relaxed.tot.signif <- colSums(boolarr0 <0.1)
+relaxed.that.are.significant <- sort(vars.signif[names(which(relaxed.tot.signif> floor(3*length(dists)/2)))])
+relaxed.that.are.significant
 
-plot_rantf_on_single_site(listof_conditioned_randtf, envs=secondchoise,
-                          plotname=paste0(basedrive,'/sirius/plots/randomtf/',site,'_conditioned_on_', firstvar,'_randomTF_MIS2-4.pdf'))
+if (length( which(secondchoise %in% names(relaxed.that.are.significant)) )==0){
+  print('no significant second variable can be reconstructed')
+} else {secondchoise <- secondchoise[which(secondchoise %in% names(relaxed.that.are.significant))]}
 
-rand_conditioned_array <- array( dim = c(length(trainedmodels) ,length(secondchoise)), dimnames = list(trainedmodels,secondchoise))
+outputvars <- list(firstvar,vars.signif,randtf.sigs,that.are.significant,relaxed.that.are.significant)
+names(outputvars) <- c('firstvar','vars.signif','randtf.sigs','that.are.significant','relaxed.that.are.significant')
+saveRDS(outputvars, file = paste0(basedrive,'/sirius/data/Processed_data/Var_select/selection_outs/', site,"_first_var_sel_outs_MIS2-4.Rdata"))
 
-i = 1
-for (d in names(listof_conditioned_randtf)){
-  for (m in c("WA","WAPLS2")){
-    #p05ex <-quantile(listof_conditioned_randtf[[d]][[m]]$sim.ex, probs = 0.95)
-    rand_conditioned_array[i,secondchoise] <- listof_conditioned_randtf[[d]][[m]]$sig
-    i <- i+1
-  }
+############### 2. spermman correlation
+corrs_array <- array(dim=c(length(firstvar),length(secondchoise),length(dists)), dimnames= list(firstvar,secondchoise,dists*0.001))
+for (d in seq(length(dists))){
+  mdata <- space_restriction_on_mp_and_mc(mp= mp,mc=mc, fcoord  = fcoord, abovelat = 25, dist = dists[d]*0.001 )
+  corrs_array[,,d] <- cor(mdata$mc[, firstvar],mdata$mc[, secondchoise],method='spearman')
 }
-rand_conditioned_array[i,secondchoise] <- listof_conditioned_randtf[[ndist]][['MAT']]$sig
-#saveRDS(rand_conditioned_array,file=paste0(basedrive,'/sirius/data/Processed_data/Var_select/randtf/',site,'_conditioned_on_', firstvar,'_randomTF_summary_MIS2-4.Rds'))
+corrs_mean <- apply(corrs_array, c(1,2), mean)
+names(corrs_mean) <-  secondchoise
+secondchoise <-names(corrs_mean)[which(corrs_mean < 0.7)]
+
+########################## 3. Cond. out
+
+if (file.exists( paste0(basedrive,'/sirius/data/Processed_data/Var_select/randtf/', site,"_conds/",site,"_cond_definitive_randomTF_MIS2-4.Rdata"))){
+  load( paste0(basedrive,'/sirius/data/Processed_data/Var_select/randtf/', site,"_conds/",site,"_cond_definitive_randomTF_MIS2-4.Rdata"))
+} else {
+  print('training condi. rand tf')
+  trainedmodels <- c(paste0(rep(dists*0.001, each=2),'_',c("WA","WAPLS2")), paste0(max(dists)*0.001,'_MAT'))
+  thedistances <- c(rep(dists, each=2),max(dists))
+  rand_conditioned_array <- array( dim = c(length(trainedmodels) ,length(secondchoise)), dimnames = list(trainedmodels,secondchoise))
+  plist <- rep(list(NA),length(trainedmodels))
+  names(plist) <- trainedmodels
+  print('sarting loop')
+  
+  for (t in seq(length(trainedmodels))){
+    train <- trainedmodels[t]
+    thedi <- thedistances[t]
+    print(train);print(thedi)
+    save.image(paste0(basedrive,'/sirius/temp/conditioning.Rdata'))
+    
+    ### doing it with a bash script in loop because the randomtf partializing function is crap and fills the memory of R with a lot of
+    ### hidden object (~5 GB per run) that cannot be directly cleaned from R, and are only ereased when R is closed
+    
+    system('bash /stacywork/sirius/src/variable_selection/randcom_memory.sh')
+    load(paste0(basedrive,'/sirius/data/Processed_data/Var_select/randtf/', site,"_conds/",site,"_cond_randomTF_MIS2-4.Rdata"))
+  }
+  save(rand_conditioned_array,plist, file= paste0(basedrive,'/sirius/data/Processed_data/Var_select/randtf/', site,"_conds/",site,"_cond_definitive_randomTF_MIS2-4.Rdata"))
+  
+  plotorder <- c(c(1:length(dists)*2-1),c(1:length(dists))*2,length(trainedmodels))
+  pdf(paste0(basedrive,'/sirius/plots/randomtf/',site,'_',firstvar,'_conditioned_randomTF_MIS2-4.pdf'),bg= "transparent", width = 6.66667*length(dists), height = 12, onefile = TRUE)
+  do.call(grid.arrange, c(plist[plotorder],ncol=length(dists), top="Modern sample size",left="Transfer function"))  
+  dev.off()
+  
+}
 
 boolarr <- rbind(rand_conditioned_array, rand_conditioned_array[length(trainedmodels),])
 for (i in seq(length(dists)-2)){
@@ -120,38 +149,46 @@ sig.cond <- colSums(rand_conditioned_array[,which(tot.signif> floor(3*length(dis
 if (is.null(sig.cond)){print('no significant variables')} else {
   ##!!!!!
   print(paste0('Possible second variables: '))
-  print(names(sig.cond))
+  print(sig.cond)
   ###
 }
-which.min(sig.cond)
-
+names(sig.cond)
 'MTCO' #-> second variable!
 
-#1. spermman correlation
-corrs_array <- array(dim=c(length(firstvar),length(sig.cond),length(dists)), dimnames= list(firstvar,names(sig.cond),dists*0.001))
-d <- dists[1]
+corrs_arrayP <- array(dim=c(length(firstvar),length(names(sig.cond)),length(dists)), dimnames= list(firstvar,names(sig.cond),dists*0.001))
 for (d in seq(length(dists))){
   mdata <- space_restriction_on_mp_and_mc(mp= mp,mc=mc, fcoord  = fcoord, abovelat = 25, dist = dists[d]*0.001 )
-  corrs_array[,,d] <- cor(mdata$mc[, firstvar],mdata$mc[, names(sig.cond)],method='spearman')
+  corrs_arrayP[,,d] <- cor(mdata$mc[, firstvar],mdata$mc[, names(sig.cond)],method='pearson')
 }
-corrs_mean <- apply(corrs_array, c(1,2), mean)
-names(corrs_mean) <-  names(sig.cond)
-secondchoise <-names(corrs_mean)[which(corrs_mean < 0.7)]
+corrs_meanP <- apply(corrs_arrayP, c(1,2), mean)
+names(corrs_meanP) <-  names(sig.cond)
 
 
-###### NMDS
-array_NMDS <- array(dim=c(length(c(firstvar, secondchoise)),5,length(dists)), dimnames= list(c(firstvar,secondchoise),c('NMDS1',' NMDS2', 'R2','pval','dist'),dists*0.001))
-# takes some time ~40min
+second.possibilities <- rbind(corrs_mean[names(sig.cond)], corrs_meanP, sig.cond,vars.signif[names(sig.cond)])
+rownames(second.possibilities)<- c('Sp.corr','Pe.corr','Sig.after.Part.','Sig.before.Part.')
+print(second.possibilities)
 
-mdata <- space_restriction_on_mp_and_mc(mp= mp,mc=mc, fcoord  = fcoord, abovelat = 25, dist = mean(dists))
-ord <- metaMDS(mdata$mp)
-fit <- envfit(ord, mdata$mc[,c(firstvar,secondchoise)], perm = 99)
-dist.to.first.val <- as.matrix(dist(fit$vectors$arrows))[,firstvar]
-nmdsmat<- cbind(fit$vectors$arrows,fit$vectors$r,fit$vectors$pvals,dist.to.first.val)
+if (auto){
+  ### choosing the least correlated one
+  secondvar <- 'Tdjf'
+}
+outputvars <- list(secondvar,corrs_mean,sig.cond,rand_conditioned_array)
+names(outputvars) <- c('secondvar','corrs_mean','sig.cond','rand_conditioned_array')
+saveRDS(outputvars, file = paste0(basedrive,'/sirius/data/Processed_data/Var_select/selection_outs/', site,"_second_var_sel_outs_MIS2-4.Rdata"))
 
-outputvars <- list(firstvar,secondvar,nmdsmat,corrs_mean,sig.cond,vars.signif,that.are.significant,rand_conditioned_array,randtf.sigs)
-names(outputvars) <- c('firstvar','secondvar','nmdsmat','corrs_mean','sig.cond','vars.signif','that.are.significant')
-saveRDS(outputvars, file = paste0(basedrive,'/sirius/data/Processed_data/Var_select/selection_outs/', site,"_var_sel_outs_MIS2-4.Rdata"))
+
+
+# ###### NMDS
+# NOPE! it take too much time and doesn't converge!
+# array_NMDS <- array(dim=c(length(c(firstvar, secondchoise)),5,length(dists)), dimnames= list(c(firstvar,secondchoise),c('NMDS1',' NMDS2', 'R2','pval','dist'),dists*0.001))
+# # takes some time ~40min
+# 
+# mdata <- space_restriction_on_mp_and_mc(mp= mp,mc=mc, fcoord  = fcoord, abovelat = 25, dist = mean(dists))
+# ord <- metaMDS(mdata$mp, k=4)
+# fit <- envfit(ord, mdata$mc[,c(firstvar,secondchoise)], perm = 99)
+# dist.to.first.val <- as.matrix(dist(fit$vectors$arrows))[,firstvar]
+# finalmat<- cbind(fit$vectors$arrows,fit$vectors$r,fit$vectors$pvals,dist.to.first.val)
+
 
 
 

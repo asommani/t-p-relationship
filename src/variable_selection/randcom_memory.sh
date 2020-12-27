@@ -1,0 +1,1 @@
+Rscript /stacywork/sirius/src/variable_selection/stupidrandom_cond.R

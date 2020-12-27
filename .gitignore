@@ -31,6 +31,8 @@
 **/naturalearth
 **/pollenpcn-data
 **/nature_astronomy
+/data/Processed_data/Var_select/randtf
+
 sirius_folder_ordering_rules.txt
 .RData
 .Rhistory
