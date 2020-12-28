@@ -55,6 +55,8 @@ plot_wapls_cv_outputs <- function(besthbl,bestloo){
 #   return(rmse)
 # }
 
+
+##### to be corrected per h specific for each time and for MAT h=50km, check that is km!!
 Cvs_models <- function(vars, fcoord,site, h_cv, mod.clim, mod.poll, xd, MATmod=T, WAmod = T, WAPLSmod=T, extraname='',abovelat = 25){
   require(palaeoSig)
   require(rioja)

@@ -16,7 +16,7 @@ However, monthly values avaliable! Each 4,2,1 years (depending how back in time)
 Monthly surface temperature and precip from -120ka to 2380 year available. 10 years! (The simulation starts with December -121kyrs and ends with January 2390, yeas -118050 -118040 -118030 -118020 and -990 are missing from the simulation!
 
 
-Extract sim data averaging the 4 closest gridpoints
+Extract sim data averaging the closest gridpoints (less than 500km)
 
 ```{r}
 library(ncdf4)

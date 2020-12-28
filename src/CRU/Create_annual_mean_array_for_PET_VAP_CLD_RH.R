@@ -7,8 +7,9 @@
 basedrive = '/Users/annarella/Dropbox'
 #basedrive="/stacywork"
 source(paste0(basedrive,"/sirius/src/functions/plot_color_schemes.R"))
+source(paste0(basedrive,"/sirius/src/functions/CRU_funs.R"))
 
-#Script for obtianing:
+#Script that created:
 pet.annual <- readRDS(file=  paste0(basedrive,"/sirius/data/CRU/pet_annual_1901-2019.rds"))
 vap.annual <- readRDS(file=  paste0(basedrive,"/sirius/data/CRU/vap_annual_1901-2019.rds"))
 cld.annual <- readRDS(file=  paste0(basedrive,"/sirius/data/CRU/cld_annual_1901-2019.rds"))

@@ -10,7 +10,7 @@ basedrive = '/Users/annarella/Dropbox'
 plotdrive = paste0(basedrive,"/sirius/plots/CRU_plots")
 
 source(paste0(basedrive,"/sirius/src/functions/plot_color_schemes.R"))
-source(paste0(basedrive,"/sirius/src/CRU/CRU_funs.R"))
+source(paste0(basedrive,"/sirius/src/functions/CRU_funs.R"))
 library(ncdf4)
 library(raster) # package for raster manipulation
 library(rgdal) # package for geospatial analysis
