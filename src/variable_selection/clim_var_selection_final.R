@@ -51,7 +51,7 @@ miny = mis_transitions[2];maxy = mis_transitions[5]
 
 
 ########### site to analize:
-s <- 'MNT'
+s <- 'SHL'
 
 
 fp <- time_restriction(foss.poll[[s]], min.year = miny,max.year = maxy)
@@ -59,7 +59,7 @@ fcoord <- foss.meta[[s]]$coord
 mp <- modern.poll.db[[s]]
 mc <- modern.clim.db[[s]]
 dists <- seq(training_ranges[[s]][1],training_ranges[[s]][2], by=500)*1000
-
+dists
 ## load the randtf check
 load(file = paste0(basedrive,'/sirius/data/Processed_data/Var_select/randtf/', s,"_randomTF_MIS2-4.Rdata")) 
 grab_right <- as.character(round(dists*0.001,0))
@@ -110,12 +110,13 @@ if (is.null(that.are.significant)){print('no significant variables')} else{
   ###
   }
 }
+print(firstvar)
 print(firstthreesig)
 
 if (firstvar %in% Ts){
   secondchoise <- c(Ps )
 } else {secondchoise <- c(Ts)}
-
+print(secondchoise)
 
 relaxed.tot.signif <- colSums(boolarr0 <0.1)
 relaxed.that.are.significant <- sort(vars.signif[names(which(relaxed.tot.signif> floor(3*length(dists)/2)))])
@@ -132,8 +133,9 @@ print(secondvar_exists)
 
 outputvars <- list(MImost_significant,firstvar,secondvar_exists,firstthreesig, vars.signif,randtf.sigs,that.are.significant,relaxed.that.are.significant)
 names(outputvars) <- c('MImost_significant','firstvar','secondvar_exists','firstthreesig','vars.signif','randtf.sigs','that.are.significant','relaxed.that.are.significant')
+if(!file.exists(paste0(basedrive,'/sirius/data/Processed_data/Var_select/selection_outs/', s,"_first_var_sel_outs_MIS2-4.Rdata"))){
 saveRDS(outputvars, file = paste0(basedrive,'/sirius/data/Processed_data/Var_select/selection_outs/', s,"_first_var_sel_outs_MIS2-4.Rdata"))
-
+}
 ############### 2. spermman correlation
 corrs_array <- array(dim=c(length(firstvar),length(secondchoise),length(dists)), dimnames= list(firstvar,secondchoise,dists*0.001))
 for (d in seq(length(dists))){
@@ -146,7 +148,7 @@ secondchoise <-names(corrs_mean)[which(abs(corrs_mean) < 0.7)]
 print(secondchoise)
 ########################## 3. Cond. out
 
-if (file.exists( paste0(basedrive,'/sirius/data/Processed_data/Var_select/randtf/', s,"_conds/",s,"_cond_definitive_randomTF_MIS2-4.Rdata"))){
+if (file.exists( paste0(basedrive,'/sirius/data/Processed_data/Var_select/randtf/', s,"_conds/",s,"_cond_randomTF_MIS2-4.Rdata"))){
   load( paste0(basedrive,'/sirius/data/Processed_data/Var_select/randtf/', s,"_conds/",s,"_cond_definitive_randomTF_MIS2-4.Rdata"))
 } else {
   print('training condi. rand tf')

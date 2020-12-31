@@ -47,7 +47,7 @@ plist[[train]] <-  autoplot(modelstemp,secondchoise) +
   ggtitle(paste0(thedi*0.001,"km, WA, ", timelimits[1]*0.001,"-",timelimits[2]*0.001,"ka, n random: ",nrand))
 rm(modelstemp)
 gc()
-} else if (substrRight(train,2)=="S2"){
+} else if (substrRight(train,2)=="LS"){
   print(train)
   
   mask_dist <- (distGeo(coords[-3],cbind(mclim$Longitude,mclim$Latitude)) < thedi) & (mclim$Latitude >25)
@@ -87,9 +87,13 @@ gc()
   modelstemp <- randomTF(
     mp[mask_dist,mask_nonzeropoll], #modern pollen
     mclim[mask_dist,secondchoise], #modern climate
-    sqrt(fp[time_mask,]), #fossil pollen
+    fp[time_mask,], #fossil pollen
     fun = MAT ,ord = cca,
     n = nrand, condition = data.frame(rec1))
+        # Error with montichcio: it returns an empty model..... 
+        # maybe too much memory used? 
+        # is not working anymore....
+  
   rm(rec1)
   gc()
   
@@ -101,5 +105,5 @@ gc()
 }
 
 
-save(rand_conditioned_array,plist,file = paste0(basedrive,'/sirius/data/Processed_data/Var_select/randtf/', site,"_conds/",site,"_cond_randomTF_MIS2-4.Rdata"))
+save(rand_conditioned_array,plist,file = paste0(basedrive,'/sirius/data/Processed_data/Var_select/randtf/', s,"_conds/",s,"_cond_randomTF_MIS2-4.Rdata"))
 print('done')
