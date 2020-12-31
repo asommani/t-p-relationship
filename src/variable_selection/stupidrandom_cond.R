@@ -84,15 +84,13 @@ gc()
   rec1 <- predict(modfirst, fp[time_mask,])
   rm(modfirst)
   
+  ## the only way to make it work is to sqrt the pollen... otherwise it doesn't work
   modelstemp <- randomTF(
-    mp[mask_dist,mask_nonzeropoll], #modern pollen
+    sqrt(mp[mask_dist,mask_nonzeropoll]), #modern pollen
     mclim[mask_dist,secondchoise], #modern climate
-    fp[time_mask,], #fossil pollen
+    sqrt(fp[time_mask,]), #fossil pollen   ####
     fun = MAT ,ord = cca,
     n = nrand, condition = data.frame(rec1))
-        # Error with montichcio: it returns an empty model..... 
-        # maybe too much memory used? 
-        # is not working anymore....
   
   rm(rec1)
   gc()
@@ -104,6 +102,9 @@ gc()
   gc()
 }
 
-
 save(rand_conditioned_array,plist,file = paste0(basedrive,'/sirius/data/Processed_data/Var_select/randtf/', s,"_conds/",s,"_cond_randomTF_MIS2-4.Rdata"))
 print('done')
+
+
+
+

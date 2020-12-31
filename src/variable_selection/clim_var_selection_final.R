@@ -51,7 +51,7 @@ miny = mis_transitions[2];maxy = mis_transitions[5]
 
 
 ########### site to analize:
-s <- 'SHL'
+s <- 'MNT'
 
 
 fp <- time_restriction(foss.poll[[s]], min.year = miny,max.year = maxy)
@@ -186,7 +186,6 @@ for (i in seq(length(dists)-2)){
 }
 tot.signif <- colSums(boolarr <0.05)
 sig.cond <- colSums(rand_conditioned_array[,which(tot.signif> floor(3*length(dists)/2))])
-
 if (is.null(sig.cond)){print('no significant variables')} else {
   ##!!!!!
   print(paste0('Possible second variables: '))
@@ -210,9 +209,10 @@ print(second.possibilities)
 
 
   ### choosing the least correlated one
-  secondvar <-
+  #SHL: NA
+  #MNT: secondvar <- 'Tmam'
 
-outputvars <- list(secondvar,corrs_mean,sig.cond,rand_conditioned_array)
-names(outputvars) <- c('secondvar','corrs_mean','sig.cond','rand_conditioned_array')
+outputvars <- list(secondvar,corrs_mean,sig.cond,rand_conditioned_array,second.possibilities)
+names(outputvars) <- c('secondvar','corrs_mean','sig.cond','rand_conditioned_array','second.possibilities')
 saveRDS(outputvars, file = paste0(basedrive,'/sirius/data/Processed_data/Var_select/selection_outs/', s,"_second_var_sel_outs_MIS2-4.Rdata"))
 
