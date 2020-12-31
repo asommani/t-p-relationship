@@ -51,7 +51,7 @@ miny = mis_transitions[2];maxy = mis_transitions[5]
 
 
 ########### site to analize:
-s <- 'SHL'
+s <- 'MNT'
 
 
 fp <- time_restriction(foss.poll[[s]], min.year = miny,max.year = maxy)
@@ -59,6 +59,8 @@ fcoord <- foss.meta[[s]]$coord
 mp <- modern.poll.db[[s]]
 mc <- modern.clim.db[[s]]
 dists <- seq(training_ranges[[s]][1],training_ranges[[s]][2], by=500)*1000
+
+dists <- seq(training_ranges[[s]][1],3000, by=500)*1000
 
 ## load the randtf check
 load(file = paste0(basedrive,'/sirius/data/Processed_data/Var_select/randtf/', s,"_randomTF_MIS2-4.Rdata")) 
@@ -91,6 +93,7 @@ for (i in seq(length(dists)-2)){
 tot.signif <- colSums(boolarr0 <0.05)
 that.are.significant <- sort(vars.signif[names(which(tot.signif> floor(3*length(dists)/2)))])
 print(that.are.significant)
+
 #vars.signif1 <- colMeans(randtf.sigs)
 if (is.null(that.are.significant)){print('no significant variables')} else{
   if (names(which.min(that.are.significant)) == "MI"){

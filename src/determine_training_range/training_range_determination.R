@@ -26,7 +26,7 @@ miny = mis_transitions[2];maxy = mis_transitions[5]
 #First guesses for the range:
 training_ranges <- list()
 training_ranges[['SHL']]  <- c(1500,3500)
-training_ranges[['MNT']]  <- c(1500,2500)
+training_ranges[['MNT']]  <- c(1500,3000)
 training_ranges[['TUL']] <- c(2000,3500)
 training_ranges[['FAR']] <-c(1500,3500)
 training_ranges[['LIT']] <-c(1500,3500)
