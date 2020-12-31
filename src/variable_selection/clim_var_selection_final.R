@@ -3,8 +3,8 @@
 #gc() #free up memrory and report the memory usage.
 # Basedrive folder definition
 #basedrive="/mnt/ssh/dumbledore/stacywork"
-basedrive = '/Users/annarella/Dropbox'
-#basedrive="/stacywork"
+#basedrive = '/Users/annarella/Dropbox'
+basedrive="/stacywork"
 library(corrplot)
 library(geosphere)
 library(palaeoSig)
@@ -59,8 +59,6 @@ fcoord <- foss.meta[[s]]$coord
 mp <- modern.poll.db[[s]]
 mc <- modern.clim.db[[s]]
 dists <- seq(training_ranges[[s]][1],training_ranges[[s]][2], by=500)*1000
-
-dists <- seq(training_ranges[[s]][1],3000, by=500)*1000
 
 ## load the randtf check
 load(file = paste0(basedrive,'/sirius/data/Processed_data/Var_select/randtf/', s,"_randomTF_MIS2-4.Rdata")) 
