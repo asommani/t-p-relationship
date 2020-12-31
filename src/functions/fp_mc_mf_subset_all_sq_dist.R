@@ -103,6 +103,7 @@ sq_distances <- function(dist,mp,mc,fp,fcoord, min_year = 0,max_year = 100000,si
   
   fpdistances <- as.matrix(paldist2(allp[[1]][1:nmod,]/100,allp[[1]][(nmod+1):(nmod+nfos),]/100,dist.method="sq.chord"))/2
   mediantop10 <- apply(fpdistances,2,first10)
+  names(mediantop10) <- rownames(fp)
   
 
   if (do.plot){
@@ -110,7 +111,6 @@ sq_distances <- function(dist,mp,mc,fp,fcoord, min_year = 0,max_year = 100000,si
 }
   if(return.out){
     
-    names(mediantop10) <- rownames(fp)
     dataout <- list(mediantop10,mpquantiles)
     names(dataout) <- c('mediantop10','mpquantiles')
     
@@ -119,20 +119,26 @@ sq_distances <- function(dist,mp,mc,fp,fcoord, min_year = 0,max_year = 100000,si
 
   }
 
-
 plot_sq <- function(mediantop10, mpquantiles, cexi,site_code,dist){
-  t <- as.numeric(names(mediantop10))
-  plot(t, mediantop10, xlim = rev(range(t)), ylim=c(0:1), ylab = 'Sq.chord/2',xlab='ka BP',cex.lab=cexi)
-  abline(h=mpquantiles[1],lty=5)
-  text(max(t)-2, y=mpquantiles[1]+0.02, labels = '5%', cex = cexi)
-  text(max(t)-2, y=mpquantiles[2]+0.02, labels = '10%', cex = cexi)
+  t <- as.numeric(names(mediantop10))*0.001
+  plot(t, mediantop10, xlim = rev(range(t)), ylim=c(0:1), ylab = '',xlab='',cex.axis = cexi*1.4)
+  mtext('Sq.chord/2', side = 2, cex = cexi, 2.7)
+  mtext('ka BP', side = 1, cex = cexi,2.6)
+  
+  
+  abline(h=mpquantiles[1],lty=5,col='blue3')
+  text(max(t)-2, y=mpquantiles[1]-0.03, labels = '5%', cex = cexi, col='blue3')
+  abline(h=mpquantiles[2],lty=1,col='blue') #5
+  text(max(t)-2, y=mpquantiles[2]+0.03, labels = '10%', cex = cexi,col='blue')
+  
   #text(max(t)-2, y=mpquantiles[3]+0.02, labels = '20%', cex = cexi)
-  abline(h=mpquantiles[2],lty=1) #5
   #abline(h=mpquantiles[3],lty=1)
   
-  abline(h=mean(mediantop10),lty=3, col='maroon')
-  legend('topleft',legend = paste0(site_code,' ',dist,' km'),bty = 'n', cex=cexi)
+  abline(h=mean(mediantop10),lty=3, col='red')
+  legend('topleft',legend = paste0(site_code,' ',dist,' km'),bty = 'n', cex=cexi*1.4)
 }
+
+
 
 first10<- function(x){
   first10closest <- sort(x)[1:10]

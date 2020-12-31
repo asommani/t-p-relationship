@@ -1,0 +1,165 @@
+---
+title: "Add MI to modern pollen databases"
+output: html_notebook
+---
+
+Add the moisture index in the datasets
+```{r}
+#rm(list = ls(all.names = TRUE)) #will clear all objects including hidden objects.
+#gc() #free up memrory and report the memory usage.
+# Basedrive folder definition
+#basedrive="/mnt/ssh/dumbledore/stacywork"
+basedrive = '/Users/annarella/Dropbox'
+#basedrive="/stacywork"
+library(geosphere)
+```
+```{r functions defined}
+get.closest.loc.index <- function(mc,sigla,basedrive, set_of_not_NAs_CRU_points){ 
+  #return indexes of the closest set_of_NAs_CRU_points for the modern site
+if (file.exists(paste0(basedrive,'/sirius/datasets/Modern_climates/CRU/T-P-vap-Pet_1901-2019/closest_indexes_',sigla,'.rds'))){
+index.closest <- readRDS(file= paste0(basedrive,'/sirius/datasets/Modern_climates/CRU/T-P-vap-Pet_1901-2019/closest_indexes_',sigla,'.rds'))
+return(index.closest)
+} else {
+mcpoints <- as.matrix(cbind(mc$Longitude, mc$Latitude))
+dim(mcpoints)[1]
+index.closest <- rep(NA,dim(mcpoints)[1])
+for (p in seq(dim(mcpoints)[1])){
+  if (p %% 200 == 0){
+  print(p)
+  }
+  index.closest[p] <- which.min(distGeo(mcpoints[p,], set_of_not_NAs_CRU_points))
+}
+saveRDS(index.closest, file= paste0(basedrive,'/sirius/datasets/Modern_climates/CRU/T-P-vap-Pet_1901-2019/closest_indexes_',sigla,'.rds'))
+return(index.closest)
+}
+}
+
+
+get.MI.values.for.modern.pollen <- function(mc, set_of_not_NAs_CRU_points, index.closest, minyear_climatology=1961,maxyear_climatology=1990){
+  #minyear_climatology=1961;maxyear_climatology=1990
+  #minyear_climatology=1901;maxyear_climatology=2019
+  miny <- minyear_climatology - 1900
+  maxy <- maxyear_climatology - 1900
+  MI.locations.years <- array(dim = c(dim(mc)[1],length(miny:maxy)))
+  for (s in seq(dim(mc)[1])){
+  MI.locations.years[s,] <- MI.annual[as.character(set_of_not_NAs_CRU_points[index.closest[s],1]),as.character(set_of_not_NAs_CRU_points[index.closest[s],2]),miny:maxy]
+  }
+  MIs <- rowMeans(MI.locations.years, na.rm = T)
+  return(MIs)
+  }
+```
+```
+library(maps)
+
+plot(c(-180, 180), c(-85,85), type = "n", xlab="longitude", ylab="latitude [°N]", main="check NA")
+map(database = "world", add = TRUE, col = "black", interior = FALSE)
+
+points(set_of_not_NAs_CRU_points[index.closest_CAO,1],set_of_not_NAs_CRU_points[index.closest_CAO,2], col = 'red')
+
+#points(CAO_climate$Longitude[which(is.na(MIs))],CAO_climate$Latitude[which(is.na(MIs))], col = 'red')
+
+#points(set_of_CRU_points[index.closest,1],set_of_CRU_points[index.closest,2], col = 'blue')
+#points(CAO_climate$Longitude,CAO_climate$Latitude, col = 'red')
+#View(CAO_climate[ which(set_of_CRU_points[index.closest,1]<0),])
+```
+do load and change:
+
+NAMPD_climate <- add MI
+NAMPD_prc
+
+CAO_climate <- add MI
+CAO_prc
+
+EMPD_climate_meta -> rename `EMPD_climate` & add MI
+EMPD_prc
+
+
+```{r}
+
+#SHL
+load(paste0(basedrive, "/sirius/data/Processed_data/Pollen_calibation_fossil/SHL_moderndata_no_MI.RData"))
+
+#MNT
+load(paste0(basedrive, "/sirius/datasets/MNT-EMPD_data_for_reconstructions/MNT_moderndata.RData"))
+load("/Users/annarella/OneDrive/STACY_Tesi/sirius/datasets/MNT-EMPD_data_for_reconstructions/MNT_modernclimate.Rdata")
+EMPD_climate <- EMPD_climate_meta 
+rm(EMPD_climate_meta)
+#NAMPD
+load(paste0(basedrive, "/sirius/datasets/ACER_NAMPD_reconstructions/NAMPD_for_reconstruciton.RData"))
+load(paste0(basedrive, "/sirius/datasets/ACER_NAMPD_reconstructions/FAR_data_for_reconstruciton.RData"))
+load(paste0(basedrive, "/sirius/datasets/ACER_NAMPD_reconstructions/LIT_data_for_reconstruciton.RData"))
+load(paste0(basedrive, "/sirius/datasets/ACER_NAMPD_reconstructions/TUL_data_for_reconstruciton.RData"))
+```
+```
+#cruelev <- read.table(paste0(basedrive,'/sirius/datasets/Modern_climates/crudata_ten_mins/grid_10min_elv.dat'))
+#colnames(cruelev) <- c('Latitude','Longitude','Elevation')
+#latitude, longitude, 12 monthly means of precip, 12 monthly CVs of precip (Coefficient of Variation)
+cruprecip <- read.table(paste0(basedrive,'/sirius/datasets/Modern_climates/crudata_ten_mins/grid_10min_pre.dat'))
+colnames(cruprecip) <- c('Latitude','Longitude','Pjan','Pfeb','Pmar','Papr','Pmay','Pjun','Pjul','Paug','Psep','Poct','Pnov','Pdec',paste0('CV ',c('Pjan','Pfeb','Pmar','Papr','Pmay','Pjun','Pjul','Paug','Psep','Poct','Pnov','Pdec')))
+#Temperature
+#latitutde, longitude, 12 monthly values
+crutemp <- read.table(paste0(basedrive,'/sirius/datasets/Modern_climates/crudata_ten_mins/grid_10min_tmp.dat'))
+colnames(crutemp) <- c('Latitude','Longitude','Tjan','Tfeb','Tmar','Tapr','Tmay','Tjun','Tjul','Taug','Tsep','Toct','Tnov','Tdec')
+```
+
+# ADD MI to NAMPD EMPD and CAO
+```{r}
+MI.annual <- readRDS(file=  paste0(basedrive,"/sirius/data/CRU/MI_annual_1901-2019.rds"))
+lon <- dimnames(MI.annual)[[1]]
+lat <- dimnames(MI.annual)[[2]]
+#set_of_CRU_points <- as.matrix(data.frame(lon = rep(as.numeric(lon), each = length(lat)), lat = rep(as.numeric(lat), length(lon))))
+minyear_climatology <- 1961
+maxyear_climatology <- 1990
+miny <- minyear_climatology - 1900
+maxy <- maxyear_climatology - 1900
+
+MImeans <- apply(MI.annual[,,miny:maxy],c(1,2),mean,na.rm=T)
+notNAS <- which(!is.na(MImeans), arr.ind = T)
+set_of_not_NAs_CRU_points <- array(dim=c(length(notNAS),2), dimnames = list(c(),c('lon','lat')))
+for (i in seq(dim(notNAS)[1])){
+set_of_not_NAs_CRU_points[i,1] <- as.numeric(lon[notNAS[i,1]])
+set_of_not_NAs_CRU_points[i,2] <-as.numeric(lat[notNAS[i,2]])
+}
+```
+
+```{r}
+print('CAO')
+index.closest_CAO <- get.closest.loc.index(mc = CAO_climate,sigla = 'CAO',basedrive = basedrive,set_of_not_NAs_CRU_points=set_of_not_NAs_CRU_points)
+
+print('EMPD')
+index.closest_EMPD <- get.closest.loc.index(mc = EMPD_climate,sigla = 'EMPD',basedrive = basedrive,set_of_not_NAs_CRU_points=set_of_not_NAs_CRU_points)
+
+print('NAMPD')
+index.closest_NAMPD <- get.closest.loc.index(mc = NAMPD_climate,sigla = 'NAMPD',basedrive = basedrive,set_of_not_NAs_CRU_points=set_of_not_NAs_CRU_points)
+```
+```
+#check
+sum(is.na(index.closest_CAO))==0
+length(index.closest_CAO) == dim(CAO_climate)[1]
+sum(is.na(index.closest_EMPD))==0
+length(index.closest_EMPD) == dim(EMPD_climate)[1]
+sum(is.na(index.closest_NAMPD))==0
+length(index.closest_NAMPD) == dim(NAMPD_climate)[1]
+```
+
+```{r}
+CAO_climate$MI <- get.MI.values.for.modern.pollen(mc=CAO_climate,index.closest = index.closest_CAO, set_of_not_NAs_CRU_points =set_of_not_NAs_CRU_points)
+sum(is.na(CAO_climate$MI))==0
+
+EMPD_climate$MI <- get.MI.values.for.modern.pollen(mc=EMPD_climate,index.closest = index.closest_EMPD, set_of_not_NAs_CRU_points =set_of_not_NAs_CRU_points)
+sum(is.na(EMPD_climate$MI))==0
+
+NAMPD_climate$MI <- get.MI.values.for.modern.pollen(mc=NAMPD_climate,index.closest = index.closest_NAMPD, set_of_not_NAs_CRU_points =set_of_not_NAs_CRU_points)
+sum(is.na(NAMPD_climate$MI))==0
+```
+
+
+```{r}
+save(CAO_climate,CAO_prc, file= 
+paste0(basedrive, "/sirius/data/Processed_data/Pollen_calibation_fossil/CAO_for_reconstruciton.Rdata"))
+
+save(EMPD_climate,EMPD_prc, file= paste0(basedrive, "/sirius/data/Processed_data/Pollen_calibation_fossil/EMPD_for_reconstruciton.Rdata"))
+
+save(NAMPD_climate,NAMPD_prc,file= paste0(basedrive, "/sirius/data/Processed_data/Pollen_calibation_fossil/NAMPD_for_reconstruciton.RData"))
+```
+

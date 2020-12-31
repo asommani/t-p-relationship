@@ -24,12 +24,8 @@ if (!file.exists(plotsdir)){
 ```{r reconstruction data, include=FALSE}
 load(paste0(basedrive, "/sirius/datasets/MNT-EMPD_data_for_reconstructions/MNT_moderndata.RData"))
 
-load(paste0(basedrive, "/sirius/data/Processed_data/Pollen_calibation_fossil/SHL_moderndata.RData"))
-SHL_foss.time <- foss.time
-SHL_prc <- foss.poll
-CAO_climate <- mod.clim
-CAO_prc <- mod.poll
-rm(mod.poll.meta,mod.poll,foss.poll,foss.time,mod.clim)
+load(paste0(basedrive, "/sirius/data/Processed_data/Pollen_calibation_fossil/SHL_moderndata_no_MI.RData"))
+
 load(paste0(basedrive, "/sirius/datasets/ACER_NAMPD_reconstructions/NAMPD_for_reconstruciton.RData"))
 load(paste0(basedrive, "/sirius/datasets/ACER_NAMPD_reconstructions/FAR_data_for_reconstruciton.RData"))
 load(paste0(basedrive, "/sirius/datasets/ACER_NAMPD_reconstructions/LIT_data_for_reconstruciton.RData"))
@@ -101,7 +97,7 @@ return(array_filters)
 ```{r, fig.width=12}
 #pdf(paste0(plotsdir,"/map_of_sites.pdf"),bg= "transparent", width = 14, height = 5.8)
 source(file= paste0(projectdir,"/src/mapofsites.R"))
-abline(h=25)
+#abline(h=25)
 #dev.off()
 ```
 ### AP timeseries

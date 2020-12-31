@@ -1,0 +1,209 @@
+---
+title: "Add modern values meta to fossil pollen"
+output: html_notebook
+---
+
+
+```{r}
+#rm(list = ls(all.names = TRUE)) #will clear all objects including hidden objects.
+#gc() #free up memrory and report the memory usage.
+# Basedrive folder definition
+#basedrive="/mnt/ssh/dumbledore/stacywork"
+basedrive = '/Users/annarella/Dropbox'
+#basedrive="/stacywork"
+library(geosphere)
+
+```
+
+```{r}
+# meta: 
+# list with
+# 1 coord
+# 2 distance to modern sites
+# 3 ISR
+# 4 taxa is mapped (bool)
+# 5 modern_climate   (matrix wth 5 columns: (mean, sd,1qurt,3qurt,median), and as rows all fo the climate variables)
+
+do.meta.for.site <- function(sigla,fp,Extracted_var_sites, fcordinate,modern.clim.db,modern.poll.db,minyear_climatology = 1961,maxyear_climatology = 1990){
+s <- sigla
+
+
+miny <- minyear_climatology - 1900
+maxy <- maxyear_climatology - 1900
+
+climate_variables <-  c("MI","Tann","Pann","Tdjf","Pdjf","Tmam","Pmam","Tjja","Pjja","Tson","Pson","MTWA","MPWA","MTCO","MPCO","MTWT","MPWT","MTDR","MPDR", "Tjan",  "Tfeb"   ,   "Tmar"    ,  "Tapr"    ,  "Tmay"    , "Tjun"  ,   "Tjul" ,   "Taug" ,"Tsep",    "Toct"  ,   "Tnov"   ,   "Tdec",'Pjan','Pfeb','Pmar','Papr','Pmay','Pjun','Pjul','Paug','Psep','Poct','Pnov','Pdec')
+
+monthsnames <- c("jan","feb" ,"mar","apr","may" ,"jun","jul" ,"aug", "sep"  , "oct"  ,  "nov"   ,"dec")
+
+
+
+foss_meta <- list()
+
+foss_meta$coord <- fcordinate[[s]]
+foss_meta$dists.from.mod.poll <- distGeo(fcordinate[[s]][-3], cbind(modern.clim.db[[s]]$Longitude,modern.clim.db[[s]]$Latitude))
+foss_meta$ISR <- as.numeric(rownames(fp))[-1]-as.numeric(rownames(fp)[-c(length(rownames(fp)))])
+foss_meta$taxa.in.modern.db <- colnames(fp) %in% colnames(modern.poll.db[[s]])
+
+
+
+#modern.clim.var.at.fossil.site <- array(dim = c(length(climate_variables),2),dimnames = list(climate_variables,c('mean','sd')))
+modern.clim.var.at.fossil.site <- array(dim = c(length(climate_variables),5),dimnames = list(climate_variables,c('mean','sd','1st_Qu','3rd_Qu','median')))
+
+for (v in c("MI","Tann","Pann","Tdjf","Pdjf","Tjja","Pjja","Tmam","Pmam","Tson","Pson")){
+#modern.clim.var.at.fossil.site[v,'mean'] <- mean(Extracted_var_sites[[v]][s,miny:maxy])
+modern.clim.var.at.fossil.site[v,'sd'] <- sd(Extracted_var_sites[[v]][s,miny:maxy])
+modern.clim.var.at.fossil.site[v,c('mean','1st_Qu','3rd_Qu','median')] <- summary(Extracted_var_sites[[v]][s,miny:maxy])[c(4,2,5,3)]
+}
+
+for (m in c(1:12)){
+month <- monthsnames[m]
+#print(names(Extracted_var_sites[['Tmonth']][s,(miny:maxy*12-12+m)]))
+for (v in c('T','P')){
+#modern.clim.var.at.fossil.site[paste0(v,month) ,'mean'] <- mean(Extracted_var_sites[[ paste0(v,'month')]][s,(miny:maxy*12-12+m)])
+modern.clim.var.at.fossil.site[paste0(v,month) ,c('mean','1st_Qu','3rd_Qu','median')] <- summary(Extracted_var_sites[[ paste0(v,'month')]][s,(miny:maxy*12-12+m)])[c(4,2,5,3)]
+modern.clim.var.at.fossil.site[paste0(v,month),'sd'] <- sd(Extracted_var_sites[[paste0(v,'month')]][s,(miny:maxy*12-12+m)])
+}
+}
+
+particulary <- c("MTWA","MPWA","MTCO","MPCO","MTWT","MPWT","MTDR","MPDR")
+Ts <- paste0('T',monthsnames)
+Ps <- paste0('P',monthsnames)
+
+v <- 'MTWA'
+modern.clim.var.at.fossil.site[v,] <- modern.clim.var.at.fossil.site[Ts,][which.max(modern.clim.var.at.fossil.site[Ts,1]),]
+v <- 'MTCO'
+modern.clim.var.at.fossil.site[v,] <- modern.clim.var.at.fossil.site[Ts,][which.min(modern.clim.var.at.fossil.site[Ts,1]),]
+v <- 'MPWT'
+modern.clim.var.at.fossil.site[v,] <- modern.clim.var.at.fossil.site[Ps,][which.max(modern.clim.var.at.fossil.site[Ps,1]),]
+v <- 'MPDR'
+modern.clim.var.at.fossil.site[v,] <- modern.clim.var.at.fossil.site[Ps,][which.min(modern.clim.var.at.fossil.site[Ps,1]),]
+v <- 'MPWA'
+modern.clim.var.at.fossil.site[v,] <- modern.clim.var.at.fossil.site[Ps,][which.max(modern.clim.var.at.fossil.site[Ts,1]),]
+v <- 'MPCO'
+modern.clim.var.at.fossil.site[v,] <- modern.clim.var.at.fossil.site[Ps,][which.min(modern.clim.var.at.fossil.site[Ts,1]),]
+v <- 'MTWT'
+modern.clim.var.at.fossil.site[v,] <- modern.clim.var.at.fossil.site[Ts,][which.max(modern.clim.var.at.fossil.site[Ps,1]),]
+v <- 'MTDR'
+modern.clim.var.at.fossil.site[v,] <- modern.clim.var.at.fossil.site[Ts,][which.min(modern.clim.var.at.fossil.site[Ps,1]),]
+
+foss_meta$modern.clim.var.at.fossil.site <- modern.clim.var.at.fossil.site
+return(foss_meta)
+}
+```
+
+do load and change:
+
+FAR_foss.time
+FAR_prc
+FAR_meta <- add uncertainties in the modern variables value
+
+LIT_foss.time
+LIT_prc
+LIT_meta <- add uncertainties in the modern variables value
+
+TUL_foss.time
+TUL_prc
+TUL_meta <- add uncertainties in the modern variables value
+
+SHL_foss.time
+SHL_prc
+cood_SHL → create `SHL_meta` and also add uncertainties in the modern variables value
+
+MNT_foss.time
+MNT_prc
+Monticchio -> rename `MNT_meta`, add coordinate, and uncertainties in the modern variables value
+```{r}
+#SHL
+load(paste0(basedrive, "/sirius/data/Processed_data/Pollen_calibation_fossil/SHL_moderndata_no_MI.RData"))
+rm(CAO_climate, CAO_prc)
+
+#MNT
+load(paste0(basedrive, "/sirius/datasets/MNT-EMPD_data_for_reconstructions/MNT_moderndata.RData"))
+load("/Users/annarella/OneDrive/STACY_Tesi/sirius/datasets/MNT-EMPD_data_for_reconstructions/MNT_modernclimate.Rdata")
+rm(EMPD_climate_meta, EMPD_prc)
+#NA
+load(paste0(basedrive, "/sirius/datasets/ACER_NAMPD_reconstructions/FAR_data_for_reconstruciton.RData"))
+load(paste0(basedrive, "/sirius/datasets/ACER_NAMPD_reconstructions/LIT_data_for_reconstruciton.RData"))
+load(paste0(basedrive, "/sirius/datasets/ACER_NAMPD_reconstructions/TUL_data_for_reconstruciton.RData"))
+```
+```{r}
+### Newly made:
+load(file= paste0(basedrive, "/sirius/data/Processed_data/Pollen_calibation_fossil/CAO_for_reconstruciton.Rdata"))
+load(file= paste0(basedrive, "/sirius/data/Processed_data/Pollen_calibation_fossil/EMPD_for_reconstruciton.Rdata"))
+load(file= paste0(basedrive, "/sirius/data/Processed_data/Pollen_calibation_fossil/NAMPD_for_reconstruciton.RData"))
+
+sites <- c('SHL','MNT','TUL','FAR','LIT')
+modern.clim.db <- list(CAO_climate,EMPD_climate,NAMPD_climate,NAMPD_climate,NAMPD_climate)
+rm(CAO_climate,EMPD_climate,NAMPD_climate)
+names(modern.clim.db) <- sites
+modern.poll.db <- list(CAO_prc,EMPD_prc,NAMPD_prc,NAMPD_prc,NAMPD_prc)
+rm(CAO_prc,EMPD_prc,NAMPD_prc)
+names(modern.poll.db) <- sites
+
+coord_MNT <- c(15.605,40.931,656)
+coord_SHL <- c(126.6,42.2833,797)
+coord_TUL <- c(-81.504,27.586, 36) #lon, lat, elevation
+coord_LIT <- c(-123.584,44.168, 217)
+coord_FAR <- c(-122.519,45.886, 200)
+fcordinate <- list(coord_SHL,coord_MNT,coord_TUL,coord_FAR,coord_LIT)
+rm(coord_FAR,coord_LIT,coord_MNT,coord_SHL,coord_TUL)
+names(fcordinate) <- sites
+```
+
+# Create meta
+
+meta: 
+list with
+1 coord
+2 distance to modern sites
+3 ISR
+4 taxa is mapped (bool)
+ 5 modern_climate   (matrix wth 5 columns: (mean, sd,1qurt,3qurt,median), and as rows all fo the climate variables)
+```{r}
+Extracted_var_sites <- readRDS(paste0(basedrive,'/sirius/datasets/Modern_climates/CRU/T-P-vap-Pet_1901-2019/Monthly_tmp_pre_and_annual_MI_for_fossil_sites_1901-2019.rds'))
+```
+
+Choosing the climatology between 1961 an 1990
+```{r}
+minyear_climatology <- 1961
+maxyear_climatology <- 1990
+```
+
+```{r}
+
+SHL_meta<- do.meta.for.site(sigla = 'SHL',fp= SHL_prc ,
+                            
+                 Extracted_var_sites = Extracted_var_sites, fcordinate=fcordinate,    modern.clim.db=modern.clim.db, modern.poll.db=modern.poll.db, minyear_climatology = minyear_climatology,maxyear_climatology = maxyear_climatology)
+
+
+MNT_meta<- do.meta.for.site(sigla = 'MNT',fp= MNT_prc ,
+                            
+                 Extracted_var_sites = Extracted_var_sites, fcordinate=fcordinate,    modern.clim.db=modern.clim.db, modern.poll.db=modern.poll.db, minyear_climatology = minyear_climatology,maxyear_climatology = maxyear_climatology)
+
+
+TUL_meta<- do.meta.for.site(sigla = 'TUL',fp= TUL_prc ,
+                            
+                 Extracted_var_sites = Extracted_var_sites, fcordinate=fcordinate,    modern.clim.db=modern.clim.db, modern.poll.db=modern.poll.db, minyear_climatology = minyear_climatology,maxyear_climatology = maxyear_climatology)
+
+
+FAR_meta<- do.meta.for.site(sigla = 'FAR',fp= FAR_prc ,
+                            
+                 Extracted_var_sites = Extracted_var_sites, fcordinate=fcordinate,    modern.clim.db=modern.clim.db, modern.poll.db=modern.poll.db, minyear_climatology = minyear_climatology,maxyear_climatology = maxyear_climatology)
+
+
+LIT_meta<- do.meta.for.site(sigla = 'LIT',fp= LIT_prc ,
+                            
+                 Extracted_var_sites = Extracted_var_sites, fcordinate=fcordinate,    modern.clim.db=modern.clim.db, modern.poll.db=modern.poll.db, minyear_climatology = minyear_climatology,maxyear_climatology = maxyear_climatology)
+```
+
+```{r}
+save(SHL_foss.time,SHL_prc,SHL_meta, file= paste0(basedrive, "/sirius/data/Processed_data/Pollen_calibation_fossil/SHL_for_reconstruciton.Rdata"))
+
+save(MNT_foss.time,MNT_prc,MNT_meta, file= paste0(basedrive, "/sirius/data/Processed_data/Pollen_calibation_fossil/MNT_for_reconstruciton.Rdata"))
+
+save(TUL_foss.time,TUL_prc,TUL_meta, file= paste0(basedrive, "/sirius/data/Processed_data/Pollen_calibation_fossil/TUL_for_reconstruciton.RData"))
+
+save(FAR_foss.time,FAR_prc,FAR_meta, file= paste0(basedrive, "/sirius/data/Processed_data/Pollen_calibation_fossil/FAR_for_reconstruciton.RData"))
+
+save(LIT_foss.time,LIT_prc,LIT_meta, file= paste0(basedrive, "/sirius/data/Processed_data/Pollen_calibation_fossil/LIT_for_reconstruciton.RData"))
+```

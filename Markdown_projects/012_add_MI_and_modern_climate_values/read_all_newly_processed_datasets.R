@@ -1,0 +1,37 @@
+### LOAD all off the final datasets
+#rm(list = ls(all.names = TRUE)) #will clear all objects including hidden objects.
+#gc() #free up memrory and report the memory usage.
+# Basedrive folder definition
+#basedrive="/mnt/ssh/dumbledore/stacywork"
+#basedrive = '/Users/annarella/Dropbox'
+#basedrive="/stacywork"
+
+load(file= paste0(basedrive, "/sirius/data/Processed_data/Pollen_calibation_fossil/CAO_for_reconstruciton.Rdata"))
+load(file= paste0(basedrive, "/sirius/data/Processed_data/Pollen_calibation_fossil/EMPD_for_reconstruciton.Rdata"))
+load(file= paste0(basedrive, "/sirius/data/Processed_data/Pollen_calibation_fossil/NAMPD_for_reconstruciton.RData"))
+
+sites <- c('SHL','MNT','TUL','FAR','LIT')
+modern.clim.db <- list(CAO_climate,EMPD_climate,NAMPD_climate,NAMPD_climate,NAMPD_climate)
+rm(CAO_climate,EMPD_climate,NAMPD_climate)
+names(modern.clim.db) <- sites
+
+modern.poll.db <- list(CAO_prc,EMPD_prc,NAMPD_prc,NAMPD_prc,NAMPD_prc)
+rm(CAO_prc,EMPD_prc,NAMPD_prc)
+names(modern.poll.db) <- sites
+
+load(file= paste0(basedrive, "/sirius/data/Processed_data/Pollen_calibation_fossil/SHL_for_reconstruciton.Rdata"))
+load(file= paste0(basedrive, "/sirius/data/Processed_data/Pollen_calibation_fossil/MNT_for_reconstruciton.Rdata"))
+load(file= paste0(basedrive, "/sirius/data/Processed_data/Pollen_calibation_fossil/TUL_for_reconstruciton.RData"))
+load(file= paste0(basedrive, "/sirius/data/Processed_data/Pollen_calibation_fossil/FAR_for_reconstruciton.RData"))
+load(file= paste0(basedrive, "/sirius/data/Processed_data/Pollen_calibation_fossil/LIT_for_reconstruciton.RData"))
+rm(SHL_foss.time,MNT_foss.time,TUL_foss.time,FAR_foss.time,LIT_foss.time)
+
+foss.poll <- list(SHL_prc,MNT_prc,TUL_prc,FAR_prc,LIT_prc)
+rm(SHL_prc,MNT_prc,TUL_prc,FAR_prc,LIT_prc)
+names(foss.poll) <- sites
+
+foss.meta <- list(SHL_meta,MNT_meta,TUL_meta,FAR_meta,LIT_meta)
+rm(SHL_meta,MNT_meta,TUL_meta,FAR_meta,LIT_meta)
+names(foss.meta) <- sites
+
+

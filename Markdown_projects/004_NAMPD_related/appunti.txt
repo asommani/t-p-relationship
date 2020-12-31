@@ -1,2 +1,4 @@
 NAMPD_plants_names.xlsx
 as found in the Table1 of the METADATA sheet in whitmoreetal2005_v1-8.xls
+
+http://www.lpc.uottawa.ca/data/modern/

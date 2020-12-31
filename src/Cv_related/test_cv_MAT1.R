@@ -1,3 +1,5 @@
+### script of video on MAT
+
 library(rioja)
 library(palaeoSig)
 library(sp)
@@ -10,6 +12,7 @@ h_cv <- 678.5
 basedrive = '/Users/annarella/Dropbox'
 source(paste0(basedrive,'/sirius/src/functions/fp_mc_mf_subset_all_sq_dist.R'))
 source(paste0(basedrive,'/sirius/src/functions/Cvs_models.R'))
+source(paste0(basedrive,'/sirius/src/functions/analogs.R'))
 
 load(paste0(basedrive, "/sirius/datasets/SHL_Cao_reconstructions/SHL_moderndata.RData"))
 
