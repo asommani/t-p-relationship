@@ -6,7 +6,7 @@ time_restriction <- function(fp, min.year=NA, max.year=NA){
   return(fp)
   }
   
-space_restriction_on_mp_and_mc <- function(mp,mc, fcoord, dist=20000,abovelat = 0, belowlat = 90, abovelon= -180, belowlon = 180){
+space_restriction_on_mp_and_mc <- function(mp,mc, fcoord, dist=20000,abovelat = 25, belowlat = 90, abovelon= -180, belowlon = 180){
   require(geosphere)
   mask_distance <- distGeo(fcoord[-3],cbind(mc$Longitude,mc$Latitude)) < (dist*1e+3)
   lats_restrictions <- mc$Latitude >=abovelat & mc$Latitude <= belowlat

@@ -77,7 +77,7 @@ lines(mcirc$x,mcirc$y,col="magenta",lwd=linewd)
 lines(mycirc(c(LIT_meta[[1]][1],LIT_meta[[1]][2]),1500*1000),col="magenta",lwd=linewd)
 
 
-mcirc <- mycirc(c(TUL_meta[[1]][1],TUL_meta[[1]][2]),3500*1000)
+mcirc <- mycirc(c(TUL_meta[[1]][1],TUL_meta[[1]][2]),3000*1000)
 mask <- mcirc$y < 19.5
 mcirc$y[mask] <-NA
 lines(mcirc$x,mcirc$y,col="orange",lwd=linewd)
@@ -92,7 +92,7 @@ lines(mcirc$x,mcirc$y,col="orange",lwd=linewd)
 
 legend(x=-165,y=119,cex = cexi, legend = c("Fargher Lake","Little Lake","Lake Tulane","Lago Grande di Monticchio","Sihailongwan"), col = c("maroon","magenta","orange","yellow","red"), pch  = c(9,4,7,3,12), bty='n')
 
-legend(x=-50,y=119, cex = cexi,legend = c("3500-1500 km from Fargher Lake","3500-1500 km from Little Lake","3500-2000 km from Lake Tulane","3000-1500 km from Lago Grande di Monticchio","3500-1500 km from Sihailongwan"), col = c("maroon","magenta","orange","yellow","red"), lty  = 1, bty='n')
+legend(x=-50,y=119, cex = cexi,legend = c("3500-1500 km from Fargher Lake","3500-1500 km from Little Lake","3000-2000 km from Lake Tulane","3000-1500 km from Lago Grande di Monticchio","3500-1500 km from Sihailongwan"), col = c("maroon","magenta","orange","yellow","red"), lty  = 1, bty='n')
 #legend("top", legend = c("Fargher Lake","Little Lake","Lake Tulane","Lago Grande di Monticchio","NAMPD samples (North American Modern Pollen Database)","EMPD samples (European Modern Pollen Database"), col = c("maroon","magenta","orange","yellow","gray10","gray10"), pch  = c(9,4,7,3,5,1), bty='n')
 legend(x=95,y=119,cex = cexi, legend = c("NAMPD samples","EMPD samples","Cao et al. + Siberia expanded"), col = c("gray10","gray10","gray10"), pch  = c(5,1,2), bty='n')
 dev.off()

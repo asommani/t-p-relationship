@@ -51,15 +51,16 @@ miny = mis_transitions[2];maxy = mis_transitions[5]
 
 
 ########### site to analize:
-s <- 'MNT'
-
+for (s in sites){
 
 fp <- time_restriction(foss.poll[[s]], min.year = miny,max.year = maxy)
 fcoord <- foss.meta[[s]]$coord
 mp <- modern.poll.db[[s]]
 mc <- modern.clim.db[[s]]
 dists <- seq(training_ranges[[s]][1],training_ranges[[s]][2], by=500)*1000
-dists
+if (s=='TUL'){
+  dists <- c(2000,2500)*1000
+}
 ## load the randtf check
 load(file = paste0(basedrive,'/sirius/data/Processed_data/Var_select/randtf/', s,"_randomTF_MIS2-4.Rdata")) 
 grab_right <- as.character(round(dists*0.001,0))
@@ -89,9 +90,12 @@ for (i in seq(length(dists)-2)){
   boolarr0 <- rbind(boolarr0, randtf.sigs[length(trainedmodels),])
 }
 tot.signif <- colSums(boolarr0 <0.05)
-that.are.significant <- sort(vars.signif[names(which(tot.signif> floor(3*length(dists)/2)))])
+print(tot.signif)
+
+that.are.significant <- sort(vars.signif[names(which(tot.signif>floor(3*length(dists)/2)))])
 print(that.are.significant)
 
+####################
 #vars.signif1 <- colMeans(randtf.sigs)
 if (is.null(that.are.significant)){print('no significant variables')} else{
   if (names(which.min(that.are.significant)) == "MI"){
@@ -133,9 +137,10 @@ print(secondvar_exists)
 
 outputvars <- list(MImost_significant,firstvar,secondvar_exists,firstthreesig, vars.signif,randtf.sigs,that.are.significant,relaxed.that.are.significant)
 names(outputvars) <- c('MImost_significant','firstvar','secondvar_exists','firstthreesig','vars.signif','randtf.sigs','that.are.significant','relaxed.that.are.significant')
-if(!file.exists(paste0(basedrive,'/sirius/data/Processed_data/Var_select/selection_outs/', s,"_first_var_sel_outs_MIS2-4.Rdata"))){
 saveRDS(outputvars, file = paste0(basedrive,'/sirius/data/Processed_data/Var_select/selection_outs/', s,"_first_var_sel_outs_MIS2-4.Rdata"))
-}
+
+
+if (secondvar_exists){
 ############### 2. spermman correlation
 corrs_array <- array(dim=c(length(firstvar),length(secondchoise),length(dists)), dimnames= list(firstvar,secondchoise,dists*0.001))
 for (d in seq(length(dists))){
@@ -146,9 +151,12 @@ corrs_mean <- apply(corrs_array, c(1,2), mean)
 names(corrs_mean) <-  secondchoise
 secondchoise <-names(corrs_mean)[which(abs(corrs_mean) < 0.7)]
 print(secondchoise)
+if (length(secondchoise)==0){
+ print('no small correlation second variables') 
+} else {
 ########################## 3. Cond. out
 
-if (file.exists( paste0(basedrive,'/sirius/data/Processed_data/Var_select/randtf/', s,"_conds/",s,"_cond_randomTF_MIS2-4.Rdata"))){
+if (file.exists( paste0(basedrive,'/sirius/data/Processed_data/Var_select/randtf/', s,"_conds/",s,"_cond_definitive_randomTF_MIS2-4.Rdata"))){
   load( paste0(basedrive,'/sirius/data/Processed_data/Var_select/randtf/', s,"_conds/",s,"_cond_definitive_randomTF_MIS2-4.Rdata"))
 } else {
   print('training condi. rand tf')
@@ -158,7 +166,7 @@ if (file.exists( paste0(basedrive,'/sirius/data/Processed_data/Var_select/randtf
   plist <- rep(list(NA),length(trainedmodels))
   names(plist) <- trainedmodels
   print('sarting loop')
-  
+  onlyseconds <- T
   for (t in seq(length(trainedmodels))){
     train <- trainedmodels[t]
     thedi <- thedistances[t]
@@ -171,21 +179,37 @@ if (file.exists( paste0(basedrive,'/sirius/data/Processed_data/Var_select/randtf
     system('bash /stacywork/sirius/src/variable_selection/randcom_memory.sh')
     load(paste0(basedrive,'/sirius/data/Processed_data/Var_select/randtf/', s,"_conds/",s,"_cond_randomTF_MIS2-4.Rdata"))
   }
+  
   save(rand_conditioned_array,plist, file= paste0(basedrive,'/sirius/data/Processed_data/Var_select/randtf/', s,"_conds/",s,"_cond_definitive_randomTF_MIS2-4.Rdata"))
   
   plotorder <- c(c(1:length(dists)*2-1),c(1:length(dists))*2,length(trainedmodels))
+  if (s %in% c('TUL','FAR','LIT')){plotorder <- plotorder[-length(plotorder)]}
   pdf(paste0(basedrive,'/sirius/plots/randomtf/',s,'_',firstvar,'_conditioned_randomTF_MIS2-4.pdf'),bg= "transparent", width = 6.66667*length(dists), height = 12, onefile = TRUE)
-  do.call(grid.arrange, c(plist[plotorder],ncol=length(dists), top="Modern sample size",left="Transfer function"))  
+  do.call(grid.arrange, c(plist[plotorder],ncol=length(dists), top="Modern sample size",left="Transfer function"))
   dev.off()
-  
 }
 
-boolarr <- rbind(rand_conditioned_array, rand_conditioned_array[length(trainedmodels),])
-for (i in seq(length(dists)-2)){
-  boolarr <- rbind(boolarr, rand_conditioned_array[length(trainedmodels),])
-}
+'%!in%' <- function(x,y)!('%in%'(x,y))
+
+if (s %!in% c('TUL','FAR','LIT')){
+  boolarr <- rbind(rand_conditioned_array, rand_conditioned_array[length(trainedmodels),])
+  for (i in seq(length(dists)-2)){
+    boolarr <- rbind(boolarr, rand_conditioned_array[length(trainedmodels),])
+  }
+} else { boolarr <- rand_conditioned_array}
 tot.signif <- colSums(boolarr <0.05)
-sig.cond <- colSums(rand_conditioned_array[,which(tot.signif> floor(3*length(dists)/2))])
+
+if (s %in% c('TUL','FAR','LIT')){
+  sig.cond <-  colSums(rand_conditioned_array[,which(tot.signif>= floor(dim(rand_conditioned_array)[1]/2))])
+} else{
+  sig.cond <- colSums(rand_conditioned_array[,which(tot.signif>= floor(3*length(dists)/2))])
+}
+print(sig.cond)
+
+# rand_conditioned_array[-5,] ->Tularr
+# tot.signif <- colSums(Tularr <0.05)
+# sig.cond <- colSums(Tularr[,which(tot.signif>=2)])
+
 if (is.null(sig.cond)){print('no significant variables')} else {
   ##!!!!!
   print(paste0('Possible second variables: '))
@@ -207,12 +231,19 @@ second.possibilities <- rbind(corrs_mean[names(sig.cond)], corrs_meanP, sig.cond
 rownames(second.possibilities)<- c('Sp.corr','Pe.corr','Sig.after.Part.','Sig.before.Part.')
 print(second.possibilities)
 
-
+secondvar <- names(which.min(abs(corrs_meanP)))
+print(secondvar)
   ### choosing the least correlated one
   #SHL: NA
   #MNT: secondvar <- 'Tmam'
-
 outputvars <- list(secondvar,corrs_mean,sig.cond,rand_conditioned_array,second.possibilities)
 names(outputvars) <- c('secondvar','corrs_mean','sig.cond','rand_conditioned_array','second.possibilities')
 saveRDS(outputvars, file = paste0(basedrive,'/sirius/data/Processed_data/Var_select/selection_outs/', s,"_second_var_sel_outs_MIS2-4.Rdata"))
 
+
+
+}
+}
+#########
+
+}

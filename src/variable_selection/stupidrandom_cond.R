@@ -75,7 +75,14 @@ gc()
   gc()
 } else if (substrRight(train,2)=="AT"){
   print(train)
-  
+  if (s %in% c('TUL','FAR','LIT')){
+    rand_conditioned_array <- rand_conditioned_array[-length(trainedmodels),]
+    plist <- plist[-length(trainedmodels)]
+  } else{
+    
+  if (s %in% c('MNT')){
+    thedi <- 2000000
+    } #otherwise it fails
   mask_dist <- (distGeo(coords[-3],cbind(mclim$Longitude,mclim$Latitude)) < thedi) & (mclim$Latitude >25)
   mask_nonzeropoll <- colSums(mp[mask_dist,]) != 0
   time_mask <- as.numeric(rownames(fp)) > timelimits[1] & as.numeric(rownames(fp)) < timelimits[2]
@@ -100,9 +107,15 @@ gc()
     ggtitle(paste0(thedi*0.001,"km, MAT, ", timelimits[1]*0.001,"-",timelimits[2]*0.001,"ka, n random: ",nrand))
   rm(modelstemp)
   gc()
+  }
 }
 
+if (onlyseconds){
 save(rand_conditioned_array,plist,file = paste0(basedrive,'/sirius/data/Processed_data/Var_select/randtf/', s,"_conds/",s,"_cond_randomTF_MIS2-4.Rdata"))
+} else{
+  save(rand_conditioned_array,plist,file = paste0(basedrive,'/sirius/data/Processed_data/Var_select/randtf/', s,"_conds/",s,"_",firstvar,"_all_sig_var_cond_randomTF_MIS2-4.Rdata"))
+  
+}
 print('done')
 
 

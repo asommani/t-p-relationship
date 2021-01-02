@@ -56,8 +56,16 @@ plot_wapls_cv_outputs <- function(besthbl,bestloo){
 # }
 
 
+
+CVs_models <- function(vars, fcoord,site, mod.clim, mod.poll, xd, MATmod=T, WAmod = T, WAPLSmod=T, extraname='',abovelat = 25)
+#determine h each time for each variable 
+
+
+
+
+
 ##### to be corrected per h specific for each time and for MAT h=50km, check that is km!!
-Cvs_models <- function(vars, fcoord,site, h_cv, mod.clim, mod.poll, xd, MATmod=T, WAmod = T, WAPLSmod=T, extraname='',abovelat = 25){
+Cvs_models_hblockfixed_same_for_mat <- function(vars, fcoord,site, h_cv, mod.clim, mod.poll, xd, MATmod=T, WAmod = T, WAPLSmod=T, extraname='',abovelat = 25){
   require(palaeoSig)
   require(rioja)
   require(sp)
