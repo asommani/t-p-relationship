@@ -28,7 +28,7 @@ fp <- SHL_prc
 site <-'SHL'
 #########
 ####h
-xd <- c(seq(1200,4250,50),4550)*1000
+xd <- c(seq(1200,4250,50),4550)
 vmranges <- rep(NA, length(xd))
 for (d in seq(length(xd))){
   print(d)

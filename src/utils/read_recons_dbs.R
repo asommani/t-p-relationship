@@ -50,4 +50,25 @@ LIT =  c('MI','Tann','Pann','Tdjf')
 firstlist <- list(c('MI','Pson'),c('Pjja'),c('Tdjf'),c('MI'),c('Tdjf'))
 names(firstlist) <- sites
 
+# distance of foss sites from the sea:
+# list(
+# SHL = round(distGeo(foss.meta$SHL$coord[-3],c( 129.652, 41.484))*0.001,0)#268 km
+# # elev: 797 m
+# ,
+# MNT= round(distGeo(foss.meta$MNT$coord[-3],c( 16.198,41.370))*0.001,0) # 70 km (both sides equidistant)
+# # elev: 656 m
+# ,
+# TUL = round(distGeo(foss.meta$TUL$coord[-3],c( -82.474,27.720))*0.001,0) # 97 km (both sides equidistant, peninsula)  
+# # elev: 36 m
+# # washington 
+# ,
+# FAT = round(distGeo(foss.meta$FAR$coord[-3],c( -123.963,45.895))*0.001,0) # 112 km
+# # elev: 200 m
+# #oregon
+# ,
+# LIT = round(distGeo(foss.meta$LIT$coord[-3],c(-124.115,44.186))*0.001,0) #43 km 
+# #elev: 216 m
+# )
 
+# LIT, TUL, MNT temp dominated
+# SHL, FAR precip dominated 
