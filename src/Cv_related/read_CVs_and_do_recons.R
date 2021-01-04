@@ -100,7 +100,7 @@ if (is.null(reconstructions_with_errors[['WA']])){
       predictions[d,] <- predict(WAmod[['h-block']][[d]], sqrt(fp))$fit[,'WA.m'] # same for loo
     }
     
-    wa_recons_and_errors[[v]][['rec']] <- apply(predictions,2,quantile, probs = c(.05,0.5,.95))
+    wa_recons_and_errors[[v]][['rec']] <- apply(predictions,2,quantile, probs = c(0.5,0.05,.95))
     rownames(wa_recons_and_errors[[v]][['rec']]) <- c('pred','lowval','highval')
     wa_recons_and_errors[[v]][['cv']] <- list(l = bestloo, h= besthbl)
     
@@ -137,7 +137,7 @@ for (v in varstoreconstr_list[[s]]){
       predictions[d,] <- predict(WAPLSmod[['h-block']][[d]], sqrt(fp))$fit[,comp] # same for loo
     }
     
-    wapls_recons_and_errors[[v]][['rec']] <- apply(predictions,2,quantile, probs = c(.05,0.5,.95))
+    wapls_recons_and_errors[[v]][['rec']] <- apply(predictions,2,quantile, probs = c(0.5,0.05,.95))
     rownames(wapls_recons_and_errors[[v]][['rec']]) <- c('pred','lowval','highval')
     wapls_recons_and_errors[[v]][['cv']] <- list(l = bestloo, h= besthbl)
     
