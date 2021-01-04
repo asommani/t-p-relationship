@@ -84,15 +84,15 @@ for (d in distances_for_pred){
 }
 summary(predictions[,1]) -> s2
 
-distances_for_pred <- as.character(seq(2000,4000,by=50))
-componentsa <- besthbl['comp',]
-v <- 'Pann'
-predictions <- array(dim= c(length(distances_for_pred),length(rownames(foss.poll))), dimnames = list(distances_for_pred, rownames(foss.poll)))
-for (d in distances_for_pred){
-  mdata <- space_restriction_on_mp_and_mc(mp= mod.poll,mc=mod.clim, fcoord  = fcoord, dist=as.numeric(d))
-  mod <- WAPLS(sqrt(mdata$mp), mdata$mc[,v])
-  predictions[d,] <- predict(mod, sqrt(foss.poll))$fit[,]
-}
-summary(predictions[,1])
+# distances_for_pred <- as.character(seq(2000,4000,by=50))
+# componentsa <- besthbl['comp',]
+# v <- 'Pann'
+# predictions <- array(dim= c(length(distances_for_pred),length(rownames(foss.poll))), dimnames = list(distances_for_pred, rownames(foss.poll)))
+# for (d in distances_for_pred){
+#   mdata <- space_restriction_on_mp_and_mc(mp= mod.poll,mc=mod.clim, fcoord  = fcoord, dist=as.numeric(d))
+#   mod <- WAPLS(sqrt(mdata$mp), mdata$mc[,v])
+#   predictions[d,] <- predict(mod, sqrt(foss.poll))$fit[,]
+# }
+# summary(predictions[,1])
 
 

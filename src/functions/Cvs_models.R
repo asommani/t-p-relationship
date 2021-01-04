@@ -20,11 +20,23 @@ return_wapls_comp_to_use_and_cv_evaluation <- function(cvtype, vals){
 }
 
 
-# https://stackoverflow.com/questions/45546085/how-to-create-a-multiple-plots-having-same-x-axis
-# mgp space for axis label
+return_wa_cv_evaluation <- function(cvtype, vals){
+  require(rioja)
+  dists <- as.numeric(names(vals[[cvtype]]))
+  nomirighe <-c("RMSEP"  ,   "R2"  ,     "Avg.Bias" ,"Max.Bias" )
+  rmsepresult <- array(dim = c(length(nomirighe), length(dists)), dimnames = list(nomirighe,dists))
+  for (d in seq(length(vals[[cvtype]]))){
+    rmsepresult["RMSEP",d] <- min(performance(vals[[cvtype]][[d]])$crossval['WA.m',"RMSE"])
+    rmsepresult["R2",d] <- min(performance(vals[[cvtype]][[d]])$crossval['WA.m',"R2"])
+    rmsepresult["Avg.Bias",d] <- min(performance(vals[[cvtype]][[d]])$crossval['WA.m',"Avg.Bias"])
+    rmsepresult["Max.Bias",d] <- min(performance(vals[[cvtype]][[d]])$crossval['WA.m',"Max.Bias"])
+  }
+  return(rmsepresult)
+}
 
-plot_wapls_cv_outputs <- function(besthbl,bestloo){
-  par(mfcol = c(5, 2), mar = numeric(4), oma = c(4, 4, 1.8, .5), 
+
+plot_wa_cv_outputs <- function(besthbl,bestloo){
+  par(mfcol = c(4, 2), mar = numeric(4), oma = c(4, 4, 1.8, .5), 
       mgp = c(2, .6, 0), cex.axis = 1.2)
   ax.cex <- 1.5
   for (i in rownames(besthbl)){
@@ -37,6 +49,42 @@ plot_wapls_cv_outputs <- function(besthbl,bestloo){
   for (i in rownames(bestloo)){
     plot(colnames(bestloo),bestloo[i,], axes = FALSE, ylim = range(range(besthbl[i,]), range(bestloo[i,])))
     box()
+  }
+  axis(1L)
+  mtext("km", side = 1, outer = TRUE, line = 2.2, adj=0.25)
+  mtext("km", side = 1, outer = TRUE, line = 2.2, adj=0.75)
+  mtext('h-block cv', side = 3, outer = T, line =0, adj=0.2)
+  mtext('loo cv', side = 3, outer = T, line =0, adj=0.75)
+}
+
+
+
+# https://stackoverflow.com/questions/45546085/how-to-create-a-multiple-plots-having-same-x-axis
+# mgp space for axis label
+
+plot_wapls_cv_outputs <- function(besthbl,bestloo){
+  par(mfcol = c(5, 2), mar = numeric(4), oma = c(4, 4, 1.8, .5), 
+      mgp = c(2, .6, 0), cex.axis = 1.2)
+  ax.cex <- 1.5
+  for (i in rownames(besthbl)){
+    if (i =='comp'){
+      plot(colnames(besthbl),besthbl[i,], axes = FALSE, ylim = c(1,5))
+      axis(2L, at=c(1:5))
+    } else {
+    plot(colnames(besthbl),besthbl[i,], axes = FALSE, ylim = range(range(besthbl[i,]), range(bestloo[i,])))
+    axis(2L)
+    }
+    box()
+    mtext(i, side = 2, outer = F, line = 2.2)
+  }
+  axis(1L)
+  for (i in rownames(bestloo)){
+    if (i =='comp'){
+      plot(colnames(bestloo),bestloo[i,], axes = FALSE, ylim = c(1,5))
+    } else{
+    plot(colnames(bestloo),bestloo[i,], axes = FALSE, ylim = range(range(besthbl[i,]), range(bestloo[i,])))
+    }
+  box()
   }
   axis(1L)
   mtext("km", side = 1, outer = TRUE, line = 2.2, adj=0.25)
