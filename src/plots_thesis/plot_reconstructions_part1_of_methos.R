@@ -37,7 +37,7 @@ for (s in sites){ print(s)
 if (file.exists(paste0(basedrive,'/sirius/data/Processed_data/recons/realhs.Rdata'))){
 load(file=paste0(basedrive,'/sirius/data/Processed_data/recons/realhs.Rdata'))
 } else {realhs <- list()}
-for (s in c('SHL','MNT','TUL','FAR')){
+for (s in sites){
 if (is.null(realhs[[s]])){
 realhs_for_site <- list()
 for (v in varstoreconstr_list[[s]]){
@@ -61,8 +61,8 @@ cexi <- 1.5
 
 nvars <- 3
 par(mfcol=c(nvars,length(sites)),mar = c(bottomar,leftmar,0,0.2),cex.axis=cexi, oma = c(3,1.2,2,2))
-actualinterval <- F
-for (s in sites[-5]){
+actualinterval <- T
+for (s in sites){
 for (i in c(1:nvars)){
   if (is.na(varstoreconstr_list[[s]][i]))
   {plot.new()} else {
@@ -77,17 +77,18 @@ for (i in c(1:nvars)){
       ylims <- c(0,max(1000,max(reh)))
       plot(names(h_dists),h_dists, ylim=ylims, xaxt='n',yaxt='n') #plot of var/h
       points(names(reh[reh!= h_dists]), reh[reh!= h_dists], col='red') #add real values if different
-      text(as.numeric(range(names(h_dists))[1])+100,ylims[2]-(ylims[2]-ylims[1])*0.07, labels=paste0(v),cex=cexi)
+      r <- as.numeric(range(names(h_dists)))
+      text(r[1] + (r[2]-r[1])*0.16,ylims[2]-(ylims[2]-ylims[1])*0.07, labels=paste0(v),cex=cexi)
       grid()
       axis(1,tcl=0.5, padj =1.2, labels = F)
-      axis(2, padj =0.5, labels = T)
+      axis(2, padj =0, labels = T)
       if (!actualinterval){
        abline(v = training_ranges[[s]], col=adjustcolor('maroon',0.8),lty=5)
       }
 
 } # if there is variable
 } # loop on vars
-axis(1, padj =-0.2, labels = T)
+axis(1, padj =0, labels = T)
   
 } #loop on sites
 
@@ -104,11 +105,10 @@ for (i in c(1:5)){
 }
 
 ##########
-# loop on vars
 
 ###### Plots of recons
-#########
-for (s in sites[-5]){
+
+for (s in sites){
   
 fp <- time_restriction(foss.poll[[s]], min.year = miny,max.year = maxy)
 fcoord <- foss.meta[[s]]$coord
@@ -146,6 +146,7 @@ if (v == vartoplot[length(vartoplot)]){
   }
 }
 }
+
 ### add ylabels
 poslis <- list(c(0.5),c(0.75,0.25),c(0.83,0.5,0.16),c(0.875,0.650,0.375,0.125),rev(c(0.1,0.3,0.5,0.7,0.9)))
 pos <- poslis[[length(vartoplot)]]

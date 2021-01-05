@@ -25,7 +25,7 @@ defaultpar <- par()
 options(warn=-1)
 
 ############# loop on the sites
-for (s in sites[-5]){
+for (s in sites){
 print(s)
 fp <- time_restriction(foss.poll[[s]], min.year = miny,max.year = maxy)
 ft <- as.numeric(rownames(fp))
