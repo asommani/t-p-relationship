@@ -1,6 +1,6 @@
 #### Function random tf of sites
 
-rantf_on_single_site <- function(fp,mp,mclim,coords,timelimits = c(14700,73500),datadir,site,extranames='',
+rantf_on_single_site <- function(fp,mp,mclim,coords,timelimits = c(14700,73500),site,extranames='',
                                  distances, 
                                  envs=c("MI","Tann","Pann","Tdjf","Pdjf","Tjja","Pjja","Tmam","Pmam","Tson","Pson","MTWA","MPWA","MTCO","MPCO","MTWT","MPWT","MTDR","MPDR")
 ){

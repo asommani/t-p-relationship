@@ -38,12 +38,12 @@ rm(SHL_foss.time,MNT_foss.time,TUL_foss.time,FAR_foss.time,LIT_foss.time)
 names(foss.times) <- sites
 
 # training ranges
-load(file=paste0(basedrive,'/sirius/data/Processed_data/ranges/training_ranges.Rdata'))
+training_ranges <- readRDS(file=paste0(basedrive,'/sirius/data/Processed_data/ranges/training_ranges.rds'))
 
 varstoreconstr_list <- list(
 SHL = c('MI','Tann','Pann','Pson'), # no other significant variables when partitioning either on Mi or Pson
 MNT = c('MI','Tann','Pann','Pjja','Tmam'),
-TUL =  c('MI','Tann','Pann','Tdjf'),
+TUL =  c('MI','Tann','Pann'),
 FAR =  c('MI','Tann','Pann','Pdjf'),
 LIT =  c('MI','Tann','Pann','Tdjf')
 )

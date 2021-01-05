@@ -14,7 +14,6 @@ source(paste0(basedrive,'/sirius/src/utils/read_recons_dbs.R'))
 mis_transitions <- c(0  ,14700 , 27800,  59400,  73500, 130000)
 miny = mis_transitions[2];maxy = mis_transitions[5]
 
-
 for (s in sites){
   print(s)
   fp <- time_restriction(foss.poll[[s]], min.year = miny,max.year = maxy)

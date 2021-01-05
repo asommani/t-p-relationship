@@ -23,7 +23,7 @@ source(paste0(basedrive,'/sirius/src/utils/read_recons_dbs.R'))
 mis_transitions <- c(0  ,14700 , 27800,  59400,  73500, 130000)
 miny = mis_transitions[2];maxy = mis_transitions[5]
 
-#First guesses for the range:
+### First guess (loose) done the cvs on those:
 training_ranges <- list()
 training_ranges[['SHL']]  <- c(1500,3500)
 training_ranges[['MNT']]  <- c(1500,3000)
@@ -31,8 +31,16 @@ training_ranges[['TUL']] <- c(2000,3000)
 training_ranges[['FAR']] <-c(1500,3500)
 training_ranges[['LIT']] <-c(1500,3500)
 
-save(training_ranges, file=paste0(basedrive,'/sirius/data/Processed_data/ranges/training_ranges.Rdata'))
+saveRDS(training_ranges, file=paste0(basedrive,'/sirius/data/Processed_data/ranges/training_ranges_first_guess.rds'))
 
+##### second guess (more narrow)
+training_ranges <- list()
+training_ranges[['SHL']]  <- c(1500,3500)
+training_ranges[['MNT']]  <- c(1500,3000)
+training_ranges[['TUL']] <- c(2000,2300) # this one, there is a lot of spacial autocorrelation between 2300-2500 --> probably giving the significance in randTF
+training_ranges[['FAR']] <-c(2000,3500)
+training_ranges[['LIT']] <-c(2000,3500)
+saveRDS(training_ranges, file=paste0(basedrive,'/sirius/data/Processed_data/ranges/training_ranges.rds'))
 
 
 

@@ -34,25 +34,61 @@ return_wa_cv_evaluation <- function(cvtype, vals){
   return(rmsepresult)
 }
 
-
-plot_wa_cv_outputs <- function(besthbl,bestloo){
-  par(mfcol = c(4, 2), mar = numeric(4), oma = c(4, 4, 1.8, .5), 
-      mgp = c(2, .6, 0), cex.axis = 1.2)
+# par(mfcol = c(4, 2), mar = numeric(4), oma = c(4, 4, 1.8, .5), 
+#     mgp = c(2, .6, 0), cex.axis = 1.2)
+plot_wa_cv_outputs <- function(besthbl,bestloo,actualinterval=NULL, v, Ts = c("Tann","Tdjf","Tjja","Tmam","Tson","MTWA","MTCO","MTWT","MTDR")
+){
   ax.cex <- 1.5
+  if (v == 'MI'){  ylabel <- ''
+  } else if (v %in% Ts) { ylabel <- paste0('[°C]')
+  } else{ ylabel <- paste0('[mm]')
+  }
+  if (!is.null(actualinterval)){
+   x <- as.character(seq(actualinterval[1],actualinterval[2],50) )
+   besthbl <- besthbl[,x]
+   bestloo <- bestloo[,x]
+  } else { x <- colnames(besthbl)}
+  
   for (i in rownames(besthbl)){
-    plot(colnames(besthbl),besthbl[i,], axes = FALSE, ylim = range(range(besthbl[i,]), range(bestloo[i,])))
-    axis(2L)
+    plot(x,besthbl[i,], axes = FALSE, ylim = range(range(besthbl[i,]), range(bestloo[i,])))
+    # if (j %%2==1){
+    #   axis(2)
+    # } else {
+    #   axis(2,padj =1)
+    #   }
+
+    axis(2, tcl=0.5, labels = F)
+    axis(4, tcl=0.5, labels = F)
+    axis(1,tcl=0.5, labels = F)
+    
     box()
-    mtext(i, side = 2, outer = F, line = 2.2)
+    if (i %in% c('R2','comp')){
+      mtext(paste0(i), side = 2, outer = F, line = 0.5)
+      }else{
+    mtext(paste0(i,' ', ylabel), side = 2, outer = F, line = 0.5)
+    }
+    grid()
   }
   axis(1L)
+  j=1
   for (i in rownames(bestloo)){
-    plot(colnames(bestloo),bestloo[i,], axes = FALSE, ylim = range(range(besthbl[i,]), range(bestloo[i,])))
+    plot(x,bestloo[i,], axes = FALSE, ylim = range(range(besthbl[i,]), range(bestloo[i,])))
     box()
+    axis(2, tcl=0.5, labels = F)
+    axis(4, tcl=0.5, labels = F)
+    axis(1,tcl=0.5, labels = F)
+    if (j %%2==1){
+      axis(4, padj = 0.2)
+    } else {
+      axis(4,padj =1.4,tcl = -1)
+    }
+    j=j+1
+    grid()
+    
   }
-  axis(1L)
-  mtext("km", side = 1, outer = TRUE, line = 2.2, adj=0.25)
-  mtext("km", side = 1, outer = TRUE, line = 2.2, adj=0.75)
+  axis(1L, padj = 1)
+  mtext("km", side = 1, outer = TRUE, line = 2.8, adj=0.25)
+  mtext("km", side = 1, outer = TRUE, line = 2.8, adj=0.75)
   mtext('h-block cv', side = 3, outer = T, line =0, adj=0.2)
   mtext('loo cv', side = 3, outer = T, line =0, adj=0.75)
 }
@@ -62,33 +98,67 @@ plot_wa_cv_outputs <- function(besthbl,bestloo){
 # https://stackoverflow.com/questions/45546085/how-to-create-a-multiple-plots-having-same-x-axis
 # mgp space for axis label
 
-plot_wapls_cv_outputs <- function(besthbl,bestloo){
-  par(mfcol = c(5, 2), mar = numeric(4), oma = c(4, 4, 1.8, .5), 
-      mgp = c(2, .6, 0), cex.axis = 1.2)
+# par(mfcol = c(5, 2), mar = numeric(4), oma = c(4, 4, 1.8, .5), 
+#     mgp = c(2, .6, 0), cex.axis = 1.2)
+plot_wapls_cv_outputs <- function(besthbl,bestloo,v,actualinterval=NULL){
   ax.cex <- 1.5
+  if (v == 'MI'){  ylabel <- ''
+  } else if (v %in% Ts) { ylabel <- paste0('[°C]')
+  } else{ ylabel <- paste0('[mm]')
+  }
+  if (!is.null(actualinterval)){
+    x <- as.character(seq(actualinterval[1],actualinterval[2],50) )
+    besthbl <- besthbl[,x]
+    bestloo <- bestloo[,x]
+  } else { x <- colnames(besthbl)}
+  
   for (i in rownames(besthbl)){
     if (i =='comp'){
-      plot(colnames(besthbl),besthbl[i,], axes = FALSE, ylim = c(1,5))
-      axis(2L, at=c(1:5))
+      plot(x,besthbl[i,], axes = FALSE, ylim = c(1,5))
     } else {
-    plot(colnames(besthbl),besthbl[i,], axes = FALSE, ylim = range(range(besthbl[i,]), range(bestloo[i,])))
-    axis(2L)
+    plot(x,besthbl[i,], axes = FALSE, ylim = range(range(besthbl[i,]), range(bestloo[i,])))
     }
+    
+    axis(2, tcl=0.5, labels = F)
+    axis(4, tcl=0.5, labels = F)
+    axis(1,tcl=0.5, labels = F)
+    
     box()
-    mtext(i, side = 2, outer = F, line = 2.2)
-  }
+    if (i %in% c('R2','comp')){
+      mtext(paste0(i), side = 2, outer = F, line = 0.5)
+    }else{
+      mtext(paste0(i,' ', ylabel), side = 2, outer = F, line = 0.5)
+    }
+    grid()
+    }
   axis(1L)
+  j= 1
   for (i in rownames(bestloo)){
     if (i =='comp'){
-      plot(colnames(bestloo),bestloo[i,], axes = FALSE, ylim = c(1,5))
+      plot(x,bestloo[i,], axes = FALSE, ylim = c(1,5))
+      axis(4, at=c(1:5),padj=0.2)
+      
     } else{
-    plot(colnames(bestloo),bestloo[i,], axes = FALSE, ylim = range(range(besthbl[i,]), range(bestloo[i,])))
+    plot(x,bestloo[i,], axes = FALSE, ylim = range(range(besthbl[i,]), range(bestloo[i,])))
+      if (j %%2==1){
+        axis(4, padj = 0.2)
+      } else {
+        axis(4,padj =1.4,tcl = -1)
+        
+      }      
     }
+    
+    axis(2, tcl=0.5, labels = F)
+    axis(4, tcl=0.5, labels = F)
+    axis(1,tcl=0.5, labels = F)
+    grid()
+    
   box()
+  j <- j+1
   }
-  axis(1L)
-  mtext("km", side = 1, outer = TRUE, line = 2.2, adj=0.25)
-  mtext("km", side = 1, outer = TRUE, line = 2.2, adj=0.75)
+  axis(1L, padj = 1)
+  mtext("km", side = 1, outer = TRUE, line = 2.8, adj=0.25)
+  mtext("km", side = 1, outer = TRUE, line = 2.8, adj=0.75)
   mtext('h-block cv', side = 3, outer = T, line =0, adj=0.2)
   mtext('loo cv', side = 3, outer = T, line =0, adj=0.75)
 }

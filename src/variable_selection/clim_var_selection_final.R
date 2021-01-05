@@ -59,13 +59,31 @@ mp <- modern.poll.db[[s]]
 mc <- modern.clim.db[[s]]
 dists <- seq(training_ranges[[s]][1],training_ranges[[s]][2], by=500)*1000
 if (s=='TUL'){
-  dists <- c(2000,2500)*1000
+  #dists <- c(2000,2500)*1000
+  dists <- c(2000,2300)*1000
+  
 }
 ## load the randtf check
+## done from the script /determine_training_range/by_var_signif.R
 load(file = paste0(basedrive,'/sirius/data/Processed_data/Var_select/randtf/', s,"_randomTF_MIS2-4.Rdata")) 
 grab_right <- as.character(round(dists*0.001,0))
-listofrandtfperdistances <- listofrandtfperdistances[grab_right]
 
+if (s != 'TUL'){
+listofrandtfperdistances <- listofrandtfperdistances[grab_right]
+} else { 
+  if (file.exists(paste0(basedrive,'/sirius/data/Processed_data/Var_select/randtf/', s,"_randomTF_2300.Rdata"))){
+    load(file=paste0(basedrive,'/sirius/data/Processed_data/Var_select/randtf/', s,"_randomTF_2300.Rdata"))
+  } else{
+    source(paste0(basedrive,'/sirius/src/functions/randomtf.R'))
+    
+    print(s)
+  extratul <- rantf_on_single_site(fp=fp,mp=mp,mclim=mc,coords = fcoord,site = s,
+                                                     distances = dists[2], envs = climate_variables)
+  save(extratul,file = paste0(basedrive,'/sirius/data/Processed_data/Var_select/randtf/', s,"_randomTF_2300.Rdata"))
+  } # 2300 missing
+  listofrandtfperdistances<- list(listofrandtfperdistances[[grab_right[1]]],extratul[[1]])
+  names(listofrandtfperdistances) <- grab_right
+  } #if is TUL
 # take best performing one!
 envs <- names(listofrandtfperdistances[[1]]$WA$sig)
 ndist <- length(names(listofrandtfperdistances))
@@ -85,11 +103,7 @@ randtf.sigs[i,envs] <- listofrandtfperdistances[[ndist]][['MAT']]$sig
 vars.signif <- apply(randtf.sigs, 2, weighted.mean, w= c(rep(1,dim(randtf.sigs)[1]-1),length(dists)))
 print(sort(vars.signif))
 
-boolarr0 <- rbind(randtf.sigs, randtf.sigs[length(trainedmodels),])
-for (i in seq(length(dists)-2)){
-  boolarr0 <- rbind(boolarr0, randtf.sigs[length(trainedmodels),])
-}
-tot.signif <- colSums(boolarr0 <0.05)
+tot.signif <- colSums(randtf.sigs[-length(trainedmodels),]<0.05)+(randtf.sigs[length(trainedmodels),]<0.05)*length(dists)
 print(tot.signif)
 
 that.are.significant <- sort(vars.signif[names(which(tot.signif>floor(3*length(dists)/2)))])
@@ -97,7 +111,7 @@ print(that.are.significant)
 
 ####################
 #vars.signif1 <- colMeans(randtf.sigs)
-if (is.null(that.are.significant)){print('no significant variables')} else{
+if (length(that.are.significant)==0){print('no significant variables')} else{
   if (names(which.min(that.are.significant)) == "MI"){
     print("Moisture index most significant variable!")
     MImost_significant <- T
@@ -122,7 +136,7 @@ if (firstvar %in% Ts){
 } else {secondchoise <- c(Ts)}
 print(secondchoise)
 
-relaxed.tot.signif <- colSums(boolarr0 <0.1)
+relaxed.tot.signif <- colSums(randtf.sigs[-length(trainedmodels),]<0.1)+(randtf.sigs[length(trainedmodels),]<0.1)*length(dists)
 relaxed.that.are.significant <- sort(vars.signif[names(which(relaxed.tot.signif> floor(3*length(dists)/2)))])
 relaxed.that.are.significant
 
@@ -131,7 +145,6 @@ if (length( which(secondchoise %in% names(relaxed.that.are.significant)) )==0){
   secondvar_exists <- F
 } else {secondchoise <- secondchoise[which(secondchoise %in% names(relaxed.that.are.significant))]
 secondvar_exists <- T
-
 }
 print(secondvar_exists)
 
@@ -192,23 +205,20 @@ if (file.exists( paste0(basedrive,'/sirius/data/Processed_data/Var_select/randtf
 '%!in%' <- function(x,y)!('%in%'(x,y))
 
 if (s %!in% c('TUL','FAR','LIT')){
-  boolarr <- rbind(rand_conditioned_array, rand_conditioned_array[length(trainedmodels),])
-  for (i in seq(length(dists)-2)){
-    boolarr <- rbind(boolarr, rand_conditioned_array[length(trainedmodels),])
-  }
-} else { boolarr <- rand_conditioned_array}
-tot.signif <- colSums(boolarr <0.05)
+  tot.signif.cond <- colSums(rand_conditioned_array[-length(trainedmodels),]<0.05)+(rand_conditioned_array[length(trainedmodels),]<0.05)*length(dists)
+  
+} else { tot.signif.cond <- colSums(rand_conditioned_array<0.05)}
 
 if (s %in% c('TUL','FAR','LIT')){
-  sig.cond <-  colSums(rand_conditioned_array[,which(tot.signif>= floor(dim(rand_conditioned_array)[1]/2))])
+  sig.cond <-  colSums(rand_conditioned_array[,which(tot.signif.cond>= floor(dim(rand_conditioned_array)[1]/2))])
 } else{
-  sig.cond <- colSums(rand_conditioned_array[,which(tot.signif>= floor(3*length(dists)/2))])
+  sig.cond <- colSums(rand_conditioned_array[,which(tot.signif.cond>= floor(3*length(dists)/2))])
 }
 print(sig.cond)
 
 # rand_conditioned_array[-5,] ->Tularr
-# tot.signif <- colSums(Tularr <0.05)
-# sig.cond <- colSums(Tularr[,which(tot.signif>=2)])
+# tot.signif.cond <- colSums(Tularr <0.05)
+# sig.cond <- colSums(Tularr[,which(tot.signif.cond>=2)])
 
 if (is.null(sig.cond)){print('no significant variables')} else {
   ##!!!!!
@@ -246,4 +256,4 @@ saveRDS(outputvars, file = paste0(basedrive,'/sirius/data/Processed_data/Var_sel
 }
 #########
 
-}
+} ### loop on sites

@@ -25,7 +25,7 @@ defaultpar <- par()
 options(warn=-1)
 
 ############# loop on the sites
-for (s in sites){
+for (s in sites[-5]){
 print(s)
 fp <- time_restriction(foss.poll[[s]], min.year = miny,max.year = maxy)
 ft <- as.numeric(rownames(fp))
@@ -96,6 +96,7 @@ if (is.null(reconstructions_with_errors[['WA']])){
     #mtext(paste0(s,', ',v), side = 3, outer = T, line =0.1, adj=0.5)
     print('recs')
     predictions <- array(dim= c(length(dists),length(ft)), dimnames = list(dists, ft))
+    print(range(dists))
     for (d in as.character(dists)){
       predictions[d,] <- predict(WAmod[['h-block']][[d]], sqrt(fp))$fit[,'WA.m'] # same for loo
     }
@@ -132,8 +133,11 @@ for (v in varstoreconstr_list[[s]]){
     #mtext(paste0(s,', ',v), side = 3, outer = T, line =0.1, adj=0.5)
     print('recs')
     predictions <- array(dim= c(length(dists),length(ft)), dimnames = list(dists, ft))
+    print(range(dists))
     for (d in as.character(dists)){
       comp <- besthbl['comp',d]
+      if (comp > 3){comp <- 3}
+      print(paste0(d,', comp: ', comp))
       predictions[d,] <- predict(WAPLSmod[['h-block']][[d]], sqrt(fp))$fit[,comp] # same for loo
     }
     
