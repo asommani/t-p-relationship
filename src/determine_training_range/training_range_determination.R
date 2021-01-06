@@ -24,14 +24,14 @@ mis_transitions <- c(0  ,14700 , 27800,  59400,  73500, 130000)
 miny = mis_transitions[2];maxy = mis_transitions[5]
 
 ### First guess (loose) done the cvs on those:
-training_ranges <- list()
-training_ranges[['SHL']]  <- c(1500,3500)
-training_ranges[['MNT']]  <- c(1500,3000)
-training_ranges[['TUL']] <- c(2000,3000)
-training_ranges[['FAR']] <-c(1500,3500)
-training_ranges[['LIT']] <-c(1500,3500)
+training_ranges_first_guess <- list()
+training_ranges_first_guess[['SHL']]  <- c(1500,3500)
+training_ranges_first_guess[['MNT']]  <- c(1500,3000)
+training_ranges_first_guess[['TUL']] <- c(2000,3000)
+training_ranges_first_guess[['FAR']] <-c(1500,3500)
+training_ranges_first_guess[['LIT']] <-c(1500,3500)
 
-saveRDS(training_ranges, file=paste0(basedrive,'/sirius/data/Processed_data/ranges/training_ranges_first_guess.rds'))
+saveRDS(training_ranges_first_guess, file=paste0(basedrive,'/sirius/data/Processed_data/ranges/training_ranges_first_guess.rds'))
 
 ##### second guess (more narrow)
 training_ranges <- list()

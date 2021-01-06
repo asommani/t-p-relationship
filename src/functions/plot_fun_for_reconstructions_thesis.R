@@ -2,9 +2,12 @@
 source(paste0(basedrive,'/sirius/src/functions/fp_mc_mf_subset_all_sq_dist.R'))
 
 plot_recons_with_error <- 
-  function(s,v,m,reconstructions_with_errors, foss.meta,do_events=NULL, shifttext=4,cexi=1.5, xlims = c(73500,14700), ylims=NULL,
+  function(s,v,m,reconstructions_with_errors, foss.meta, do_events=NULL, do_number=F, do_duration=NULL, hs_events=NULL, shifttext=4,cexi=1.5, xlims = c(73500,14700), ylims=NULL,
            Ps = c("MI","Pann","Pdjf","Pjja","Pmam","Pson","MPWA","MPCO","MPWT","MPDR"), 
            textbelow=F, text = NULL, addmean=T, addsd=T
+           
+           ## add analogue quality
+           ## numbered DO? done also hs events, but in the all together plot they are too small
   )
   {
     #reconstructions_with_errors, m, v, foss.meta, do_events=NULL
@@ -40,7 +43,7 @@ plot_recons_with_error <-
     
     
     plot(0,type='l', xlim=xlims*0.001, ylim=ylims,col=meancol, xlab ='',ylab='', xaxt='n', yaxt = 'n')
-    
+
     if (m %in% c('WA','WAPLS')){
       polygon(c(ft*0.001, rev(ft*0.001)), c(rmsehigh, rev(rmselow)),
               col = adjustcolor( areacol,0.3), border=NA)
@@ -75,7 +78,7 @@ plot_recons_with_error <-
            code=3, #above and below arrows heads
            angle=90, #angle of the arrows heads (default 30)
            length = 0.1 #length of arrows heads
-    )
+        )
     points(xlims[2]*0.001+1, modernvalue_at_site[1],cex=0.7)
     
     if (!is.null(text)){
@@ -88,15 +91,54 @@ plot_recons_with_error <-
     }
     if (!is.null(do_events)){
       abline(v = do_events*0.001, lty=4, col=adjustcolor('gray78',1))
+      if (do_number){
+      #text(do_events[((1:length(do_events))-1)%%2==1]*0.001,ylims[1],labels = as.character(((1:length(do_events))-1)[((1:length(do_events))-1)%%2==1]))
+        text(do_events*0.001,ylims[1],labels = as.character(((1:length(do_events))-1)))
+      }
+      
       axis(2,tcl=0.5, padj =-1.2, labels = F)
       axis(4,tcl=0.5, padj =-1.2, labels = F)
-      
+       if(!is.null(do_duration)){
+         arrows(x0=do_events*0.001-do_duration*0.001, y0=ylims[1]+ (ylims[2]-ylims[1])*0.03, x1=do_events*0.001, y1=ylims[1]+ (ylims[2]-ylims[1])*0.03,
+                code=3, #above and below arrows heads
+                angle=30, #angle of the arrows heads (default 30)
+                length = 0.02 #length of arrows heads
+         )
+       }
     } else {grid(col='gray80')
       axis(2,tcl=0.5, padj =-1.2, labels = F)
     }
     
+    if (!is.null(hs_events)){
+      # for (i in 1:dim(hs_events)[1]){
+      #   colhs <- adjustcolor('salmon1',0.2)
+      #   rect(hs_events[i,2],ylims[1], hs_events[i,1], ylims[2], col=colhs, border = NA)
+      # }
+      
+      arrows(x0=hs_events[,2], y0=ylims[2], x1=hs_events[,1], y1=ylims[2],
+             code=3, #above and below arrows heads
+             angle=30, #angle of the arrows heads (default 30)
+             length = 0.05 #length of arrows heads
+      )
+      text(rowMeans(hs_events),y= ylims[2]- (ylims[2]-ylims[1])*0.05 ,labels = paste0('H',as.character(1:dim(hs_events)[1])))
+    } #hs_events
     
-  }
+    
+  } # end of function
+#plot(0,type='l', xlim=xlims*0.001, ylim=ylims,col=meancol, xlab ='',ylab='', xaxt='n', yaxt = 'n')
+
+
+addQanalogue <- function(Qanalogue, s, m, cex=0.5,pch=20, cols=c('tan1','red3')){
+    if (m %in% c('WA','WAPLS')){
+      anallistq <- Qanalogue[[s]][['WA']]
+    } else { anallistq <- Qanalogue[[s]][['MAT']]}
+    xq <- as.numeric(names(anallistq$poor_analogues)[anallistq$poor_analogues])*0.001
+    points(xq,rep(ylims[1],length(xq)), col=cols[1],pch=20, cex=cex)
+    xq <- as.numeric(names(anallistq$no_analogues)[anallistq$no_analogues])*0.001
+    points(xq,rep(ylims[1],length(xq)), col=cols[2],pch=pch,cex=cex)
+    #'yellow3'
+
+}
 
 
 find_shared_ylim <- function(s,v, foss.meta,reconstructions_with_errors,

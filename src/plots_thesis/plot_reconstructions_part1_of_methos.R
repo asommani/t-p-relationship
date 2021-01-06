@@ -3,8 +3,8 @@
 #gc() #free up memrory and report the memory usage.
 # Basedrive folder definition
 #basedrive="/mnt/ssh/dumbledore/stacywork"
-#basedrive = '/Users/annarella/Dropbox'
-basedrive="/stacywork"
+basedrive = '/Users/annarella/Dropbox'
+#basedrive="/stacywork"
 
 source(paste0(basedrive,'/sirius/src/functions/plot_fun_for_reconstructions_thesis.R'))
 source(paste0(basedrive,'/sirius/src/functions/Cvs_models.R'))
@@ -37,6 +37,8 @@ for (s in sites){ print(s)
 if (file.exists(paste0(basedrive,'/sirius/data/Processed_data/recons/realhs.Rdata'))){
 load(file=paste0(basedrive,'/sirius/data/Processed_data/recons/realhs.Rdata'))
 } else {realhs <- list()}
+dorealh <- F
+if (dorealh){
 for (s in sites){
 if (is.null(realhs[[s]])){
 realhs_for_site <- list()
@@ -50,66 +52,62 @@ realhs[[s]] <- realhs_for_site
 } # if null
 } #loop on site
 save(realhs, file=paste0(basedrive,'/sirius/data/Processed_data/recons/realhs.Rdata'))
+}
 #########
 
 #### plot of dists:
 load(file=paste0(basedrive,'/sirius/data/Processed_data/recons/realhs.Rdata'))
-
-leftmar <- 2
-bottomar <- 1
+sitestoplot <- sites
 cexi <- 1.5
+widthp <- 9
 
+razi <- 1.5
 nvars <- 3
-par(mfcol=c(nvars,length(sites)),mar = c(bottomar,leftmar,0,0.2),cex.axis=cexi, oma = c(3,1.2,2,2))
 actualinterval <- T
-for (s in sites){
-for (i in c(1:nvars)){
-  if (is.na(varstoreconstr_list[[s]][i]))
-  {plot.new()} else {
-      v <- varstoreconstr_list[[s]][i]
-      h_dists <- readRDS(paste0(basedrive,"/sirius/datasets/Models_CV/",s,"/",v,"_h-estim_",s,".rds"))
-      reh <- realhs[[s]][[v]]
-      if (actualinterval){
-      dactuallyused <- as.character(seq(training_ranges[[s]][1],training_ranges[[s]][2],50))
-      reh <- reh[dactuallyused]
-      h_dists <- h_dists[dactuallyused]
-      }
-      ylims <- c(0,max(1000,max(reh)))
-      plot(names(h_dists),h_dists, ylim=ylims, xaxt='n',yaxt='n') #plot of var/h
-      points(names(reh[reh!= h_dists]), reh[reh!= h_dists], col='red') #add real values if different
-      r <- as.numeric(range(names(h_dists)))
-      text(r[1] + (r[2]-r[1])*0.16,ylims[2]-(ylims[2]-ylims[1])*0.07, labels=paste0(v),cex=cexi)
-      grid()
-      axis(1,tcl=0.5, padj =1.2, labels = F)
-      axis(2, padj =0, labels = T)
-      if (!actualinterval){
-       abline(v = training_ranges[[s]], col=adjustcolor('maroon',0.8),lty=5)
-      }
+pdf(paste0(basedrive,"/sirius/plots/plot_thesis/h-distances-actual_MI_Tann_Pann.pdf"),bg= "transparent", width = widthp, height = (widthp/razi))
+source(paste0(basedrive,'/sirius/src/plots_thesis/sourced_plt/hdistances_plot.R'))
+dev.off()
 
-} # if there is variable
-} # loop on vars
-axis(1, padj =0, labels = T)
-  
-} #loop on sites
+razi <- 1.5 #A4
+nvars <- 3
+actualinterval <- F
+pdf(paste0(basedrive,"/sirius/plots/plot_thesis/h-distances-extended_MI_Tann_Pann.pdf"),bg= "transparent", width = widthp, height = (widthp/razi))
+source(paste0(basedrive,'/sirius/src/plots_thesis/sourced_plt/hdistances_plot.R'))
+dev.off()
 
-p5 <- c(0.08,0.3,0.52,0.75,0.93)
+razi <- 1.414
+nvars <- 5
+actualinterval <- F
+pdf(paste0(basedrive,"/sirius/plots/plot_thesis/h-distances-extended_allvars.pdf"),
+    bg= "transparent", width = widthp, height = (widthp/razi))
+source(paste0(basedrive,'/sirius/src/plots_thesis/sourced_plt/hdistances_plot.R'))
+dev.off()
 
-for(p in p5){
-mtext("range [km]", side = 1, outer = TRUE, line = 1, adj=p)
-}
-for (p in c(0.125,0.5,0.9)){
-  mtext("h [km]", side = 2, outer = TRUE, line = 0, adj=p)
-}
-for (i in c(1:5)){
-  mtext(sites[i], side = 3, outer = TRUE, line = 0.2, adj=p5[i])
-}
-
+razi <- 1.414
+nvars <- 5
+actualinterval <- T
+pdf(paste0(basedrive,"/sirius/plots/plot_thesis/h-distances-actual_allvars.pdf"),
+    bg= "transparent", width = widthp, height = (widthp/razi))
+source(paste0(basedrive,'/sirius/src/plots_thesis/sourced_plt/hdistances_plot.R'))
+dev.off()
 ##########
 
 ###### Plots of recons
-
+anal_qualities_in_the_sites <- load_analogue_quality_for_the_fsites(basedrive,training_ranges, sites)
+do_event_onsets <-do_event_onsets[1:20]
+widthp <- 10
+razi <- 1.414
+leftmar <- 0
+bottomar <- 0.5
+cexi <- 1.5
+savesignle <- F
+if(!savesignle){
+  pdf(paste0(basedrive,"/sirius/plots/plot_thesis/reconstructions_all_together.pdf"), width = widthp, height = (widthp/razi))
+}
 for (s in sites){
-  
+if(savesignle){
+pdf(paste0(basedrive,"/sirius/plots/plot_thesis/",s,"_reconstructions.pdf"), width = widthp, height = (widthp/razi))
+}
 fp <- time_restriction(foss.poll[[s]], min.year = miny,max.year = maxy)
 fcoord <- foss.meta[[s]]$coord
 mp <- modern.poll.db[[s]]
@@ -120,9 +118,6 @@ reconstructions_with_errors <- readRDS(file = paste0(basedrive,'/sirius/data/Pro
 ### do plot of reconstructions
 vartoplot <- varstoreconstr_list[[s]]
 modelorder <- names(reconstructions_with_errors)[c(2,3,1)]
-leftmar <- 0
-bottomar <- 0.3
-cexi <- 1.5
 par(mfrow=c(length(vartoplot),3),mar = c(bottomar,leftmar,0,0),cex.axis=cexi, oma = c(3,3.2,2,1.8))
 #### do plots
 for (v in vartoplot){
@@ -130,10 +125,14 @@ ylims <-find_shared_ylim(s=s,v=v, foss.meta=foss.meta,reconstructions_with_error
 if (s== 'SHL' & v == 'Tann'){
   textbelow=T} else{textbelow=F}
 for (m in modelorder){
-plot_recons_with_error(s=s,v=v,m=m, do_events = do_event_onsets, text=v,
+plot_recons_with_error(s=s,v=v,m=m, do_events = do_event_onsets, text=v, #Qanalogue = anal_qualities_in_the_sites,
                        reconstructions_with_errors = reconstructions_with_errors, foss.meta = foss.meta,
-                       shifttext=4,cexi=cexi, xlims = c(73500,14700),
+                       shifttext=1,cexi=cexi, xlims = c(73500,14700),
                        ylims = ylims,textbelow=textbelow)
+  if (v == vartoplot[1]){
+    addQanalogue(anal_qualities_in_the_sites, s, m)
+    }
+  
 if (v == vartoplot[length(vartoplot)]){
     axis(1, outer = T, padj = -0.3, line = -bottomar)}
   if (m == modelorder[1]){
@@ -169,30 +168,96 @@ mtext(modelorder[2], side = 3, outer = TRUE, line = 0.1, adj=0.5)
 mtext(modelorder[1], side = 3, outer = TRUE, line = 0.1, adj=0.15)
 mtext(modelorder[3], side = 3, outer = TRUE, line = 0.1, adj=0.85)
 mtext(s, side = 3, outer = TRUE, line = 0.5, adj=0.02, cex=1.2)
+if(savesignle){
+dev.off()
 }
-
+}#end of loop of variables
+if(!savesignle){
+dev.off()
+  }
 
 ########
 
-## plots of cv results
-for (s in sites[-5]){
+## plots of WA results
+savesignle<-F
+widthp <- 6
+razi <- 1
+if(!savesignle){
+  pdf(paste0(basedrive,"/sirius/plots/plot_thesis/Cvs_performances/Alltogheter_WA_performance.pdf"),
+      width = widthp, height = (widthp/razi))
+}
+for (s in sites){
 reconstructions_with_errors <- readRDS(file = paste0(basedrive,'/sirius/data/Processed_data/recons/',s,'_reconstructions_with_errors.rds'))
 for (v in varstoreconstr_list[[s]]){
+if(savesignle){
+pdf(paste0(basedrive,"/sirius/plots/plot_thesis/Cvs_performances/",s,'_',v,'_','WA_performance.pdf'),
+    width = widthp, height = (widthp/razi))
+}
 par(mfcol = c(4, 2), mar = c(0,0,0,0), oma = c(4, 2, 1.5, 3.5), mgp = c(2, .6, 0), cex.axis = 1.5)
 plot_wa_cv_outputs(v=v, besthbl = reconstructions_with_errors[['WA']][[v]][['cv']][['h']],
                    bestloo =  reconstructions_with_errors[['WA']][[v]][['cv']][['l']],
                    actualinterval = training_ranges[[s]])
 mtext(paste0(s,', ',v), side = 3, outer = T, line =0, adj=0)
+if(savesignle){
+dev.off()
 }
+}
+}
+if(!savesignle){
+  dev.off()
 }
 
-for (s in sites[-5]){
+
+##### WAPLS
+savesignle<-F
+widthp <- 6
+razi <- 0.9
+if(!savesignle){
+  pdf(paste0(basedrive,"/sirius/plots/plot_thesis/Cvs_performances/Alltogheter_WAPLS_performance.pdf"),
+      width = widthp, height = (widthp/razi))
+}
+for (s in sites){
 reconstructions_with_errors <- readRDS(file = paste0(basedrive,'/sirius/data/Processed_data/recons/',s,'_reconstructions_with_errors.rds'))
   for (v in varstoreconstr_list[[s]]){
+    if(savesignle){
+      pdf(paste0(basedrive,"/sirius/plots/plot_thesis/Cvs_performances/",s,'_',v,'_','WAPLS_performance.pdf'),
+          width = widthp, height = (widthp/razi))
+    }
 par(mfcol = c(5, 2), mar = c(0,0,0,0), oma = c(4, 2, 1.5, 3.5), mgp = c(2, .6, 0), cex.axis = 1.5)
 plot_wapls_cv_outputs(v=v, besthbl = reconstructions_with_errors[['WAPLS']][[v]][['cv']][['h']],
                    bestloo =  reconstructions_with_errors[['WAPLS']][[v]][['cv']][['l']],
                    actualinterval = training_ranges[[s]])
 mtext(paste0(s,', ',v), side = 3, outer = T, line =0, adj=0)
+if(savesignle){
+dev.off()  
+}
   }
 }
+if(!savesignle){
+  dev.off()
+}
+
+
+
+### check that variability is low even in single WAPLS rec
+# s<-'MNT'
+# fp <- time_restriction(foss.poll[[s]], min.year = miny,max.year = maxy)
+# ft <- as.numeric(rownames(fp))
+# fcoord <- foss.meta[[s]]$coord
+# mp <- modern.poll.db[[s]]
+# mc <- modern.clim.db[[s]]
+# dists <- seq(training_ranges[[s]][1],training_ranges[[s]][2], by=50)
+# reconstructions_with_errors <- readRDS(file = paste0(basedrive,'/sirius/data/Processed_data/recons/',s,'_reconstructions_with_errors.rds'))
+# 
+# 
+# library(rioja)
+# mdata <- space_restriction_on_mp_and_mc(mp,mc, fcoord, dist=3000)
+# mod <- WAPLS(sqrt(mdata$mp),mdata$mc[,'Tann'])
+# pred <- predict(mod,sqrt(fp))
+# 
+# par(mfrow=c(2,1))
+# plot(ft,pred$fit[,2],'l', xlim = rev(range(ft)),ylim=c(3,20))
+# plot_recons_with_error(s='MNT',v='Tann',m='MAT', do_events = do_event_onsets, 
+#                        reconstructions_with_errors = reconstructions_with_errors, foss.meta = foss.meta,
+#                        shifttext=1,cexi=1.5, xlims = c(73500,14700))
+# axis(2,outer = TRUE, padj =0.5,line = -4.1) #add axis
