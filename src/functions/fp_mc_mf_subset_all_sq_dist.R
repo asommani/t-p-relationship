@@ -3,6 +3,7 @@ time_restriction <- function(fp, min.year=NA, max.year=NA){
   if(is.na(max.year)){max.year <- max(as.numeric(rownames(fp)))}
   mask_mis <- as.numeric(rownames(fp)) >= min.year & as.numeric(rownames(fp)) <= max.year
   fp <- fp[mask_mis,]
+  fp <- fp[,colSums(fp)!=0]
   return(fp)
   }
 

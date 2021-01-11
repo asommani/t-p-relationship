@@ -41,7 +41,7 @@ points(mod.clim$Longitude[as],mod.clim$Latitude[as],cex=0.5, col=adjustcolor('or
 points(mod.clim$Longitude[au],mod.clim$Latitude[au],cex=0.5,col= adjustcolor('black',0.3))
 legend('bottomright', legend = c('tree','shrub','undif'),col=c('green','orange','black'), pch=1, bty='n')
 #also Mainly undiff ---> unification!
-
+dev.off()
 bets <-c('Betula..shrub.','Betula..tree.','Betula..undiff..') #no undiff in the fossil poll
 alns <- c('Alnus..shrub.','Alnus..tree.','Alnus..undiff..') #no undiff in the fossil poll
 

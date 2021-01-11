@@ -133,7 +133,7 @@ relp <- which(colSums(fp) > 0.05*length(ft)) #% 32 relevant taxa
 
 
 pcafp <- prcomp(x = sqrt(fp[, relp]), scale = TRUE) # base
-pcafpt <- prcomp(x= t(fp[,relp]), scale=TRUE)
+pcafpt <- prcomp(x= t(fp[,relp]), scale=FALSE)
 
 df.relp <- data.frame(Taxas = names(relp))
 
@@ -146,11 +146,11 @@ df.ft <- data.frame(years_ago = ft)
 df.ft$ages <- assign_MIS(df.ft$years_ago)
 
 if (plots){pdf(paste0(basedrive,'/sirius/temp/plots/PCA_ages_relev_taxa',name,'.pdf'),height=7,width=9)}
-autoplot(prcomp(sqrt(fp[,relp]), scale=TRUE), data = df.ft, colour="ages", label=TRUE,shape=FALSE)
+autoplot(prcomp(sqrt(fp[,relp]), scale=FALSE), data = df.ft, colour="ages", label=TRUE,shape=FALSE)
 if (plots){dev.off()}
 
 if (plots){pdf(paste0(basedrive,'/sirius/temp/plots/PCA_ages_all_taxa',name,'.pdf'),height=7,width=9)}
-autoplot(prcomp(sqrt(fp), scale = TRUE), data = df.ft, colour="ages", label=TRUE,shape=FALSE)
+autoplot(prcomp(sqrt(fp), scale = FALSE), data = df.ft, colour="ages", label=TRUE,shape=FALSE)
 if (plots){dev.off()}
 
 

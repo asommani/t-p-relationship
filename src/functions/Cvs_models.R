@@ -36,9 +36,9 @@ return_wa_cv_evaluation <- function(cvtype, vals){
 
 # par(mfcol = c(4, 2), mar = numeric(4), oma = c(4, 4, 1.8, .5), 
 #     mgp = c(2, .6, 0), cex.axis = 1.2)
-plot_wa_cv_outputs <- function(besthbl,bestloo,actualinterval=NULL, v, Ts = c("Tann","Tdjf","Tjja","Tmam","Tson","MTWA","MTCO","MTWT","MTDR")
+plot_wa_cv_outputs <- function(besthbl,bestloo,actualinterval=NULL, v,cexs=1.1, Ts = c("Tann","Tdjf","Tjja","Tmam","Tson","MTWA","MTCO","MTWT","MTDR")
+,  ax.cex = 1.5
 ){
-  ax.cex <- 1.5
   if (v == 'MI'){  ylabel <- ''
   } else if (v %in% Ts) { ylabel <- paste0('[°C]')
   } else{ ylabel <- paste0('[mm]')
@@ -63,9 +63,9 @@ plot_wa_cv_outputs <- function(besthbl,bestloo,actualinterval=NULL, v, Ts = c("T
     
     box()
     if (i %in% c('R2','comp')){
-      mtext(paste0(i), side = 2, outer = F, line = 0.5)
+      mtext(paste0(i), side = 2, outer = F, line = 0.5,cex=cexs)
       }else{
-    mtext(paste0(i,' ', ylabel), side = 2, outer = F, line = 0.5)
+    mtext(paste0(i,' ', ylabel), side = 2, outer = F, line = 0.5, cex=cexs)
     }
     grid()
   }
@@ -87,10 +87,10 @@ plot_wa_cv_outputs <- function(besthbl,bestloo,actualinterval=NULL, v, Ts = c("T
     
   }
   axis(1L, padj = 1)
-  mtext("km", side = 1, outer = TRUE, line = 2.8, adj=0.25)
-  mtext("km", side = 1, outer = TRUE, line = 2.8, adj=0.75)
-  mtext('h-block cv', side = 3, outer = T, line =0, adj=0.2)
-  mtext('loo cv', side = 3, outer = T, line =0, adj=0.75)
+  mtext("km", side = 1, outer = TRUE, line = 2.8, adj=0.25,cexs)
+  mtext("km", side = 1, outer = TRUE, line = 2.8, adj=0.75,cexs)
+  mtext('h-block cv', side = 3, outer = T, line =0, adj=0.4, cex=cexs)
+  mtext('loo cv', side = 3, outer = T, line =0, adj=1,cex=cexs)
 }
 
 
@@ -100,8 +100,8 @@ plot_wa_cv_outputs <- function(besthbl,bestloo,actualinterval=NULL, v, Ts = c("T
 
 # par(mfcol = c(5, 2), mar = numeric(4), oma = c(4, 4, 1.8, .5), 
 #     mgp = c(2, .6, 0), cex.axis = 1.2)
-plot_wapls_cv_outputs <- function(besthbl,bestloo,v,actualinterval=NULL){
-  ax.cex <- 1.5
+plot_wapls_cv_outputs <- function(besthbl,bestloo,cexs=1.1,v,actualinterval=NULL,  ax.cex = 0.9
+,cex.up=1.3){
   if (v == 'MI'){  ylabel <- ''
   } else if (v %in% Ts) { ylabel <- paste0('[°C]')
   } else{ ylabel <- paste0('[mm]')
@@ -125,9 +125,14 @@ plot_wapls_cv_outputs <- function(besthbl,bestloo,v,actualinterval=NULL){
     
     box()
     if (i %in% c('R2','comp')){
-      mtext(paste0(i), side = 2, outer = F, line = 0.5)
+      mtext(paste0(i), side = 2, outer = F, line = 0.5,cex=cexs)
     }else{
-      mtext(paste0(i,' ', ylabel), side = 2, outer = F, line = 0.5)
+      if (i =='Max.Bias'){
+        mtext(paste0(i), side = 2, outer = F, line = 0.5,cex=cexs,adj=-0.3)
+        mtext(ylabel, side = 4, outer = T, line = 2,cex=cexs,adj = 0.07)
+      } else {
+      mtext(paste0(i,' ', ylabel), side = 2, outer = F, line = 0.5,cex=cexs,adj=-0.2)
+        }
     }
     grid()
     }
@@ -157,10 +162,10 @@ plot_wapls_cv_outputs <- function(besthbl,bestloo,v,actualinterval=NULL){
   j <- j+1
   }
   axis(1L, padj = 1)
-  mtext("km", side = 1, outer = TRUE, line = 2.8, adj=0.25)
-  mtext("km", side = 1, outer = TRUE, line = 2.8, adj=0.75)
-  mtext('h-block cv', side = 3, outer = T, line =0, adj=0.2)
-  mtext('loo cv', side = 3, outer = T, line =0, adj=0.75)
+  mtext("km", side = 1, outer = TRUE, line = 2.8, adj=0.25,cex=cexs)
+  mtext("km", side = 1, outer = TRUE, line = 2.8, adj=0.75,cex=cexs)
+  mtext('h-block cv', side = 3, outer = T, line =0, adj=0.4 ,cex=cex.up)
+  mtext('loo cv', side = 3, outer = T, line =0, adj=1,cex=cex.up)
 }
 
 # return_RMSEP_hblock <- function(cvtype, vals){

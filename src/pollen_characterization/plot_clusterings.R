@@ -8,7 +8,7 @@
 # plotLGP <- T
 # plotall <- T
 # above_latitude
-remove_the_artic_cycle 
+#remove_the_artic_cycle 
 
 ### Probably the very different cluster is due to batch effects!! 
 

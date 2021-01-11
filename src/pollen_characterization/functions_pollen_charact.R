@@ -45,8 +45,8 @@ pca_plot_variance_expl_with_ages <- function(fp, title=''){
   ft <- as.numeric(rownames(fp))
   relp <- which(colSums(fp) > 0.05*length(ft)) #% 32 relevant taxa
   
-  pcafp <- prcomp(x = sqrt(fp[, relp]), scale = TRUE) # base
-  pcafpt <- prcomp(x= t(fp[,relp]), scale=TRUE)
+  pcafp <- prcomp(x = sqrt(fp[, relp]), scale = F) # base
+  pcafpt <- prcomp(x= t(fp[,relp]), scale=F)
   df.relp <- data.frame(Taxas = names(relp)) #relevant taxas
   
   df.fp <- data.frame(fp[,relp])
@@ -100,8 +100,8 @@ pca_plot_variance_expl_with_ages <- function(fp, title=''){
 pca_of_allp<-function(allp, details,samples,legenda = T, titolo='',FMclassif = F, sqrt=T)
 { 
   if(sqrt){
-    pcafp <- prcomp(x = sqrt(allp), scale = TRUE) # base #SQRT!
-  } else {pcafp <- prcomp(x = allp, scale = TRUE)}
+    pcafp <- prcomp(x = sqrt(allp), scale = F) # base #SQRT!
+  } else {pcafp <- prcomp(x = allp, scale = F)}
   
   df.ft <- data.frame(space_time =  details)
   df.ft$PC1 <- pcafp$x[,1]

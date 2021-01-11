@@ -1,8 +1,16 @@
 ##### check differences with my old vertion of EMPD and this one
 
+#rm(list = ls(all.names = TRUE)) #will clear all objects including hidden objects.
+#gc() #free up memrory and report the memory usage.
+# Basedrive folder definition
+#basedrive="/mnt/ssh/dumbledore/stacywork"Raw_data
+basedrive = '/Users/annarella/Dropbox'
+#basedrive="/stacywork"
+
 library("readxl")
-my_data <- read_excel("Desktop/EMPD2_count_v1.xlsx", sheet = 4)
-my_data_meta <- read_excel("Desktop/EMPD2_count_v1.xlsx", sheet = 1)
+library(maps)
+my_data <- read_excel(paste0(basedrive,"/sirius/data/Raw_data/EMPD2_count_v1.xlsx"), sheet = 4)
+my_data_meta <- read_excel(paste0(basedrive,"/sirius/data/Raw_data/EMPD2_count_v1.xlsx"), sheet = 1)
 
 meta_EMPD_dirty <- read.csv(file =paste0(basedrive,'/sirius/datasets/EMPD_data/EMPD-data_V2/meta.tsv'),sep = '\t', header = TRUE)
 
@@ -14,7 +22,7 @@ length(levels(factor(EMPD_mio$samplename))) #6900
 length(levels(factor(meta_EMPD_dirty$SampleName))) # 9429
 # 683 samples have been discarted!
 
-all(levels(factor(my_data$SampleName)) %in% levels(factor(meta_EMPD_dirty$SampleName))
+all(levels(factor(my_data$SampleName)) %in% levels(factor(meta_EMPD_dirty$SampleName)))
 # FALSE
 all(levels(factor(my_data$SampleName)) %in% levels(factor(EMPD_mio$samplename)))
 # FALSE
@@ -37,6 +45,11 @@ newsamples <- levels(factor(my_data$SampleName))[which(levels(factor(my_data$Sam
 discarted <- levels(factor(meta_EMPD_dirty$SampleName))[which(levels(factor(meta_EMPD_dirty$SampleName)) %!in% levels(factor(my_data$SampleName)))]
 
 discarted_that_I_am_still_using <- levels(factor(EMPD_mio$samplename))[which(levels(factor(EMPD_mio$samplename)) %!in% levels(factor(my_data$SampleName)))]
+
+
+
+
+
 
 
 View(EMPD_mio[EMPD_mio$samplename %in% discarted_that_I_am_still_using,])
@@ -96,3 +109,41 @@ legend('bottomleft', legend = c('Pangea EMPD samples','new samples','Good sample
  #      my_data_meta[my_data_meta$SampleName %in% newsamples,]$Latitude,
   #     col='blue', pch= 20)
 
+
+
+
+
+### check siberia
+
+mask <-(my_data_meta$Longitude > 120 & my_data_meta$Longitude < 140) &(my_data_meta$Latitude > 55 & my_data_meta$Latitude < 65) 
+mask2 <-  (my_data_meta$SampleMethod== "hand picking") & (my_data_meta$Longitude > 120 & my_data_meta$Longitude < 140) &(my_data_meta$Latitude > 55 & my_data_meta$Latitude < 65) 
+
+plot(c(75, 170), c(24, 80), type = "n", xlab="longitude [°E]", ylab="latitude [°N]",
+     main = paste0('Pangaea EMPD'))
+map(database = "world", add = TRUE, col = "black", interior = FALSE)
+points(my_data_meta$Longitude[mask],my_data_meta$Latitude[mask])
+
+
+
+load(paste0(basedrive, "/sirius/data/Processed_data/Pollen_calibation_fossil/SHL_moderndata_no_MI.RData"))
+maskcao <- CAO_climate$Longitude %in% my_data_meta$Longitude & CAO_climate$Latitude %in% my_data_meta$Latitude
+maskempd <- my_data_meta$Longitude %in% CAO_climate$Longitude & my_data_meta$Latitude %in% CAO_climate$Latitude
+
+
+#View(CAO_climate[maskcao,])
+#View(my_data_meta[maskempd,])
+alf <- 0.5
+plot(c(65, 170), c(20, 80), type = "n", xlab="longitude [°E]", ylab="latitude [°N]",
+     main = paste0('Pangaea EMPD'))
+map(database = "world", add = TRUE, col = "black", interior = FALSE)
+points(CAO_climate[!maskcao,]$Longitude,CAO_climate[!maskcao,]$Latitude, col=adjustcolor('blue',alf))
+points(my_data_meta[!maskempd,]$Longitude,my_data_meta[!maskempd,]$Latitude, col=adjustcolor('green',alf))
+points(my_data_meta[maskempd,]$Longitude,my_data_meta[maskempd,]$Latitude, col=adjustcolor('red'))
+
+m2 <- my_data_meta[maskempd,]$SampleMethod =="hand picking"                    
+points(my_data_meta[maskempd,]$Longitude[m2],my_data_meta[maskempd,]$Latitude[m2], col=adjustcolor('purple'))
+points(CAO_climate[maskcao,]$Longitude,CAO_climate[maskcao,]$Latitude, col=adjustcolor('red'))
+
+# load(paste0(basedrive, "/sirius/datasets/MNT-EMPD_data_for_reconstructions/MNT_moderndata.RData"))
+# points(EMPD_climate_meta$Longitude,EMPD_climate_meta$Latitude,col='red')
+# 

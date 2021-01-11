@@ -21,7 +21,7 @@ load(paste0(basedrive, "/sirius/datasets/ACER_NAMPD_reconstructions/TUL_data_for
 rm(FAR_foss.time, FAR_meta, TUL_foss.time, TUL_meta, LIT_foss.time, LIT_meta)
 load(paste0(basedrive, "/sirius/datasets/MNT-EMPD_data_for_reconstructions/MNT_moderndata.RData"))
 rm(MNT_foss.time, EMPD_climate_meta,EMPD_prc, EMPD_selected_subsets)
-load(paste0(basedrive, "/sirius/datasets/SHL_Cao_reconstructions/SHL_moderndata.RData"))
+load(paste0(basedrive, "/sirius/datasets/SHL_Cao_reconstructions/SHL_moderndata_betuladiff.RData"))
 rm(foss.time, mod.clim,mod.poll,mod.poll.meta)
 load(paste0(basedrive, "/sirius/datasets/Events/EVENTS.RData"))
 
@@ -58,6 +58,7 @@ rm(foss.poll,MNT_prc,TUL_prc,LIT_prc,FAR_prc)
 names(fplist) <- sites
 list_pc1 <- list()
 
+### PC1 timeseries
 pdf(paste0(plotdrive,"/PC1_",timeseries,".pdf"),bg= "transparent", width = 8, height = 12)
 par(mfrow = c(5,2))
 for (s in sites){

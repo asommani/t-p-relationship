@@ -47,8 +47,38 @@ TUL =  c('MI','Tann','Pann'),
 FAR =  c('MI','Tann','Pann','Pdjf'),
 LIT =  c('MI','Tann','Pann','Tdjf')
 )
-firstlist <- list(c('MI','Pson'),c('Pjja'),c('Tdjf'),c('MI'),c('Tdjf'))
-names(firstlist) <- sites
+firstlist <- list(c('Pson'),c('Pjja','Tmam'),c('Pdjf'),c('Tdjf'))
+names(firstlist) <- sites[-3]
+
+
+all_recons <- list()
+for (s in sites){
+all_recons[[s]] <- readRDS(file = paste0(basedrive,'/sirius/data/Processed_data/recons/',s,'_reconstructions_with_errors.rds'))
+}
+MI_corrections <- readRDS(file=paste0(basedrive,'/sirius/data/Processed_data/recons/MI_corrections.rds'))
+AP_list <- readRDS(file=paste0(basedrive,"/sirius/data/Processed_data/Pollen_calibation_fossil/AP_list.rds"))
+
+mis_transitions <- c(0  ,14700 , 27800,  59400,  73500, 130000)
+miny = mis_transitions[2];maxy = mis_transitions[5]
+xlims <- c(maxy,miny)
+climate_variables <-  c("MI","Tann","Pann","Tdjf","Pdjf","Tjja","Pjja","Tmam","Pmam","Tson","Pson","MTWA","MPWA","MTCO","MPCO","MTWT","MPWT","MTDR","MPDR")
+Ts <-  c("Tann","Tdjf","Tjja","Tmam","Tson","MTWA","MTCO","MTWT","MTDR")
+Ps <-  c("MI","Pann","Pdjf","Pjja","Pmam","Pson","MPWA","MPCO","MPWT","MPDR")
+
+
+
+
+
+
+
+# AP_list <- list()
+# load(paste0(basedrive,"/sirius/datasets/MT_fossil_data/AP_list_corrected.RData"))
+# for(s in sites){
+#  AP_list[[s]] <- AP_corrected[[s]][['pcnt_arb_pollen']]
+#   names(AP_list[[s]]) <- AP_corrected[[s]][['foss.time']]
+# }
+# saveRDS(AP_list,file=paste0(basedrive,"/sirius/data/Processed_data/Pollen_calibation_fossil/AP_list.rds"))
+
 
 # distance of foss sites from the sea:
 # list(
