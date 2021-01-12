@@ -35,27 +35,18 @@ Next, proxy, forcing, and simulation data is imported. Feel free to add (and des
 
 ```{r import,warning=FALSE,message=FALSE}
 # Load data
-load("/home/ronweasley/Data/timeseries_deglac_comp.RData")
-load("/home/ronweasley/Data/full_image_fig1_proposal.RData")
+load("~/sirius/plots/Intro_stacyplot/STACYtsplot.RData")
+#load("/home/ldap-server/ronweasley/Data/timeseries_deglac_comp.RData")
+#load("/home/ronweasley/Data/full_image_fig1_proposal.RData")
+basedrive="/stacywork"
+AP_list <- readRDS(file=paste0(basedrive,"/sirius/data/Processed_data/Pollen_calibation_fossil/AP_list.rds"))
 
 # PROXY DATA
 # NGRIP d18O
 ngrip <- TS$ngrip
 # EPICA d18O
 epica <- prxlist[[107]]
-# Sihailongwan arboreal pollen (unpublished!)
-load("/stacydata/data/squirrel/pollen/Sihailongwan/glacial_shl/data/moderndata.RData")
-pollen_tmp <- read.csv("/home/ronweasley/Data/SHLpollen.csv",header=TRUE,sep=";")
-ap <- pollen_tmp$AP
-ap <- ap[-which(is.na(ap))]
-nap <- pollen_tmp$NAP
-nap <- nap[-which(is.na(nap))]
-new_age <- pollen_tmp$age..neu.
-new_age <- new_age[-which(is.na(new_age))]
-#6 elements with non-unique ages: 380:384, 642:644
-ap[380] <- mean(ap[380:384]); ap[642] <- mean(ap[642:644])
-nap[380] <- mean(nap[380:384]); nap[642] <- mean(nap[642:644])
-ap <- ap[-c(381:384,643:644)]; nap <- nap[-c(381:384,643:644)]
+ap <- AP_list$SHL
 
 # SIMULATION DATA
 # BBC HadCM3
@@ -122,10 +113,10 @@ Then, we configure the plot by specifying age limits, the number of combined tim
 ```{r configuration,warning=FALSE,message=FALSE}
 
 # Age limits
-xlimz<-c(-67000,500)
+xlimz<-c(-80000,500)
 
 # Number of timeseries in the plot
-num_ts <- 4
+num_ts <- 6
 # Set layout:
 
 # Set standard colors for the timeseries
@@ -161,7 +152,7 @@ Finally the plot is created step by step. Here, you need to add new code paragra
 ```{r plotting,warning=FALSE,message=FALSE}
 #Start graphics device
 #Vector graphic:
-cairo_pdf(width=12,height=8,file="/stacywork/sirius/temp/timeseries_example.pdf")
+#cairo_pdf(width=12,height=8,file="/stacywork/sirius/plots/intro_stacyplot/timeseries_example.pdf")
 # Raster graphic:
 #png(width=12,height=8,units = "cm",file=paste(outputdir,"/Fig1_talk.png",sep=""),res=150)
 
@@ -251,7 +242,7 @@ tmp.y2 <- cnvrt.coords(x=NA, y=tmp.y, input='dev')$usr$y
 segments(c(min(xlimz),max(xlimz),min(xlimz),min(xlimz)),c(par('usr')[3],par('usr')[3],par('usr')[3],tmp.y2),c(par('usr')[1],par('usr')[2],max(xlimz),max(xlimz)),c(tmp.y2,tmp.y2,par('usr')[3],tmp.y2))
 segments(x0=MIS.trans[2:4],x1=MIS.trans[2:4],y1=par('usr')[3],y0=1*tmp.y2,lty=2,col="grey")
 
-dev.off()
+#dev.off()
 
 
 ```

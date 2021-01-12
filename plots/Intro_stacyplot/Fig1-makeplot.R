@@ -4,7 +4,7 @@ xlimz<-c(-80000,500)
 #x11(width=6,height=5)
 #pdf(width=6,height=5,file="~/Documents/Presentable/Antraege/DFG/EmmyNoether/latex/figs/Fig1.pdf")
 #pdf(width=6,height=6,file=paste(outputdir,"Fig1.pdf",sep=""))
-pdf(width=6,height=6,file=paste("Fig1.pdf",sep=""))
+#pdf(width=6,height=6,file=paste("Fig1.pdf",sep=""))
 
 #dev.copy2pdf(file=paste(outputdir,"/Fig1.pdf",sep=""))
 
@@ -105,17 +105,21 @@ mtext(side=3,adj=0.01,"b",line=-2,col=proxycolr)
 # ---------------- pollen record
 library(readxl)
 library(tidyverse)
-shl <- read_xlsx('../Sihailongwan/SHL Gesamt.xlsx', sheet = 'Prozentwerte', col_names = TRUE) %>% select(., UQ(sym('age (V 1 )')), '..227', '..228') %>% rename(age = 'age (V 1 )', AP = '..227', NAP = '..228') %>% 
-  drop_na(.) %>% mutate(new_age = -age) %>% select(-age) %>% rename(age = new_age) %>% select(age, AP, NAP)
-shl <- as.zoo(as.matrix(select(shl, AP, NAP)), order.by = unique(shl$age))
-shl_smooth <- loess(y ~ ind.a, span = 0.02)$fitted
+# shl <- read_xlsx('../Sihailongwan/SHL Gesamt.xlsx', sheet = 'Prozentwerte', col_names = TRUE) %>% select(., UQ(sym('age (V 1 )')), '..227', '..228') %>% rename(age = 'age (V 1 )', AP = '..227', NAP = '..228') %>% 
+#   drop_na(.) %>% mutate(new_age = -age) %>% select(-age) %>% rename(age = new_age) %>% select(age, AP, NAP)
+# shl <- as.zoo(as.matrix(select(shl, AP, NAP)), order.by = unique(shl$age))
+# shl_smooth <- loess(y ~ ind.a, span = 0.02)$fitted
+
+AP_list <- readRDS(file=paste0(basedrive,"/sirius/data/Processed_data/Pollen_calibation_fossil/AP_list.rds"))
+shl <- zoo(AP_list$SHL,order.by=as.numeric(names((AP_list$SHL))))
+shl_smooth <- loess(shl ~ index(shl),span=0.02)$fitted
 
 ap_colr <- 'steelblue3'
-plot(xlimz,range(shl$AP),axes=FALSE,xlab="",ylab="",type="n")
+plot(xlimz,range(shl),axes=FALSE,xlab="",ylab="",type="n")
 
 #####
 #plot(xlimz,range(shl$AP),xlab="",ylab="",axes=FALSE,type="n")
-lines(shl[,1],col=adjustcolor(ap_colr,0.25))
+lines(shl,col=adjustcolor(ap_colr,0.25))
 lines(x = index(shl) ,y = shl_smooth, col=adjustcolor(ap_colr,1))
 
 #CIplot(TS$co2_orig[,1],TS$co2_orig[,1]+2*TS$co2_orig[,2],TS$co2_orig[,1]-2*TS$co2_orig[,2],col=co2colr,add=TRUE,alpha=0.1)
@@ -152,7 +156,7 @@ axis(2,at=xtks,labels=FALSE,col=co2colr);
 mtext(side=4,at=xtks,xtks,line=axslinno,col=co2colr,las=1,cex=axisnumscex)
 mtext(side=4,units$co2_orig2,line=unitslinno,col=co2colr,las=1,cex=unitscex)
 mtext(side=2,bquote(atop(NA, atop(textstyle(plain(CO)[2]), textstyle('concentration')))),line=namlin,col=co2colr,las=1,cex=namcex)
-mtext(side=3,adj=0.01,"e",line=-1,col=co2colr)
+
 #= 5.35 * ln(CO2/(278 ppm))
 
 ###############################
@@ -202,6 +206,6 @@ segments(x0=MIS.trans,x1=MIS.trans,y1=min(INS$summer/INS$winter),y0=1*tmp.y2,lty
 #segments(x0=c(min(xlimz),max(xlimz)),y0=c(0,tmp.y2))#,c(-80,0)*1000,1.025*tmp.y2)
 #dev.copy2pdf(file=paste(outputdir,"/Fig1.pdf",sep=""))
 
-dev.off()
+#dev.off()
 
 

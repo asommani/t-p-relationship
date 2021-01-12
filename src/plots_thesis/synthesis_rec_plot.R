@@ -220,3 +220,76 @@ outs <-c(format(mean(reconstructions_with_errors[['WA']][[v]][['cv']][['l']]['RM
 )
 print(paste(paste0('&',outs), collapse = ''))
 }
+
+
+
+
+
+### only MI
+
+leftmar <- 0
+bottomar <- 0
+cexi <- 1.5
+cexitx <- 1.25
+posvect<- c(seq(1,by=1.25,length.out = 4)[-4],
+            seq(7.25,by=1.25,length.out = 4)[-4],
+            seq(13.25,by=1.25,length.out = 4)[-4],
+            seq(19.25,by=1.25,length.out = 4)[-4],
+            seq(25.25,by=1.25,length.out = 4)[-4])
+moddata <-  c(seq(1,by=1.25,length.out = 4)[4],
+              seq(7.25,by=1.25,length.out = 4)[4],
+              seq(13.25,by=1.25,length.out = 4)[4],
+              seq(19.25,by=1.25,length.out = 4)[4],
+              seq(25.25,by=1.25,length.out = 4)[4])
+### MI corr
+
+widthp<-7.5
+razi <-3
+
+cexi <- 1
+cexitx <- 1.25
+pdf(paste0(basedrive,"/sirius/plots/plot_thesis/synthesis_recons_onlyMI.pdf"), width = widthp, height = (widthp/razi))
+
+par(mfrow=c(1,1),mar = c(bottomar,leftmar,0,0),cex.axis=cexi,cex.lab=cexi, oma = c(1.8,3.5,0.1,1.8))
+ylims <- range(Mis['mean',]+Mis['sd',],cor_arr['mean',]+cor_arr['sd',],Mis['mean',]-Mis['sd',],cor_arr['mean',]-cor_arr['sd',],
+               md_values['mean',,'MI']+ md_values['sd',,'MI'], md_values['mean',,'MI']- md_values['sd',,'MI'])
+plot(0, col=cols,
+     xaxt='n',ylim=ylims,xlim=c(0.5,29.5),xlab = '',yaxt='n',pch=0)
+abline( h= seq(0,3,by=0.1), col='grey90', lty=2)
+abline( h= seq(0,3,by=0.5), col='grey80', lty=2)
+points(x=(posvect-0.25),Mis['mean',], col=cols,pch=0,cex=cexi)
+points(x=(posvect+0.25),cor_arr['mean',], col=cols,pch=9,cex=cexi)
+abline(v = c(6,12.125,18.250,24.375),lty=1,col='grey')
+axis(2, padj=0.5)
+axis(4, padj=-0.2)
+mtext("MI", side = 2, line = 1.9, adj=0.5, cex=cexitx)
+legend(x=6, y=2.92, legend=c('MI uncorrected','MI corrected'), col=c('black'),bty = 'n',pch=c(0,9), cex = cexi)
+legend('topleft', legend=c('WA','WAPLS','MAT','Modern value'), col=c(cols[1:3],'black'),pch=19, cex = cexi,bty = 'n')
+
+#legend('topleft', legend=c('MI uncorrected','MI corrected','Modern value','Reconstructed', 'Tann & Pann'), col=c('black'),bty = 'n',pch=c(0,5,4,1,NA), cex = cexi)
+#legend('topleft', legend=c('','',''), col=c('black'),bty = 'n',pch='|', cex = cexi)
+arrows(x0=(posvect-0.25), y0=Mis['mean',]-Mis['sd',],
+       x1=(posvect-0.25), y1= Mis['mean',]+Mis['sd',],
+       code=3, #above and below arrows heads
+       angle=90, #angle of the arrows heads (default 30)
+       length = 0.08 #length of arrows heads
+       , col = cols)
+arrows(x0=(posvect+0.25), y0=cor_arr['mean',]-cor_arr['sd',],
+       x1=(posvect+0.25), y1= cor_arr['mean',]+cor_arr['sd',],
+       code=3, #above and below arrows heads
+       angle=45, #angle of the arrows heads (default 30)
+       length = 0.08 #length of arrows heads
+       , col = cols)
+
+points(moddata+0.25,md_values['mean',,'MI'],pch=1,cex=cexi)
+arrows(x0=moddata+0.25, y0=md_values['mean',,'MI']-md_values['sd',,'MI'],
+       x1=moddata+0.25, y1= md_values['mean',,'MI']+md_values['sd',,'MI'],
+       code=3, #above and below arrows heads
+       angle=90, #angle of the arrows heads (default 30)
+       length = 0.08 #length of arrows heads
+       , col = 'black')
+axis(1, outer = T, padj = -0.3, line = -bottomar, labels = sites, at= c(3,9.125,15.25,21.375,27.5),tick=F, cex.axis=cexi*1.2)
+dev.off()
+
+
+

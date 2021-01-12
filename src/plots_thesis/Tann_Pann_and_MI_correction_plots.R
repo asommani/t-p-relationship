@@ -28,9 +28,8 @@ source(paste0(basedrive,'/sirius/src/utils/read_recons_dbs.R'))
 # mp <- modern.poll.db[[s]]
 # mc <- modern.clim.db[[s]]
 # dists <- seq(training_ranges[[s]][1],training_ranges[[s]][2], by=50)
-
-MI_corrections <- readRDS(file=paste0(basedrive,'/sirius/data/Processed_data/recons/MI_corrections.rds'))
 load(file=paste0(basedrive,'/sirius/data/Processed_data/ranges/anal_qualities_in_the_sites.Rdata'))
+MI_corrections <- readRDS(file=paste0(basedrive,'/sirius/data/Processed_data/recons/MI_corrections.rds'))
 
 
 
@@ -39,7 +38,7 @@ do_event_onsets <-do_event_onsets[1:20]
 widthp <- 7
 razi <- 1.414
 cexi <- 1.5
-saveplot <- T
+saveplot <- F
 m  <- 'WAPLS'
 for (m in c('WA','WAPLS','MAT')){
 if(saveplot){
@@ -47,12 +46,12 @@ if(saveplot){
 }
 leftmar <- 3.3
 bottomar <- 0
+vartoplot <- c('Tann','Pann')
 par(mfrow=c(length(sites),length(vartoplot)),mar = c(bottomar,leftmar,0,0),cex.axis=cexi, oma = c(3,0,0.1,3.3))
 for (s in sites){
   reconstructions_with_errors <- readRDS(file = paste0(basedrive,'/sirius/data/Processed_data/recons/',s,'_reconstructions_with_errors.rds'))
   
   ### do plot of reconstructions
-  vartoplot <- c('Tann','Pann')
   modelorder <- names(reconstructions_with_errors)[c(2,3,1)]
   #### do plots
   for (v in vartoplot){

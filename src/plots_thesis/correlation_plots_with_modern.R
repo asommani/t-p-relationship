@@ -38,12 +38,7 @@ models <- c('WA','WAPLS','MAT')
 #### import functions
 source(paste0(basedrive,'/sirius/src/functions/fp_mc_mf_subset_all_sq_dist.R'))
 source(paste0(basedrive,'/sirius/src/functions/plot_fun_for_reconstructions_thesis.R'))
-# plot mtrix example: 
-# par(mar=c(3,3,0.5,4))
-# a<-matrix(seq(-1,1,length.out = 20),nrow=5)
-# rownames(a)<- rep('a',5)
-# colnames(a)<- rep('b',4)
-# plot(a, col=corrcol(10), main='',xaxt='n', cex.axis=1.3) # remove colorbar with key=NULL
+
 
 #### modern correlations
 if (file.exists(file=paste0(basedrive,'/sirius/data/Processed_data/Analysis/mod_cors_per_site_and_model.rds')))

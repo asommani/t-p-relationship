@@ -66,6 +66,20 @@ Ts <-  c("Tann","Tdjf","Tjja","Tmam","Tson","MTWA","MTCO","MTWT","MTDR")
 Ps <-  c("MI","Pann","Pdjf","Pjja","Pmam","Pson","MPWA","MPCO","MPWT","MPDR")
 
 
+## Climate models
+load(file= paste0(basedrive, "/sirius/datasets/Events/EVENTS.Rdata"))
+
+lclimatem_wfilt<- readRDS(file= paste0(basedrive,'/sirius/data/Processed_data/Clim_models/lclimatem_wfilt.rds'))
+
+lfiltar<- readRDS(file= paste0(basedrive,'/sirius/data/Processed_data/Analysis/lfiltar.rds'))
+
+
+
+
+
+
+
+
 
 
 

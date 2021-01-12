@@ -4,8 +4,8 @@
 #gc() #free up memrory and report the memory usage.
 # Basedrive folder definition
 #basedrive="/mnt/ssh/dumbledore/stacywork"
-basedrive = '/Users/annarella/Dropbox'
-#basedrive="/stacywork"
+#basedrive = '/Users/annarella/Dropbox'
+basedrive="/stacywork"
 library(zoo)
 library(TeachingDemos)
 library(nest)
@@ -13,8 +13,11 @@ library(ncdf4)
 # Age limits
 xlimz<-c(-67000,500)
 
+AP_list <- readRDS(file=paste0(basedrive,"/sirius/data/Processed_data/Pollen_calibation_fossil/AP_list.rds"))
+
+
 # Number of timeseries in the plot
-num_ts <- 4
+num_ts <- 5
 # Set layout:
 
 # Set standard colors for the timeseries
@@ -32,7 +35,7 @@ col_echam <- "dodgerblue"
 col_sealevel <-"slategray"
 col_insolation <- "springgreen4"
 col_txt <- "darkslategray"
-
+txtcol<-'black' 
 # Settings for size of axes, units, and names
 axisnumscex <- 1.5 #0.75
 axslinno <- 1.5 #0.75
@@ -43,9 +46,10 @@ namcex <- 1.75 #1
 
 #Start graphics device
 #Vector graphic:
-cairo_pdf(width=12,height=8,file=paste0(basedrive,'/sirius/plots/Intro_stacyplot/myplot.pdf'))
+#cairo_pdf(width=12,height=8,file=paste0(basedrive,'/sirius/plots/Intro_stacyplot/myplot.pdf'))
 # Raster graphic:
 #png(width=12,height=8,units = "cm",file=paste(outputdir,"/Fig1_talk.png",sep=""),res=150)
+
 
 # Set margins, out margin, axes styles, standard text size, and line width
 par(mar=c(0,0,0,0),oma=c(2,19,6,21),xaxs="i",yaxs="i",cex=1,lwd=2)
@@ -133,6 +137,6 @@ tmp.y2 <- cnvrt.coords(x=NA, y=tmp.y, input='dev')$usr$y
 segments(c(min(xlimz),max(xlimz),min(xlimz),min(xlimz)),c(par('usr')[3],par('usr')[3],par('usr')[3],tmp.y2),c(par('usr')[1],par('usr')[2],max(xlimz),max(xlimz)),c(tmp.y2,tmp.y2,par('usr')[3],tmp.y2))
 segments(x0=MIS.trans[2:4],x1=MIS.trans[2:4],y1=par('usr')[3],y0=1*tmp.y2,lty=2,col="grey")
 
-dev.off()
+#dev.off()
 
 

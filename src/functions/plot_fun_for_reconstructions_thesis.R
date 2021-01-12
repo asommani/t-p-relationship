@@ -1,6 +1,47 @@
 ### useful functions for plotting reconstructions with errors
 source(paste0(basedrive,'/sirius/src/functions/fp_mc_mf_subset_all_sq_dist.R'))
 
+
+filter_ts <- function(ts,time, low_filters=c(100,500,1000,2000,3000,5000,7000,10000),high_filters=high_filters <- c(rep(1000,2),rep(10000,5),500000),
+                      gbfilters =  c('allts','<1000','<2000','>100','>500','>1000','>2000','>5000','>10000','100-1000',
+                                     '500-1000','1000-10000','2000-10000','3000-10000','5000-10000',
+                                     '7000-10000','10000-500000')){
+  require(zoo)
+  require(nest)
+  filtarr <- array(dim=c(length(time),
+                         length(gbfilters)),
+                   dimnames = list(time, #models, first dimention
+                                   gbfilters)) 
+  # filter: between maxfreq and min freq
+  # trend: above maxfreq
+  # smooth: above minfreq
+  # detrend: below minfreq
+  filtarr[,1] <-ts
+  tszoo <- zoo(filtarr[,1],order.by = time)
+  x<-gaussdetr(tszoo,tsc.in = 1000)
+  filtarr[,2] <- x$detr
+  filtarr[,6] <- x$Xsmooth
+  x<-gaussdetr(tszoo,tsc.in = 2000)
+  filtarr[,3] <- x$detr
+  filtarr[,7] <- x$Xsmooth
+  filtarr[,4] <- gaussdetr(tszoo,tsc.in = 100)$Xsmooth
+  filtarr[,5] <- gaussdetr(tszoo,tsc.in = 500)$Xsmooth
+  filtarr[,8] <- gaussdetr(tszoo,tsc.in = 5000)$Xsmooth
+  filtarr[,9]<-gaussdetr(tszoo,tsc.in = 10000)$Xsmooth
+  
+  # gaussbandpasses
+  indx <- (dim(filtarr)[[2]]-length(low_filters))
+  
+  for (z in (indx+1):dim(filtarr)[[2]]){
+    print(low_filters[z-indx])
+    filtarr[,z] <- gaussbandpass(tszoo,low_filters[z-indx],high_filters[z-indx])$filt
+  }
+  
+  
+  return(filtarr)
+}
+  
+
 filter_array <- function(all_recons_site,MI_corr_site, low_filters=c(100,500,1000,2000,3000,5000,7000,10000),high_filters=high_filters <- c(rep(1000,2),rep(10000,5),500000),
                          gbfilters =  c('allts','<1000','<2000','>100','>500','>1000','>2000','>5000','>10000','100-1000',
                                         '500-1000','1000-10000','2000-10000','3000-10000','5000-10000',
@@ -58,6 +99,19 @@ filter_array <- function(all_recons_site,MI_corr_site, low_filters=c(100,500,100
 }
 
 
+
+
+add_arrows_gen <- function(xlims, me,sd,xshift=2,code=3,angle=90,length = 0.1,col='maroon',addball=T,cex=0.7){
+  arrows(x0=xlims[1]*0.001-xshift, y0=me-sd,
+         x1=xlims[1]*0.001-xshift, y1=me+sd,
+         code=code, #above and below arrows heads
+         angle=angle, #angle of the arrows heads (default 30)
+         length = length #length of arrows heads
+         , col = col)
+  if(addball){      
+    points(xlims[1]*0.001-xshift, me,cex=cex,col = col)
+  }
+}
 
 
 add_arrows <- function(xlims, plotdata,xshift=2,code=3,angle=90,length = 0.1,col='maroon',addball=T,cex=0.7){
@@ -199,13 +253,13 @@ simpleylim <- function(s,m,v, foss.meta,reconstructions_with_errors,
     if (v %in% Ps){ toplot[toplot < 0] <- 0; m.low[m.low<0]<-0; rmselow[rmselow<0]<-0;
     m.high[m.high<0] <- 0; rmsehigh[rmsehigh<0] <- 0} 
     if (addrmseerror){
-        ylims <- c(min(min(toplot),m.low, rmselow),max(max(toplot),m.high,rmsehigh))
-      } else {  ylims <- c(min(min(toplot),m.low),max(max(toplot),m.high))}
+        ylims <- c(min(min(toplot,na.rm=T),m.low, rmselow),max(max(toplot,na.rm=T),m.high,rmsehigh))
+      } else {  ylims <- c(min(min(toplot,na.rm=T),m.low),max(max(toplot,na.rm=T),m.high))}
     
   } else {
     if (v %in% Ps){ toplot[toplot < 0] <- 0; m.low[m.low<0]<-0; m.high[m.high<0] <- 0}
       if (addrmseerror){
-        ylims <- c(min(min(toplot),m.low),max(max(toplot),m.high))
+        ylims <- c(min(min(toplot,na.rm=T),m.low),max(max(toplot,na.rm=T),m.high))
       } else {  ylims <- c(min(min(toplot[1,]),m.low),max(max(toplot[1,]),m.high))}
   }
 return(ylims)
@@ -214,27 +268,41 @@ return(ylims)
 
 
 
-
 plot_recons_with_error <- 
   function(s,v,m,reconstructions_with_errors, foss.meta, do_events=NULL, do_number=F, do_duration=NULL, hs_events=NULL, shifttext=4,cexi=1.5, xlims = c(73500,14700), ylims=NULL,
            Ps = c("MI","Pann","Pdjf","Pjja","Pmam","Pson","MPWA","MPCO","MPWT","MPDR"), 
-           textbelow=F, text = NULL, addmean=T, addsd=T, is.correction=F, add=F, addrmseerror =T
+           textbelow=F, text = NULL, addmean=T, addsd=T, is.correction=F, add=F, addrmseerror =T,colsdbar=NULL, thiscol=NULL
   )
   {
     #reconstructions_with_errors, m, v, foss.meta, do_events=NULL
+    if (is.null(thiscol)){
     if (is.correction){ areacol<- '#ffae73'; meancol<-'#f77c23';ylabel <- ''
-    } else{
-    if (v == 'MI'){   areacol <-  'deepskyblue1'; meancol <- 'deepskyblue4';ylabel <- ''
-      #areacol <- 'darkolivegreen4'; meancol <- 'darkolivegreen'; ylabel <- ''
-    } else if (v %in% Ts) {   
-      #areacol <- '#FFC20A'; meancol <- '#856507'; ylabel <- paste0( '[°C]')
-      areacol <- 'goldenrod3'; meancol <- 'goldenrod4'; ylabel <- paste0( '[°C]')
-    } else { 
-      #areacol <- '#0C7BDC'; meancol <- '#07457a';ylabel <- paste0('[mm]')
-      
-      areacol <- 'lightskyblue3'; meancol <- '#526d7d';ylabel <- paste0('[mm]')
+      } else{
+        ## cols
+          if (v == 'MI'){   areacol <-  'deepskyblue1'; meancol <- 'deepskyblue4';ylabel <- ''
+            #areacol <- 'darkolivegreen4'; meancol <- 'darkolivegreen'; ylabel <- ''
+          } else if (v %in% Ts) {   
+            #areacol <- '#FFC20A'; meancol <- '#856507'; ylabel <- paste0( '[°C]')
+            areacol <- 'goldenrod3'; meancol <- 'goldenrod4'; ylabel <- paste0( '[°C]')
+          } else { 
+            #areacol <- '#0C7BDC'; meancol <- '#07457a';ylabel <- paste0('[mm]')
+            
+            areacol <- 'lightskyblue3'; meancol <- '#526d7d';ylabel <- paste0('[mm]')
+            }
+          } #if no corr
+    } else {
+      areacol <- adjustcolor(thiscol,0.5)
+      meancol <- thiscol
+    
+        if (v == 'MI'){ ylabel <- ''
+        } else if (v %in% Ts) {   
+                   ylabel <- paste0( '[°C]')
+        } else { 
+
+              ylabel <- paste0('[mm]')
+        }
       }
-    }
+    
     ft <- as.numeric(colnames(reconstructions_with_errors[[m]][[v]][['rec']]))
     
     modernvalue_at_site <- foss.meta[[s]]$modern.clim.var.at.fossil.site[v,]
@@ -249,7 +317,8 @@ plot_recons_with_error <-
       rmselow <-  toplot['pred',] - mean(reconstructions_with_errors[[m]][[v]][['cv']][['l']]['RMSEP',])
       }
       if (v %in% Ps){ toplot[toplot < 0] <- 0; m.low[m.low<0]<-0; rmselow[rmselow<0]<-0;
-      m.high[m.high<0] <- 0; rmsehigh[rmsehigh<0] <- 0} 
+      m.high[m.high<0] <- 0; rmsehigh[rmsehigh<0] <- 0
+      } 
       
       if (is.null(ylims)){
         if (addrmseerror){
@@ -283,21 +352,27 @@ plot_recons_with_error <-
               col = adjustcolor(areacol,0.3), border=NA) 
       }
     }
+    
     lines(plotdata$x*0.001,plotdata$y ,'l', xlim=xlims*0.001, ylim=ylims,col=meancol, xlab ='',ylab='', xaxt='n', yaxt = 'n')
     
     if(addmean){
       abline(h=mean(plotdata$y,na.rm = T), col =adjustcolor(meancol,0.8), lty=5)
     }
+    
     if(addsd){
+      if(is.null(colsdbar)){
+        colsdbar <- 'maroon2'} else if (colsdbar){ colsdbar <- meancol} 
+        
       arrows(x0=xlims[1]*0.001-2, y0=mean(plotdata$y,na.rm = T)-sd(plotdata$y,na.rm = T),
               x1=xlims[1]*0.001-2, y1=mean(plotdata$y,na.rm = T)+sd(plotdata$y,na.rm = T),
              code=3, #above and below arrows heads
              angle=90, #angle of the arrows heads (default 30)
              length = 0.1 #length of arrows heads
-             , col = 'maroon2')
-      points(xlims[1]*0.001-2, mean(plotdata$y,na.rm = T),cex=0.7,col = 'maroon2')
+             , col = colsdbar)
+      points(xlims[1]*0.001-2, mean(plotdata$y,na.rm = T),cex=0.7,col = colsdbar)
+      } 
       
-      }
+      
     
 
    
