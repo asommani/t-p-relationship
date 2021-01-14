@@ -30,7 +30,6 @@ climate_variables <-  c("MI","Tann","Pann","Tdjf","Pdjf","Tjja","Pjja","Tmam","P
 Ts <-  c("Tann","Tdjf","Tjja","Tmam","Tson","MTWA","MTCO","MTWT","MTDR")
 Ps <-  c("MI","Pann","Pdjf","Pjja","Pmam","Pson","MPWA","MPCO","MPWT","MPDR")
 defaultpar <- par()
-options(warn=-1)
 
 colcorr <- '#f77c23'
 colmi <- 'deepskyblue4'

@@ -29,18 +29,20 @@ source(paste0(basedrive,'/sirius/src/functions/plot_fun_for_reconstructions_thes
 # dists <- seq(training_ranges[[s]][1],training_ranges[[s]][2], by=50)
 
 
-res = 5 # time resolution for making equidistant
+#res = 30 # time resolution for making equidistant  # using mean ISR
 nw = 2 #time-bandwidth parameter for multitaper
 k = nw*2-1 # number of taper
 
 
 if (file.exists(
-  file=paste0(basedrive,'/sirius/data/Processed_data/Analysis/Equidistant_and_Spectrum.Rdata'))){
-  load(file=paste0(basedrive,'/sirius/data/Processed_data/Analysis/Equidistant_and_Spectrum.Rdata'))
+  file=paste0(basedrive,'/sirius/data/Processed_data/Analysis/Equidistant_and_Spectrum_nw=',nw,'.Rdata'))){
+  load(file=paste0(basedrive,'/sirius/data/Processed_data/Analysis/Equidistant_and_Spectrum_nw=',nw,'.Rdata'))
 }else{
 equilist <- list()
 spectrumlist <- list()
 for (s in sites){
+  
+  res <- round(mean(foss.meta[[s]][['ISR']])/8)
   for (m in names(all_recons[[s]])){
     for (v in names(all_recons[[s]][[m]])){
       
@@ -64,8 +66,10 @@ for (s in sites){
   } 
 }
 rm(MI_uncor,MI_corr,var)
-save(equilist,spectrumlist, file=paste0(basedrive,'/sirius/data/Processed_data/Analysis/Equidistant_and_Spectrum.Rdata'))
+save(equilist,spectrumlist, file=paste0(basedrive,'/sirius/data/Processed_data/Analysis/Equidistant_and_Spectrum_nw=',nw,'.Rdata'))
 }
+
+
 #### Prepare PC1 and 2
 list_pc1 <- list()
 list_pc2 <- list()
@@ -111,40 +115,44 @@ rm(eqPC1,eqPC2,PC1,PC2)
 
 ############
 
-### plot  Arboreal Pollen
-span = 0.01
-alphalow = 0.7
-s<-'SHL'
-m<-'WAPLS'
-v <- 'MI'
-s<-'SHL'
+### plot  all power spectra
+
 cex.text <- 1.5
 widthp = 9
-razi = 0.6
-pdf(paste0(basedrive,"/sirius/plots/plot_thesis/ALLPS.pdf"), width = widthp, height = (widthp/razi))
-par(mfrow=c(5,3),cex.axis=1.5, mar=c(2.5,2,0.1,0.1))
-integrate <- F
+razi = 1.414
+shift <- list()
+shift[['Tann']] <- 100
+shift[['Pann']] <- 100000
+
+pdf(paste0(basedrive,"/sirius/plots/plot_thesis/PSD/ALLPS_nw=",nw,".pdf"), width = widthp, height = (widthp*razi))
+par(mfrow=c(5,3),cex.axis=1.5, mar=c(0.1,0.1,0,0),oma=c(2.5,2,0.2,0.2))
 for (s in sites){
 for (m in c('WA','WAPLS','MAT')){
 if(1){
-  if (integrate==F){
-    y.exp.lim <- c(-9,8)
-  } else {y.exp.lim <- c(-7,4)}
+
+y.exp.lim <- c(-9,8)
+
 plot(NULL,log="xy",xlim=c(1e+04,10), ylim = 10^c(y.exp.lim),
      ylab='',xlab='', xaxt='n',yaxt='n')
-abline(h= lgrid(exp.from = -9, exp.to = +08), col='gray90',lty=1)
-abline(v= lgrid(exp.from = 1, exp.to = +4), col='gray89',lty=1)
-axis(2, outer = F, padj = 0.8)
-axis(2, outer = F, labels = F, at=lgrid(exp.from = -9, exp.to = +05),tck=-0.01)
-axis(1, outer = F, padj = -0.3)
+abline(h= lgrid(exp.from = -9, exp.to = +12), col='gray96',lty=1)
+abline(v= lgrid(exp.from = 1, exp.to = +4), col='gray92',lty=1)
+if (m =='WA'){
+axis(2, outer = F, padj = 0.8, at = c(1e-07,1e-01,1e+06))
+axis(2, outer = F, labels = F, at=lgrid(exp.from = -9, exp.to = +9),tck=-0.01)
+}
+if (s =='LIT'){
+axis(1, outer = F, padj = -0.3, at = c(10000,1000,100))
 axis(1, outer = F, labels = F, at=lgrid(exp.from = 1, exp.to = +4),tck=-0.018)
 mtext(side=1,'T [a]', line=1.2)
+}
 }
 text(x=40,y= 9^(y.exp.lim[2]),labels = paste0(s,', ',m),cex=cex.text*1)
 for(v in c('MI','Tann','Pann')){
 if (v=='MI'){
-  makePowerSpec(s,m,v,spectrumlist,integrate = integrate,colorspec = get_color(v),colorspec_cor  = get_color(v, is.correction = T))
-} else {makePowerSpec(s,m,v,spectrumlist,integrate = integrate,colorspec = get_color(v))
+  makePowerSpec(s,m,v,spectrumlist,integrate = F,colorspec = get_color(v),colorspec_cor  = get_color(v, is.correction = T))
+} else {
+
+  makePowerSpec(s,m,v,spectrumlist,integrate = T,shift = shift[[v]],colorspec = get_color(v))
 }
 }
 legend('bottomleft',legend = c('MI','MI corr','Tann','Pann'),lty=1,lwd=2,
@@ -153,110 +161,381 @@ legend('bottomleft',legend = c('MI','MI corr','Tann','Pann'),lty=1,lwd=2,
 }
 dev.off()
 
-#### Power spectrae
-span = 0.01
-alphalow = 0.7
+
+
+### plot  all power spectra with all vars
+
 cex.text <- 1.5
 widthp = 9
-razi = 0.6
+razi = 1.414
+shift <- list()
+shift[['Tann']] <- 2000; shift[['Tmam']] <-20; shift[['Tdjf']]<-20
+shift[['Pann']] <- 2000*1000*1000; shift[['Pjja']] <-2000*1000; shift[['Pdjf']]<-2000*1000; shift[['Pson']]<-2000*1000
 
-widthp = 9
-razi = 1.5
-for (m in c('WA','WAPLS','MAT')){
-pdf(paste0(basedrive,"/sirius/plots/plot_thesis/PSec_",m,".pdf"), width = widthp, height = (widthp/razi))
-integrate <- F
-par(mfrow=c(2,3),cex.axis=1.5, mar=c(0,0,0.1,0.1),oma=c(3,2,0.1,0))
+pdf(paste0(basedrive,"/sirius/plots/plot_thesis/PSD/ALLPS_all_vars_nw=",nw,".pdf"), width = widthp, height = (widthp*razi))
+par(mfrow=c(5,3),cex.axis=1.5, mar=c(0.1,0.1,0,0),oma=c(2.5,2,0.2,0.2))
 for (s in sites){
-  
-  if (integrate==F){
-    y.exp.lim <- c(-9,8)
-  } else {y.exp.lim <- c(-7,4)}
-  plot(NULL,log="xy",xlim=c(1e+04,10), ylim = 10^c(y.exp.lim),
-       ylab='',xlab='', xaxt='n',yaxt='n')
-  abline(h= lgrid(exp.from = -9, exp.to = +08), col='gray95',lty=1)
-  abline(v= lgrid(exp.from = 1, exp.to = +4), col='gray95',lty=1)
-  if (s=='SHL'){
-    axis(2, outer = T, padj = 0.8, at=c(1e-5,1,1e5))
-    axis(2, outer = T, labels = F, at=lgrid(exp.from = -9, exp.to = +05),tck=-0.01)
-  }
-  if (s=='FAR'){
-    axis(2, outer = T, padj = 0.8, at=c(1e-5,1,1e5))
-    axis(2, outer = T, labels = F, at=lgrid(exp.from = -9, exp.to = +05),tck=-0.01)
-  }
-  if (s=='TUL'){
-    mtext(side=1,'T [a]', line=1.8,outer = F, adj = 0.5)
-    axis(1, outer = F, padj = -0.3, at =c(1000,100,10))
-    axis(1, outer = F, labels = F, at=lgrid(exp.from = 1, exp.to = +4),tck=-0.018)
+  for (m in c('WA','WAPLS','MAT')){
+    y.exp.lim <- c(-7,12)
     
-  }
-  if (s %in% sites[4]){
-    axis(1, outer = T, padj = -0.3)
-    axis(1, outer = T, labels = F, at=lgrid(exp.from = 1, exp.to = +4),tck=-0.018)
+    plot(NULL,log="xy",xlim=c(1e+04,10), ylim = 10^c(y.exp.lim),
+         ylab='',xlab='', xaxt='n',yaxt='n')
+    abline(h= lgrid(exp.from = -9, exp.to = +14), col='gray96',lty=1)
+    abline(v= lgrid(exp.from = 1, exp.to = +4), col='gray92',lty=1)
     
-  }
-  if (s %in% sites[5]){
-    axis(1, outer = T, padj = -0.3, at=c(1000,100,10))
-    axis(1, outer = T, labels = F, at=lgrid(exp.from = 1, exp.to = +4),tck=-0.018)
     
-  }
-  
-  
-  text(x=40,y= 9^(y.exp.lim[2]),labels = paste0(s,', ',m),cex=cex.text*1)
-  for(v in c('MI','Tann','Pann')){
-    if (v=='MI'){
-      makePowerSpec(s,m,v,spectrumlist,integrate = integrate,colorspec = get_color(v),colorspec_cor  = get_color(v, is.correction = T))
-    } else {makePowerSpec(s,m,v,spectrumlist,integrate = integrate,colorspec = get_color(v))
+    
+    if (m =='WA'){
+      axis(2, outer = F, padj = 0.8, at = c(1e+01,1e+09))
+      axis(2, outer = F, labels = F, at=lgrid(exp.from = -9, exp.to = +9),tck=-0.01)
     }
+    if (s =='LIT'){
+      axis(1, outer = F, padj = -0.3, at = c(10000,1000,100))
+      axis(1, outer = F, labels = F, at=lgrid(exp.from = 1, exp.to = +4),tck=-0.018)
+      mtext(side=1,'T [a]', line=1.2)
+    }
+    
+    
+    
+    
+    
+    text(x=40,y= 9^(y.exp.lim[2]),labels = paste0(s,', ',m),cex=cex.text*1)
+    for(v in varstoreconstr_list[[s]]){
+      if (v=='MI'){
+        makePowerSpec(s,m,v,spectrumlist,integrate = F,colorspec = get_color(v),colorspec_cor  = get_color2(v, is.correction = T))
+      } else {
+        
+        makePowerSpec(s,m,v,spectrumlist,integrate = T,shift = shift[[v]],colorspec = get_color2(v))
+      }
+    }
+    clt <- rep(NA, length(varstoreconstr_list[[s]][-1]))
+    for (t in c(1:length(varstoreconstr_list[[s]][-1]))){
+      clt[t] <- get_color2(varstoreconstr_list[[s]][-1][t])
+    }
+    legend('bottomleft',legend = c('MI','MI corr',varstoreconstr_list[[s]][-1]),lty=1,lwd=2,
+           col=c('deepskyblue4','#f77c23',clt), cex=cex.text*0.8,bty='n')
   }
-  legend('bottomleft',legend = c('MI','MI corr','Tann','Pann'),lty=1,lwd=2,
-         col=c('deepskyblue4','#f77c23','goldenrod4','#526d7d'), cex=cex.text*0.8,bty='n')
 }
-mtext(side=1,'T [a]', line=1.2,outer = T, adj = 0.15)
-mtext(side=1,'T [a]', line=1.2,outer = T, adj = 0.5)
 dev.off()
+
+
+
+
+widthp = 10
+razi = 4
+
+for (m in c('WA','WAPLS','MAT')){
+  pdf(paste0(basedrive,"/sirius/plots/plot_thesis/PSD/ALLPS_T_P_lines_",m,".pdf"), width = widthp, height = (widthp/razi))
+  par(mfrow=c(1,5),cex.axis=1.5, mar=c(0.1,0.1,0,0),oma=c(2.5,2,0.2,0.2))
+  for (s in sites){
+    
+    y.exp.lim <- c(-5,8)
+    
+    plot(NULL,log="xy",xlim=c(1e+04,1e+1), ylim = 10^c(y.exp.lim),
+         ylab='',xlab='', xaxt='n',yaxt='n')
+    abline(h= lgrid(exp.from = -9, exp.to = +12), col='gray96',lty=1)
+    abline(v= lgrid(exp.from = 0, exp.to = +4), col='gray92',lty=1)
+    if (s=='SHL'){
+      axis(2, outer = F, padj = 0.8, at =c(1e-3,1e+02,1e+07))
+      axis(2, outer = F, labels = F, at=lgrid(exp.from = -9, exp.to = +9),tck=-0.01)
+    }
+    #if (m =='FAM'){
+    axis(1, outer = F, padj = -0.3,at =c(10000,1000,100))
+    axis(1, outer = F, labels = F, at=lgrid(exp.from = 1, exp.to = +4),tck=-0.018)
+    mtext(side=1,'T [a]', line=1.2, cex=0.8, adj=0.53)
+    #}
+    text(x=80,y= 9^(y.exp.lim[2]),labels = paste0(s,', ',m),cex=cex.text*1)
+    for(v in c('Tann','Pann')){
+      
+      makePowerSpec(s,m,v,spectrumlist =  spectrumlist,integrate = F,colorspec = get_color(v))
+    }
+    legend('bottomleft',legend = c('Tann','Pann'),lty=1,lwd=2,
+           col=c('goldenrod4','#526d7d'), cex=cex.text*0.8,bty='n')
+    
+  }
+  dev.off()
+  
 }
 
 
 
-### Power plot integrating and shifting 
+
+widthp = 10
+razi = 2.5
+
+for (m in c('WA','WAPLS','MAT')){
+  pdf(paste0(basedrive,"/sirius/plots/plot_thesis/PSD/ALLPS_T_P_and_ratio_",m,".pdf"), width = widthp, height = (widthp/razi))
+  par(mfrow=c(2,5),cex.axis=1.5, mar=c(0.1,0.1,0,0),oma=c(2.5,2,0.2,0.2))
+  for (s in sites){
+    
+    y.exp.lim <- c(-5,8)
+    
+    plot(NULL,log="xy",xlim=c(1e+04,1e+1), ylim = 10^c(y.exp.lim),
+         ylab='',xlab='', xaxt='n',yaxt='n')
+    abline(h= lgrid(exp.from = -9, exp.to = +12), col='gray96',lty=1)
+    abline(v= lgrid(exp.from = 0, exp.to = +4), col='gray92',lty=1)
+    if (s=='SHL'){
+      axis(2, outer = F, padj = 0.8, at =c(1e-3,1e+02,1e+07))
+      axis(2, outer = F, labels = F, at=lgrid(exp.from = -9, exp.to = +9),tck=-0.01)
+    }
+    # #if (m =='FAM'){
+    # axis(1, outer = F, padj = -0.3,at =c(10000,1000,100))
+    # axis(1, outer = F, labels = F, at=lgrid(exp.from = 1, exp.to = +4),tck=-0.018)
+    # mtext(side=1,'T [a]', line=1.2, cex=0.8, adj=0.53)
+    # #}
+    text(x=80,y= 9^(y.exp.lim[2]),labels = paste0(s,', ',m),cex=cex.text*1)
+    for(v in c('Tann','Pann')){
+      
+      makePowerSpec(s,m,v,spectrumlist =  spectrumlist,integrate = F,colorspec = get_color(v))
+    }
+    legend('bottomleft',legend = c('Tann','Pann'),lty=1,lwd=2,
+           col=c('goldenrod4','#526d7d'), cex=cex.text*0.8,bty='n')
+    
+  }
+  
+  for (s in sites){
+    # ratioplot
+    plot(NULL,log="xy",xlim=c(1e+04,1e+1), ylim = 10^c(-8,0),
+         ylab='',xlab='', xaxt='n',yaxt='n')
+    abline(h= lgrid(exp.from = -9, exp.to = +12), col='gray96',lty=1)
+    abline(v= lgrid(exp.from = 0, exp.to = +4), col='gray92',lty=1)
+    if (s=='SHL'){
+      axis(2, outer = F, padj = 0.8,at =c(1e-07,1e-04,1e-01))
+      axis(2, outer = F, labels = F, at=lgrid(exp.from = -9, exp.to = +9),tck=-0.01)
+      legend('bottomleft',legend = c('PSD(Tann)/PSD(Pann)'),lty=1,lwd=2,
+             col=c('darkolivegreen'), cex=cex.text*0.8,bty='n')
+      
+    }
+    axis(1, outer = F, padj = -0.3, at =c(10000,1000,100))
+    axis(1, outer = F, labels = F,tck=-0.018)
+    mtext(side=1,'T [a]', line=1.2, cex=0.8, adj=0.53)
+    specT <- spectrumlist[[s]][[m]][['Tann']]
+    specP <- spectrumlist[[s]][[m]][['Pann']]
+    
+    alphahigh=0.5;alphalow=0.7
+    colorspec <- 'darkolivegreen'
+    spectloess <- loess(specT$spec/specP$spec~specT$freq, span=0.04)
+    maskloes <- 1/spectloess$x < 3e+02
+    lines(1/specT$freq[maskloes], (specT$spec/specP$spec)[maskloes], col = adjustcolor(colorspec, alphahigh))
+    lines(1/spectloess$x[maskloes], spectloess$fitted[maskloes],col= colorspec, lty = 1)
+    lines(1/specT$freq[!maskloes], (specT$spec/specP$spec)[!maskloes], col = adjustcolor(colorspec, alphalow))
+    text(x=100,y= 0.5,labels = paste0(s,', ',m),cex=cex.text*1)
+    
+  }
+  
+  
+  dev.off()
+  
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+#################### MI ratio 
+widthp = 10
+razi = 2.5
+
+for (m in c('WA','WAPLS','MAT')){
+  pdf(paste0(basedrive,"/sirius/plots/plot_thesis/PSD/MI_and_ratio_",m,".pdf"), width = widthp, height = (widthp/razi))
+  par(mfrow=c(2,5),cex.axis=1.5, mar=c(0.1,0.1,0,0),oma=c(2.5,2,0.2,0.2))
+  for (s in sites){
+    
+    y.exp.lim <- c(-7,3)
+    
+    plot(NULL,log="xy",xlim=c(1e+04,1e+1), ylim = 10^c(y.exp.lim),
+         ylab='',xlab='', xaxt='n',yaxt='n')
+    abline(h= lgrid(exp.from = -9, exp.to = +12), col='gray96',lty=1)
+    abline(v= lgrid(exp.from = 0, exp.to = +4), col='gray92',lty=1)
+    if (s=='SHL'){
+      axis(2, outer = F, padj = 0.8, at =c(1e-3,1e+02,1e+07))
+      axis(2, outer = F, labels = F, at=lgrid(exp.from = -9, exp.to = +9),tck=-0.01)
+      legend('bottomleft',legend = c('MI','MI correction'),lty=1,lwd=2,
+             col=c('deepskyblue4','#d46311'), cex=cex.text*0.8,bty='n')
+    }
+    # #if (m =='FAM'){
+    # axis(1, outer = F, padj = -0.3,at =c(10000,1000,100))
+    # axis(1, outer = F, labels = F, at=lgrid(exp.from = 1, exp.to = +4),tck=-0.018)
+    # mtext(side=1,'T [a]', line=1.2, cex=0.8, adj=0.53)
+    # #}
+    text(x=80,y= 9^(y.exp.lim[2]),labels = paste0(s,', ',m),cex=cex.text*1)
+    for(v in c('MI')){
+      
+      makePowerSpec(s,m,v,spectrumlist,integrate = F,colorspec = get_color(v),colorspec_cor  = get_color2(v, is.correction = T))
+      
+    }
+
+    
+  }
+  
+  for (s in sites){
+    # ratioplot
+    
+    specT <- spectrumlist[[s]][[m]][['MI']][['unc']]
+    specP <- spectrumlist[[s]][[m]][['MI']][['cor']]
+    epsi <- min(specT$spec)
+    sp <- (specT$spec)/(specP$spec)
+      
+      #specT$spec/specP$spec
+    #(specT$spec+1)/(1+specP$spec)
+    print(range(sp))
+    
+    plot(NULL,log="xy",xlim=c(1e+04,1e+1), ylim = 10^c(-2,2),
+         ylab='',xlab='', xaxt='n',yaxt='n')
+    abline(h= lgrid(exp.from = -9, exp.to = +12), col='gray96',lty=1)
+    abline(v= lgrid(exp.from = 0, exp.to = +4), col='gray92',lty=1)
+    if (s=='SHL'){
+      axis(2, outer = F, padj = 0.8,at =c(1e-1,1e+0,1e+1))
+      axis(2, outer = F, labels = F, at=lgrid(exp.from = -9, exp.to = +9),tck=-0.01)
+      
+    }
+    if (s == 'LIT'){
+      
+      legend('bottomleft',legend = c('PSD(MI)/PSD(MI corr)'),lty=1,lwd=2,
+             col=c('darkolivegreen'), cex=cex.text*0.8,bty='n') 
+    }
+    axis(1, outer = F, padj = -0.3, at =c(10000,1000,100))
+    axis(1, outer = F, labels = F,tck=-0.018)
+    mtext(side=1,'T [a]', line=1.2, cex=0.8, adj=0.53)
+
+    alphahigh=0.5;alphalow=0.7
+    colorspec <- 'darkolivegreen'
+
+    
+    spectloess <- loess(sp~specT$freq, span=0.04)
+    maskloes <- 1/spectloess$x < 3e+02
+    lines(1/specT$freq[maskloes], sp[maskloes], col = adjustcolor(colorspec, alphahigh))
+    lines(1/spectloess$x[maskloes], spectloess$fitted[maskloes],col= colorspec, lty = 1)
+    lines(1/specT$freq[!maskloes],sp[!maskloes], col = adjustcolor(colorspec, alphalow))
+    text(x=1500,y= 80,labels = paste0(s,', ',m),cex=cex.text*1)
+    
+  }
+  
+  
+  dev.off()
+  
+}
+
+
+
+
+
+
+
+
+
+#### Power spectra divided by methods... 
+# alphalow = 0.7
+# cex.text <- 1.5
+# widthp = 9
+# razi = 0.6
+# 
+# widthp = 9
+# razi = 1.5
+# for (m in c('WA','WAPLS','MAT')){
+# pdf(paste0(basedrive,"/sirius/plots/plot_thesis/PSec_",m,".pdf"), width = widthp, height = (widthp/razi))
+# integrate <- F
+# par(mfrow=c(2,3),cex.axis=1.5, mar=c(0,0,0.1,0.1),oma=c(3,2,0.1,0))
+# for (s in sites){
+#   
+#   if (integrate==F){
+#     y.exp.lim <- c(-9,8)
+#   } else {y.exp.lim <- c(-7,4)}
+#   plot(NULL,log="xy",xlim=c(1e+04,10), ylim = 10^c(y.exp.lim),
+#        ylab='',xlab='', xaxt='n',yaxt='n')
+#   abline(h= lgrid(exp.from = -9, exp.to = +08), col='gray95',lty=1)
+#   abline(v= lgrid(exp.from = 1, exp.to = +4), col='gray95',lty=1)
+#   if (s=='SHL'){
+#     axis(2, outer = T, padj = 0.8, at=c(1e-5,1,1e5))
+#     axis(2, outer = T, labels = F, at=lgrid(exp.from = -9, exp.to = +05),tck=-0.01)
+#   }
+#   if (s=='FAR'){
+#     axis(2, outer = T, padj = 0.8, at=c(1e-5,1,1e5))
+#     axis(2, outer = T, labels = F, at=lgrid(exp.from = -9, exp.to = +05),tck=-0.01)
+#   }
+#   if (s=='TUL'){
+#     mtext(side=1,'T [a]', line=1.8,outer = F, adj = 0.5)
+#     axis(1, outer = F, padj = -0.3, at =c(1000,100,10))
+#     axis(1, outer = F, labels = F, at=lgrid(exp.from = 1, exp.to = +4),tck=-0.018)
+#     
+#   }
+#   if (s %in% sites[4]){
+#     axis(1, outer = T, padj = -0.3)
+#     axis(1, outer = T, labels = F, at=lgrid(exp.from = 1, exp.to = +4),tck=-0.018)
+#     
+#   }
+#   if (s %in% sites[5]){
+#     axis(1, outer = T, padj = -0.3, at=c(1000,100,10))
+#     axis(1, outer = T, labels = F, at=lgrid(exp.from = 1, exp.to = +4),tck=-0.018)
+#     
+#   }
+#   
+#   
+#   text(x=40,y= 9^(y.exp.lim[2]),labels = paste0(s,', ',m),cex=cex.text*1)
+#   for(v in c('MI','Tann','Pann')){
+#     if (v=='MI'){
+#       makePowerSpec(s,m,v,spectrumlist,integrate = integrate,colorspec = get_color(v),colorspec_cor  = get_color(v, is.correction = T))
+#     } else {makePowerSpec(s,m,v,spectrumlist,integrate = integrate,colorspec = get_color(v))
+#     }
+#   }
+#   legend('bottomleft',legend = c('MI','MI corr','Tann','Pann'),lty=1,lwd=2,
+#          col=c('deepskyblue4','#f77c23','goldenrod4','#526d7d'), cex=cex.text*0.8,bty='n')
+# }
+# mtext(side=1,'T [a]', line=1.2,outer = T, adj = 0.15)
+# mtext(side=1,'T [a]', line=1.2,outer = T, adj = 0.5)
+# dev.off()
+# }
+
+
+
+### Power plot integrating and shifting per models
 span = 0.01
 alphalow = 0.7
 cex.text <- 1.5
 cex.names  <- 2
-plot(NULL,xlim=c(0,1),ylim=c(0,1), axes = FALSE)
 
-widthp = 10
-razi = 1.414
+widthp = 8
+razi = 1.5
 alphahigh<-0.5
+
+shift[['Tann']] <- 100
+shift[['Pann']] <- 100000
+
 for (m in c('WA','WAPLS','MAT')){
-  pdf(paste0(basedrive,"/sirius/plots/plot_thesis/PSec_integrated_and_shifted",m,".pdf"), width = widthp, height = (widthp/razi))
-  par(mfrow=c(2,3),cex.axis=1.5, mar=c(0,0,0.1,0.1),oma=c(3,2,0.1,0))
+  pdf(paste0(basedrive,"/sirius/plots/plot_thesis/PSD/PSec_integrated_and_shifted",m,".pdf"), width = widthp, height = (widthp/razi))
+  par(mfrow=c(2,3),cex.axis=1.5, mar=c(0,0,0,0),oma=c(3,2,0.2,0.2))
   for (s in sites){
-    y.exp.lim <- c(-9,15)
+    y.exp.lim =c(-7,8)
     plot(NULL,log="xy",xlim=c(1e+04,10), ylim = 10^c(y.exp.lim),
-         ylab='',xlab='', xaxt='n',yaxt='n')
-    #abline(h= lgrid(exp.from = -9, exp.to = +08), col='gray95',lty=1)
+         ylab='',xlab='', xaxt='n',yaxt='n',main='')
+    abline(h= lgrid(exp.from = -9, exp.to = +12), col='gray95',lty=1)
     abline(v= lgrid(exp.from = 1, exp.to = +4), col='gray95',lty=1)
+
+
     
     for(v in c('MI','Tann','Pann')){
       if (v=='MI'){
+        makePowerSpec(s,m,v,spectrumlist,integrate = F,colorspec = get_color(v),colorspec_cor  = get_color(v, is.correction = T))
+      } else {
         
-        makePowerSpec(s,m,v,spectrumlist,integrate = F,colorspec = get_color(v),
-                      colorspec_cor  = get_color(v, is.correction = T)
-                      , increment_cor = 10000, alphahigh = alphahigh, loesuntil = 1e+02)
-      } else if (v=='Tann'){
-        makePowerSpec(s,m,v,spectrumlist,integrate = F,colorspec = get_color(v),
-                      increment = 10000000, alphahigh = alphahigh, loesuntil = 1e+02)
-      } else if (v=='Pann'){
-        makePowerSpec(s,m,v,spectrumlist,integrate = F,colorspec = get_color(v),
-                      increment = 100000000, alphahigh = alphahigh, loesuntil = 1e+02)
+        makePowerSpec(s,m,v,spectrumlist,integrate = T,shift = shift[[v]],colorspec = get_color(v))
       }
     }
     if (s=='SHL'){
-      mtext('PSD',side=2, cex = cex.text)
+      axis(2, outer = F, padj = 0.8, at=c(1e+01,1e+07))
+      axis(2, outer = F, labels = F, at=lgrid(exp.from = -9, exp.to = +9),tck=-0.01)
     }
     if (s=='FAR'){
-      mtext('PSD',side=2, cex = cex.text)
+      axis(2, outer = F, padj = 0.8, at=c(1e+01,1e+07))
+      axis(2, outer = F, labels = F, at=lgrid(exp.from = -9, exp.to = +9),tck=-0.01)
     }
     if (s=='TUL'){
       mtext(side=1,'T [a]', line=1.8,outer = F, adj = 0.5)
@@ -284,6 +563,136 @@ for (m in c('WA','WAPLS','MAT')){
   mtext(side=1,'T [a]', line=1.2,outer = T, adj = 0.5)
   dev.off()
 }
+
+
+
+
+
+
+
+### Power plot integrating and shifting per models by row
+span = 0.01
+alphalow = 0.7
+cex.text <- 1.5
+cex.names  <- 2
+
+widthp = 10
+razi = 3.5
+alphahigh<-0.5
+
+shift[['Tann']] <- 100
+shift[['Pann']] <- 100000
+
+for (m in c('WA','WAPLS','MAT')){
+  pdf(paste0(basedrive,"/sirius/plots/plot_thesis/PSD/PSec_integrated_and_shifted_by_row",m,".pdf"), width = widthp, height = (widthp/razi))
+  par(mfrow=c(1,5),cex.axis=1.5, mar=c(0,0,0,0),oma=c(3,2,0.2,0.2))
+  for (s in sites){
+    y.exp.lim =c(-7,8)
+    plot(NULL,log="xy",xlim=c(1e+04,10), ylim = 10^c(y.exp.lim),
+         ylab='',xlab='', xaxt='n',yaxt='n',main='')
+    abline(h= lgrid(exp.from = -9, exp.to = +12), col='gray95',lty=1)
+    abline(v= lgrid(exp.from = 1, exp.to = +4), col='gray95',lty=1)
+    
+    
+    
+    for(v in c('MI','Tann','Pann')){
+      if (v=='MI'){
+        makePowerSpec(s,m,v,spectrumlist,integrate = F,colorspec = get_color(v),colorspec_cor  = get_color(v, is.correction = T))
+      } else {
+        
+        makePowerSpec(s,m,v,spectrumlist,integrate = T,shift = shift[[v]],colorspec = get_color(v))
+      }
+    }
+    if (s=='SHL'){
+      axis(2, outer = F, padj = 0.8, at=c(1e+01,1e+07))
+      axis(2, outer = F, labels = F, at=lgrid(exp.from = -9, exp.to = +9),tck=-0.01)
+    }
+    # if (s=='FAR'){
+    #   axis(2, outer = F, padj = 0.8, at=c(1e+01,1e+07))
+    #   axis(2, outer = F, labels = F, at=lgrid(exp.from = -9, exp.to = +9),tck=-0.01)
+    # }
+    # if (s=='TUL'){
+    #   mtext(side=1,'T [a]', line=1.8,outer = F, adj = 0.5)
+    #   axis(1, outer = F, padj = -0.3, at =c(1000,100,10))
+    #   axis(1, outer = F, labels = F, at=lgrid(exp.from = 1, exp.to = +4),tck=-0.018)
+    #   
+    # }
+    # if (s %in% sites[4]){
+    #   axis(1, outer = T, padj = -0.3)
+    #   axis(1, outer = T, labels = F, at=lgrid(exp.from = 1, exp.to = +4),tck=-0.018)
+    #   
+    # }
+    # if (s %in% sites[5]){
+      axis(1, outer = T, padj = -0.3, at=c(1000,100,10))
+      axis(1, outer = T, labels = F, at=lgrid(exp.from = 1, exp.to = +4),tck=-0.018)
+      mtext(side=1,'T [a]', line=1.2)
+      
+    # }
+    
+    text(x=40,y= 9^(y.exp.lim[2]),labels = paste0(s,', ',m),cex=cex.text*1)
+    if (s=='SHL'){
+    legend('bottomleft',legend = c('MI','MI corr','Tann','Pann'),lty=1,lwd=2,
+           col=c('deepskyblue4','#f77c23','goldenrod4','#526d7d'), cex=cex.text*0.8,bty='n')
+    }
+  }
+    dev.off()
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+# 
+# 
+# plot(NULL,log="xy",xlim=c(1e+04,10), ylim = 10^c(y.exp.lim),
+#      ylab='',xlab='', xaxt='n',yaxt='n')
+# #abline(h= lgrid(exp.from = -9, exp.to = +08), col='gray95',lty=1)
+# abline(v= lgrid(exp.from = 1, exp.to = +4), col='gray95',lty=1)
+# 
+# for(v in c('MI','Tann','Pann')){
+#   if (v=='MI'){
+#     
+#     makePowerSpec(s,m,v,spectrumlist,integrate = F,colorspec = get_color(v),
+#                   colorspec_cor  = get_color(v, is.correction = T)
+#                   , alphahigh = alphahigh, loesuntil = 1e+03)
+#   } else if (v=='Tann'){
+#     makePowerSpec(s,m,v,spectrumlist,integrate = T,colorspec = get_color(v),
+#                   shift  =  100000, alphahigh = alphahigh, loesuntil = 1e+03)
+#   } else if (v=='Pann'){
+#     makePowerSpec(s,m,v,spectrumlist,integrate = T,colorspec = get_color(v),
+#                   shift  =  100000000, alphahigh = alphahigh, loesuntil = 1e+03)
+#   }
+# }
+# 
 
 
 ####################################
@@ -356,8 +765,10 @@ dev.off()
 
 ############ AP PC plots  
 widthp <- 8
-razi <- 1.7
-pdf(paste0(basedrive,"/sirius/plots/plot_thesis/AP_and_PC1.pdf"), width = widthp, height = (widthp/razi))
+#razi <- 1.7
+#pdf(paste0(basedrive,"/sirius/plots/plot_thesis/AP_and_PC1.pdf"), width = widthp, height = (widthp/razi))
+razi <- 2
+pdf(paste0(basedrive,"/sirius/plots/plot_thesis/AP_and_PC1_longer.pdf"), width = widthp, height = (widthp/razi))
 cexi=1.8
 par(mfcol=c(3,5), cex.axis=1.5,oma = c(0,3.5,2,0.5))
 for (s in sites){

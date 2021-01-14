@@ -133,9 +133,8 @@ corrcol <- function(n){
 }
 
 
-makePowerSpec <- function(s,m,v,spectrumlist,colorspec ='maroon',alphahigh=0.5,alphalow=0.8,colorspec_cor = 'darkblue',
-                          integrate=F, increment=1, increment_cor=1, loesuntil = 1e+02){
-  
+makePowerSpec <- function(s,m,v,spectrumlist,colorspec ='maroon',alphahigh=0.5,alphalow=0.7,colorspec_cor = 'darkblue',
+                          integrate=F,shift=NULL,shift_cor=1, increment=1, increment_cor=1, loesuntil = 5e+02,span=0.04){
   if (v=='MI'){
     spectrum <- spectrumlist[[s]][[m]][[v]][['unc']]
     spectrum$spec <- spectrum$spec*increment
@@ -161,14 +160,13 @@ makePowerSpec <- function(s,m,v,spectrumlist,colorspec ='maroon',alphahigh=0.5,a
       lines(1/spectrum_cor$freq[!maskloes_cor], spectrum_cor$spec[!maskloes_cor], col = adjustcolor(colorspec_cor, alphalow))
       
       }
-  } else {
-    if (integrate){
+  } else if (integrate & is.null(shift)){
       integr <- GetVarFromSpectra(spectrum,range(spectrum$freq))   
       spectloess <- loess((spectrum$spec/(integr$var))~spectrum$freq, span=span)
       maskloes <- 1/spectloess$x < loesuntil
       lines(1/spectrum$freq[maskloes], (spectrum$spec/(integr$var))[maskloes], col = adjustcolor(colorspec, alphahigh))
       lines(1/spectloess$x[maskloes], spectloess$fitted[maskloes],col= colorspec, lty = 1)
-      lines(1/spectrum$freq[!maskloes], (spectrum_cor$spec/(integr_cor$var))[!maskloes], col = adjustcolor(colorspec, alphalow))
+      lines(1/spectrum$freq[!maskloes], (spectrum$spec/(integr$var))[!maskloes], col = adjustcolor(colorspec, alphalow))
       
       if (v=='MI'){
         integr_cor <- GetVarFromSpectra(spectrum_cor,range(spectrum_cor$freq))   
@@ -179,8 +177,29 @@ makePowerSpec <- function(s,m,v,spectrumlist,colorspec ='maroon',alphahigh=0.5,a
         lines(1/spectrum_cor$freq[!maskloes_cor], (spectrum_cor$spec/(integr_cor$var))[!maskloes_cor], col = adjustcolor(colorspec_cor, alphalow))
         
         }
+    } else if (integrate & !is.null(shift)){
+      
+      integr <- GetVarFromSpectra(spectrum,range(spectrum$freq))   
+      spectloess <- loess((spectrum$spec/(integr$var))~spectrum$freq, span=span)
+      maskloes <- 1/spectloess$x < loesuntil
+      lines(1/spectrum$freq[maskloes], shift*(spectrum$spec/(integr$var))[maskloes], col = adjustcolor(colorspec, alphahigh))
+      lines(1/spectloess$x[maskloes], shift*spectloess$fitted[maskloes],col= colorspec, lty = 1)
+      lines(1/spectrum$freq[!maskloes],  shift*(spectrum$spec/(integr$var))[!maskloes], col = adjustcolor(colorspec, alphalow))
+      
+      if (v=='MI'){
+        integr_cor <- GetVarFromSpectra(spectrum_cor,range(spectrum_cor$freq))   
+        spectloess_cor <- loess((spectrum_cor$spec/(integr_cor$var))~spectrum_cor$freq, span=span)
+        maskloes_cor <- 1/spectloess$x < loesuntil
+        lines(1/spectrum_cor$freq[maskloes_cor], shift_cor*(spectrum_cor$spec/(integr_cor$var))[maskloes_cor], col = adjustcolor(colorspec_cor, alphahigh))
+        lines(1/spectloess_cor$x[maskloes_cor], shift_cor*spectloess_cor$fitted[maskloes_cor],col= colorspec_cor, lty = 1)
+        lines(1/spectrum_cor$freq[!maskloes_cor], shift_cor*(spectrum_cor$spec/(integr_cor$var))[!maskloes_cor], col = adjustcolor(colorspec_cor, alphalow))
+        
+      }
+      
+      
+      
     }
-  }
+  
 }
 
 get_unit_of_measure <- function(v,
@@ -209,6 +228,26 @@ get_color_only_MI_cor <- function(v,
     return(meancol)
   
 }
+
+
+get_color2 <- function(v, is.correction = F,
+                      Ts=c("Tann","Tdjf","Tjja","Tmam","Tson","MTWA","MTCO","MTWT","MTDR"))
+{
+  if (is.correction){meancol<-'#d46311'
+  } else{
+    if (v == 'MI'){ meancol <- 'deepskyblue4'
+    } else if (v == 'Tann') {   
+      meancol <- 'goldenrod4'
+    } else if (v == 'Pann'){ 
+      meancol <- '#526d7d'
+    } else if (v %in% Ts){ meancol <- 'gold3'
+      }else {meancol <- 'mediumpurple2'}
+  }
+  return(meancol)
+  
+}
+
+
 
 get_color <- function(v, is.correction = F,
                       Ts=c("Tann","Tdjf","Tjja","Tmam","Tson","MTWA","MTCO","MTWT","MTDR"))

@@ -109,6 +109,7 @@ pch.sim <-4
 
 test <- c(2,3,4,7,8,9,10,13)
 
+rec_sim_div <- rep(5.5,5)+ c(0:4)*(test[length(test)]+1)
   
 a<-1
 # points
@@ -136,6 +137,8 @@ ylims <- range(Tanns['mean',]+Tanns['sd',],Tanns['mean',]-Tanns['sd',],simTann['
                md_values['mean',,'Tann']+ md_values['sd',,'Tann'], md_values['mean',,'Tann']- md_values['sd',,'Tann'])
 plot(NULL,xaxt='n',ylim=ylims,xlim=xlims,xlab = '',yaxt='n')
 abline(v = moddata,lty=1,col='grey')
+abline(v = rec_sim_div,lty=2,col='grey85')
+
 abline( h= seq(ceiling(ylims)[1],ceiling(ylims)[2],by=1), col='grey90', lty=2)
 abline( h= seq(-10,25,by=5), col='grey80', lty=2)
 
@@ -174,6 +177,8 @@ plot(NULL, xaxt='n',ylim=ylims,xlim=xlims,xlab = '',yaxt='n')
 abline(v = moddata,lty=1,col='grey')
 abline( h= seq(0,2000,by=100), col='grey90', lty=2)
 abline( h= seq(0,2000,by=500), col='grey80', lty=2)
+abline(v = rec_sim_div,lty=2,col='grey85')
+
 
 legend('topleft', legend=c( paste(c('WA','WAPLS','MAT'),'rec.'),paste(names(lclimatem_wfilt),'sim.'),'Present'), col=c(cols[1:3],clcols[1:4],'black'),pch=c(rep(20,3),rep(4,4),1),
        cex = 1, bty='n',bg='white',pt.cex=cexi)
