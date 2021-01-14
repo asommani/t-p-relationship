@@ -277,6 +277,8 @@ for (m in c('WA','WAPLS','MAT')){
     if (s=='SHL'){
       axis(2, outer = F, padj = 0.8, at =c(1e-3,1e+02,1e+07))
       axis(2, outer = F, labels = F, at=lgrid(exp.from = -9, exp.to = +9),tck=-0.01)
+      legend('bottomleft',legend = c('Tann','Pann'),lty=1,lwd=2,
+             col=c('goldenrod4','#526d7d'), cex=cex.text*0.8,bty='n')
     }
     # #if (m =='FAM'){
     # axis(1, outer = F, padj = -0.3,at =c(10000,1000,100))
@@ -288,38 +290,49 @@ for (m in c('WA','WAPLS','MAT')){
       
       makePowerSpec(s,m,v,spectrumlist =  spectrumlist,integrate = F,colorspec = get_color(v))
     }
-    legend('bottomleft',legend = c('Tann','Pann'),lty=1,lwd=2,
-           col=c('goldenrod4','#526d7d'), cex=cex.text*0.8,bty='n')
+
     
   }
   
   for (s in sites){
     # ratioplot
-    plot(NULL,log="xy",xlim=c(1e+04,1e+1), ylim = 10^c(-8,0),
+    plot(NULL,log="xy",xlim=c(1e+04,1e+1), ylim = 10^c(-2,2),
          ylab='',xlab='', xaxt='n',yaxt='n')
     abline(h= lgrid(exp.from = -9, exp.to = +12), col='gray96',lty=1)
     abline(v= lgrid(exp.from = 0, exp.to = +4), col='gray92',lty=1)
     if (s=='SHL'){
-      axis(2, outer = F, padj = 0.8,at =c(1e-07,1e-04,1e-01))
+      axis(2, outer = F, padj = 0.8,at =c(1e-1,1,1e+1))
       axis(2, outer = F, labels = F, at=lgrid(exp.from = -9, exp.to = +9),tck=-0.01)
-      legend('bottomleft',legend = c('PSD(Tann)/PSD(Pann)'),lty=1,lwd=2,
+    }
+    if (s=='LIT'){
+      legend('bottomleft',legend = c('PSD(Pann)/PSD(Tann)'),lty=1,lwd=2,
              col=c('darkolivegreen'), cex=cex.text*0.8,bty='n')
       
     }
     axis(1, outer = F, padj = -0.3, at =c(10000,1000,100))
     axis(1, outer = F, labels = F,tck=-0.018)
     mtext(side=1,'T [a]', line=1.2, cex=0.8, adj=0.53)
+    
+    
+    
+    
+    
     specT <- spectrumlist[[s]][[m]][['Tann']]
     specP <- spectrumlist[[s]][[m]][['Pann']]
+    integrT <- GetVarFromSpectra(specT,range(specT$freq)) 
+    integrP <- GetVarFromSpectra(specP,range(specP$freq)) 
+    
+    sp <- (specP$spec/(integrP$var))/(specT$spec/(integrT$var))
     
     alphahigh=0.5;alphalow=0.7
     colorspec <- 'darkolivegreen'
-    spectloess <- loess(specT$spec/specP$spec~specT$freq, span=0.04)
+    spectloess <- loess(sp~specT$freq, span=0.04)
     maskloes <- 1/spectloess$x < 3e+02
-    lines(1/specT$freq[maskloes], (specT$spec/specP$spec)[maskloes], col = adjustcolor(colorspec, alphahigh))
+    lines(1/specT$freq[maskloes], (sp)[maskloes], col = adjustcolor(colorspec, alphahigh))
     lines(1/spectloess$x[maskloes], spectloess$fitted[maskloes],col= colorspec, lty = 1)
-    lines(1/specT$freq[!maskloes], (specT$spec/specP$spec)[!maskloes], col = adjustcolor(colorspec, alphalow))
-    text(x=100,y= 0.5,labels = paste0(s,', ',m),cex=cex.text*1)
+    lines(1/specT$freq[!maskloes], (sp)[!maskloes], col = adjustcolor(colorspec, alphalow))
+    text(x=1500,y= 80,labels = paste0(s,', ',m),cex=cex.text*1)
+
     
   }
   

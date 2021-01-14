@@ -233,6 +233,7 @@ for (m in names(lclimatem_wfilt)[c(1,4)]){
 
 
 
+cex.text <- 1.5
 
 widthp = 10
 razi = 2.5
@@ -242,14 +243,14 @@ for (m in names(lclimatem_wfilt)[c(1,4)]){
   
   for (s in sites){
     
-    y.exp.lim <- c(-2,7)
+    y.exp.lim <- c(-3,8)
     
     plot(NULL,log="xy",xlim=c(1e+04,1e+1), ylim = 10^c(y.exp.lim),
          ylab='',xlab='', xaxt='n',yaxt='n')
     abline(h= lgrid(exp.from = -9, exp.to = +12), col='gray96',lty=1)
     abline(v= lgrid(exp.from = 0, exp.to = +4), col='gray92',lty=1)
     if (s=='SHL'){
-      axis(2, outer = F, padj = 0.8, at =c(1e+02,1e+06))
+      axis(2, outer = F, padj = 0.8, at =c(1e-03,1e+02,1e+07))
       axis(2, outer = F, labels = F, at=lgrid(exp.from = -9, exp.to = +9),tck=-0.01)
       legend('bottomleft',legend = c('Tann','Pann'),lty=1,lwd=2,
              col=c('goldenrod4','#526d7d'), cex=cex.text*0.8,bty='n')
@@ -270,14 +271,16 @@ for (m in names(lclimatem_wfilt)[c(1,4)]){
   
   for (s in sites){
   # ratioplot
-  plot(NULL,log="xy",xlim=c(1e+04,1e+1), ylim = 10^c(-7,-2),
+  plot(NULL,log="xy",xlim=c(1e+04,1e+1), ylim = 10^c(-2,2),
        ylab='',xlab='', xaxt='n',yaxt='n')
   abline(h= lgrid(exp.from = -9, exp.to = +12), col='gray96',lty=1)
   abline(v= lgrid(exp.from = 0, exp.to = +4), col='gray92',lty=1)
   if (s=='SHL'){
-  axis(2, outer = F, padj = 0.8,at =c(1e-05,1e-03))
+  axis(2, outer = F, padj = 0.8,at =c(1e-1,1,1e+1))
   axis(2, outer = F, labels = F, at=lgrid(exp.from = -9, exp.to = +9),tck=-0.01)
-  legend('bottomleft',legend = c('PSD(Tann)/PSD(Pann)'),lty=1,lwd=2,
+  }
+  if (s=='LIT'){
+  legend('bottomleft',legend = c('PSD(Pann)/PSD(Tann)'),lty=1,lwd=2,
          col=c('darkolivegreen'), cex=cex.text*0.8,bty='n')
   
   }
@@ -286,15 +289,20 @@ for (m in names(lclimatem_wfilt)[c(1,4)]){
   mtext(side=1,'T [a]', line=1.2, cex=0.8, adj=0.53)
   specT <- sim_spesctrumlist[[s]][[m]][['Tann']]
   specP <- sim_spesctrumlist[[s]][[m]][['Pann']]
+  integrT <- GetVarFromSpectra(specT,range(specT$freq)) 
+  integrP <- GetVarFromSpectra(specP,range(specP$freq)) 
+  
+  sp <- (specP$spec/(integrP$var))/(specT$spec/(integrT$var))
+
   
   alphahigh=0.5;alphalow=0.7
   colorspec <- 'darkolivegreen'
-  spectloess <- loess(specT$spec/specP$spec~specT$freq, span=0.01)
+  spectloess <- loess(sp~specT$freq, span=0.01)
   maskloes <- 1/spectloess$x < 3e+02
-  lines(1/specT$freq[maskloes], (specT$spec/specP$spec)[maskloes], col = adjustcolor(colorspec, alphahigh))
+  lines(1/specT$freq[maskloes], (sp)[maskloes], col = adjustcolor(colorspec, alphahigh))
   lines(1/spectloess$x[maskloes], spectloess$fitted[maskloes],col= colorspec, lty = 1)
-  lines(1/specT$freq[!maskloes], (specT$spec/specP$spec)[!maskloes], col = adjustcolor(colorspec, alphalow))
-  text(x=40,y= 15^-2,labels = paste0(s,', ',m),cex=cex.text*1)
+  lines(1/specT$freq[!maskloes], (sp)[!maskloes], col = adjustcolor(colorspec, alphalow))
+  text(x=1500,y= 80,labels = paste0(s,', ',m),cex=cex.text*1)
 
 }
 
