@@ -31,7 +31,13 @@
 **/naturalearth
 **/pollenpcn-data
 **/nature_astronomy
-**/data
+/data/Raw_data/SHL_data
+/data/Processed_data/Pollen_calibation_fossil/SHL_for_reconstruciton.Rdata
+/data/Processed_data/Pollen_calibation_fossil/CAO_for_reconstruciton.Rdata
+/data/Processed_data/Pollen_calibation_fossil/SHL_moderndata_no_MI.Rdata
+/data/Processed_data/Pollen_calibation_fossil/AP_list.rds
+
+
 
 sirius_folder_ordering_rules.txt
 .RData
