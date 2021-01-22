@@ -41,8 +41,11 @@ if (file.exists(
 equilist <- list()
 spectrumlist <- list()
 for (s in sites){
+  res <- round(mean(foss.meta[[s]][['ISR']]))
   
-  res <- round(mean(foss.meta[[s]][['ISR']])/8)
+  #res <- round(mean(foss.meta[[s]][['ISR']])/8)
+  #res <- round(quantile(foss.meta[[s]]$ISR,probs = 0.95))
+  print(res)
   for (m in names(all_recons[[s]])){
     for (v in names(all_recons[[s]][[m]])){
       
@@ -66,7 +69,10 @@ for (s in sites){
   } 
 }
 rm(MI_uncor,MI_corr,var)
-save(equilist,spectrumlist, file=paste0(basedrive,'/sirius/data/Processed_data/Analysis/Equidistant_and_Spectrum_nw=',nw,'.Rdata'))
+save(equilist,spectrumlist, file=paste0(basedrive,'/sirius/data/Processed_data/Analysis/Equidistant_and_Spectrum_nw=',nw,'_at_res_meanISR.Rdata'))
+
+#save(equilist,spectrumlist, file=paste0(basedrive,'/sirius/data/Processed_data/Analysis/Equidistant_and_Spectrum_nw=',nw,'_at_res_95quant.Rdata'))
+#save(equilist,spectrumlist, file=paste0(basedrive,'/sirius/data/Processed_data/Analysis/Equidistant_and_Spectrum_nw=',nw,'.Rdata'))
 }
 
 
@@ -355,11 +361,15 @@ for (m in c('WA','WAPLS','MAT')){
 
 #################### MI ratio 
 widthp = 10
-razi = 2.5
-
+cex.text <- 1.5
 for (m in c('WA','WAPLS','MAT')){
-  pdf(paste0(basedrive,"/sirius/plots/plot_thesis/PSD/MI_and_ratio_",m,".pdf"), width = widthp, height = (widthp/razi))
-  par(mfrow=c(2,5),cex.axis=1.5, mar=c(0.1,0.1,0,0),oma=c(2.5,2,0.2,0.2))
+   razi = 2.5
+   pdf(paste0(basedrive,"/sirius/plots/plot_thesis/PSD/MI_and_ratio_",m,".pdf"), width = widthp, height = (widthp/razi))
+
+ # razi = 2
+#  pdf(paste0(basedrive,"/sirius/plots/plot_thesis/PSD/MI_and_ratio2_",m,".pdf"), width = widthp, height = (widthp/razi))
+  colisr <- adjustcolor('purple',0.5)
+   par(mfrow=c(2,5),cex.axis=1.5, mar=c(0.1,0.1,0,0),oma=c(2.5,2,0.2,0.2))
   for (s in sites){
     
     y.exp.lim <- c(-7,3)
@@ -368,6 +378,8 @@ for (m in c('WA','WAPLS','MAT')){
          ylab='',xlab='', xaxt='n',yaxt='n')
     abline(h= lgrid(exp.from = -9, exp.to = +12), col='gray96',lty=1)
     abline(v= lgrid(exp.from = 0, exp.to = +4), col='gray92',lty=1)
+    abline(v= quantile(foss.meta[[s]]$ISR,probs = 0.95), col=colisr,lty=4)
+    
     if (s=='SHL'){
       axis(2, outer = F, padj = 0.8, at =c(1e-3,1e+02,1e+07))
       axis(2, outer = F, labels = F, at=lgrid(exp.from = -9, exp.to = +9),tck=-0.01)
@@ -392,8 +404,8 @@ for (m in c('WA','WAPLS','MAT')){
   for (s in sites){
     # ratioplot
     
-    specT <- spectrumlist[[s]][[m]][['MI']][['unc']]
-    specP <- spectrumlist[[s]][[m]][['MI']][['cor']]
+    specT <- spectrumlist[[s]][[m]][['MI']][['cor']]
+    specP <- spectrumlist[[s]][[m]][['MI']][['unc']]
     epsi <- min(specT$spec)
     sp <- (specT$spec)/(specP$spec)
       
@@ -401,18 +413,22 @@ for (m in c('WA','WAPLS','MAT')){
     #(specT$spec+1)/(1+specP$spec)
     print(range(sp))
     
-    plot(NULL,log="xy",xlim=c(1e+04,1e+1), ylim = 10^c(-2,2),
+    plot(NULL,log="xy",xlim=c(1e+04,1e+1), ylim = 10^c(-2,2.8),
          ylab='',xlab='', xaxt='n',yaxt='n')
     abline(h= lgrid(exp.from = -9, exp.to = +12), col='gray96',lty=1)
+    abline(h= 1, col='gray85',lty=1)
+    
     abline(v= lgrid(exp.from = 0, exp.to = +4), col='gray92',lty=1)
+    abline(v= quantile(foss.meta[[s]]$ISR,probs = 0.95), col=colisr,lty=4)
+    
     if (s=='SHL'){
-      axis(2, outer = F, padj = 0.8,at =c(1e-1,1e+0,1e+1))
+      axis(2, outer = F, padj = 0.8,at =c(1e+0,1e+2), adj=0.5)
       axis(2, outer = F, labels = F, at=lgrid(exp.from = -9, exp.to = +9),tck=-0.01)
       
     }
     if (s == 'LIT'){
       
-      legend('bottomleft',legend = c('PSD(MI)/PSD(MI corr)'),lty=1,lwd=2,
+      legend('bottomleft',legend = c('PSD(MI corr)/PSD(MI)'),lty=1,lwd=2,
              col=c('darkolivegreen'), cex=cex.text*0.8,bty='n') 
     }
     axis(1, outer = F, padj = -0.3, at =c(10000,1000,100))
@@ -428,7 +444,7 @@ for (m in c('WA','WAPLS','MAT')){
     lines(1/specT$freq[maskloes], sp[maskloes], col = adjustcolor(colorspec, alphahigh))
     lines(1/spectloess$x[maskloes], spectloess$fitted[maskloes],col= colorspec, lty = 1)
     lines(1/specT$freq[!maskloes],sp[!maskloes], col = adjustcolor(colorspec, alphalow))
-    text(x=1500,y= 80,labels = paste0(s,', ',m),cex=cex.text*1)
+    text(x=1500,y= 500,labels = paste0(s,', ',m),cex=cex.text*1)
     
   }
   
@@ -867,4 +883,55 @@ mtext('AP %', side = 2, outer = T, line = 2, adj = 0.8,cx=cexi)
 
 
 dev.off()
+
+
+
+for (s in sites){
+ print(foss.meta[[s]]$coord) 
+  
+}
+
+
+for (s in sites){
+  print(Hill.N2.core(foss.poll[[s]])[3])
+  #print(sum(colSums(foss.poll[[s]])>1) )
+}
+
+
+for (s in sites){
+  #AP <- AP_list[[s]]
+  ft <- as.numeric(row.names(time_restriction(foss.poll[[s]], min.year = miny,max.year = maxy)))
+  print(s)
+  relev_cond <- 0.1*length(ft)
+  print(length(ft))
+  fp <- foss.poll[[s]]
+  print(dim(fp)[2])
+  print(sum(colSums(fp)>relev_cond))
+  # AP<-  AP[as.numeric(names(AP_list[[s]])) %in% ft]
+  # print(mean(AP))
+  #print(sum(colSums(foss.poll[[s]])>1) )
+}
+
+for(s in sites){
+  print(s)
+  print(range(as.numeric(row.names(time_restriction(foss.poll[[s]], min.year = miny,max.year = maxy))))*0.001)
+   # mask <- as.numeric(row.names(foss.poll[[s]])) %in% as.numeric(row.names(time_restriction(foss.poll[[s]], min.year = miny,max.year = maxy)))
+   # print(mean(foss.meta[[s]]$ISR[mask],na.rm=T))
+   # 
+   # print(mean(foss.meta[[s]]$ISR))
+}
+
+for (s in sites){
+print(dim(modern.poll.db[[s]]))
+}
+
+
+for (s in sites){
+# print(summary(modern.clim.db[[s]]$Pann)[c(2,3,5)]) 
+  hn2 <- Hill.N2(t(modern.poll.db[[s]]))
+  print(summary(hn2)[c(2,3,5)]) 
+  
+}
+
+
 

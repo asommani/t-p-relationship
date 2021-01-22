@@ -14,6 +14,7 @@ load(file= paste0(basedrive, "/sirius/datasets/Events/EVENTS.Rdata"))
 source(paste0(basedrive,'/sirius/src/utils/read_recons_dbs.R'))
 MI_corrections <- readRDS(file=paste0(basedrive,'/sirius/data/Processed_data/recons/MI_corrections.rds'))
 
+
 # sites
 # fp <- time_restriction(foss.poll[[s]], min.year = miny,max.year = maxy)
 # fcoord <- foss.meta[[s]]$coord
@@ -30,7 +31,6 @@ Ts <-  c("Tann","Tdjf","Tjja","Tmam","Tson","MTWA","MTCO","MTWT","MTDR")
 Ps <-  c("MI","Pann","Pdjf","Pjja","Pmam","Pson","MPWA","MPCO","MPWT","MPDR")
 defaultpar <- par()
 options(warn=-1)
-
 
 ### consider indicating the no analogues! 
 anal_qualities_in_the_sites <- load_analogue_quality_for_the_fsites(basedrive,training_ranges, sites)
@@ -149,6 +149,8 @@ if (v == vartoplot[length(vartoplot)]){
   }
 }
 }
+
+
 
 ### add ylabels
 poslis <- list(c(0.5),c(0.75,0.25),c(0.83,0.5,0.16),c(0.875,0.650,0.375,0.125),rev(c(0.1,0.3,0.5,0.7,0.9)))

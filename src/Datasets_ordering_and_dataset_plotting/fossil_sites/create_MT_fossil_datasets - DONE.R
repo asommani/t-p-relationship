@@ -19,7 +19,7 @@ ID_to_extract <- c(MT_sites$site_id[-1])
 
 ################################################
 # Create SHL fossil dataset:
-#load(paste0(basedrive,"/sirius/datasets/SHL_data/moderndata.RData"))
+load(paste0(basedrive,"/sirius/datasets/SHL_data/moderndata.RData"))
 #save(foss.poll,foss.time, file = "/Users/annarella/Dropbox/sirius/temp/fossil_data/SHL_fossil.Rdata")
 SHL_foss.poll <- foss.poll
 SHL_foss.time <- foss.time
@@ -155,6 +155,16 @@ Taxa_harmonized_ACER <- read.csv(file = paste0(basedrive,'/sirius/datasets/ACER_
 aquatic_plants_in_acer<- Taxa_harmonized_ACER[Taxa_harmonized_ACER$ACER.revised.names %in% acquaticpollen$acc_varname,]$ACER.revised.names
 aquatic_plants_in_acer <- droplevels(aquatic_plants_in_acer)
 
+####
+foss.poll.cnt<-MNT_foss.poll.cnt
+foss.poll.cnt<-TUL_foss.poll.cnt
+foss.poll.cnt<-FAR_foss.poll.cnt
+foss.poll.cnt<-LIT_foss.poll.cnt
+
+colnames(foss.poll.cnt)[which(colnames(foss.poll.cnt) %in% aquatic_plants_in_acer)]
+length(colnames(foss.poll.cnt)[which(colnames(foss.poll.cnt) %in% aquatic_plants_in_acer)])
+colnames(foss.poll.cnt)[which(colnames(foss.poll.cnt) %in% c("Unknown","Indeterminable",'Potamogeton','Bryophyta'))]
+############
 remove_aquatic_taxae_and_unknown <- function(foss.poll.cnt){
   if (length(which(colnames(foss.poll.cnt) %in% aquatic_plants_in_acer))>=1){
   foss.poll.cnt <- foss.poll.cnt[,-which(colnames(foss.poll.cnt) %in% aquatic_plants_in_acer)]

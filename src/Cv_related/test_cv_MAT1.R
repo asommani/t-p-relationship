@@ -64,6 +64,8 @@ img_joined <- image_join(img_list)
 img_animated <- image_animate(img_joined, fps = 2)
 image_write(image = img_animated,
             path = paste0(basedrive,'/sirius/plots/Thesis_ultimate/gifs/SHL/SHL.gif'))
+
+
 ##########
 
 ### have a look of errors in the WAPLS

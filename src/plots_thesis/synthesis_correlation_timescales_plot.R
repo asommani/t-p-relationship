@@ -95,17 +95,17 @@ len.bar.arrows <- 0.06
 pch.rec <- 20
 pch.sim <-4
 lwdi <- 1.2
-pchs <- rep(c(15,16,17,3,4,7,9), length(filters_toplot))
+pchs <- rep(c(15,19,17,3,4,7,9), length(filters_toplot))
 cols <- rep(colmodels,length(filters_toplot))
 widthp <- 9
 razi <- 0.7
 pdf(paste0(basedrive,"/sirius/plots/plot_thesis/TP_filtered_correlations_expanded.pdf"), width = widthp, height = (widthp/razi))
 # razi <- 1.414
-# pdf(paste0(basedrive,"/sirius/plots/plot_thesis/TP_filtered_correlations.pdf"), width = widthp, height = (widthp/razi))
-# razi <- 1.1
-# pdf(paste0(basedrive,"/sirius/plots/plot_thesis/TP_filtered_correlations2.pdf"), width = widthp, height = (widthp/razi))
+#pdf(paste0(basedrive,"/sirius/plots/plot_thesis/TP_filtered_correlations.pdf"), width = widthp, height = (widthp/razi))
+ #razi <- 1.1
+ #pdf(paste0(basedrive,"/sirius/plots/plot_thesis/TP_filtered_correlations2.pdf"), width = widthp, height = (widthp/razi))
 # razi <- 0.9
-# pdf(paste0(basedrive,"/sirius/plots/plot_thesis/TP_filtered_correlations2.pdf"), width = widthp, height = (widthp/razi))
+# pdf(paste0(basedrive,"/sirius/plots/plot_thesis/TP_filtered_correlations3.pdf"), width = widthp, height = (widthp/razi))
 par(mfrow=c(6,1),mar = c(0,0,0,0),cex.axis=cexi,cex.lab=cexi, oma = c(3.8,8.2,0,1))
 
 ylims <- c(-1,1)

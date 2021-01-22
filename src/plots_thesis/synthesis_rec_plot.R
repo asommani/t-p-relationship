@@ -287,7 +287,85 @@ arrows(x0=moddata+0.25, y0=md_values['mean',,'MI']-md_values['sd',,'MI'],
        angle=90, #angle of the arrows heads (default 30)
        length = 0.08 #length of arrows heads
        , col = 'black')
+
 axis(1, outer = T, padj = -0.3, line = -bottomar, labels = sites, at= c(3,9.125,15.25,21.375,27.5),tick=F, cex.axis=cexi*1.2)
+dev.off()
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+test <- c(1:3) #position of points first concept 
+a<-1
+# points
+xndata <- length(sites) # number of x different object in x axis
+
+
+posvect <- a*(rep((test[length(test)]+1)*(c(1:xndata)-1),each= length(test))+ rep(test,xndata))
+
+length(posvect)
+
+moddata <- a*(test[length(test)]+1)*(c(1:(xndata-1)))
+
+
+
+xlims<- a*c(0.5,max(posvect) + 0.5)
+
+posbottomtxt <- seq(2,18,by=4)
+
+increases <- cor_arr['mean',]/Mis['mean',]
+
+widthp<-7.5
+razi <-3
+
+cexi <- 1.2
+cexitx <- 1.25
+pdf(paste0(basedrive,"/sirius/plots/plot_thesis/synthesis_recons_onlyMI_percentage.pdf"), width = widthp, height = (widthp/razi))
+
+par(mfrow=c(1,1),mar = c(bottomar,leftmar,0,0),cex.axis=cexi,cex.lab=cexi, oma = c(1.8,3.5,0.1,1.8))
+ylims <- range(increases)
+plot(0, col=cols,
+     xaxt='n',ylim=ylims,xlim=xlims,xlab = '',yaxt='n',pch=0)
+abline( h= seq(1,2,by=0.05), col='grey90', lty=2)
+abline( h= seq(1,2,by=0.1), col='grey88', lty=2)
+
+abline(v = moddata,lty=1,col='grey')
+
+x1<-c(0,moddata)
+x2<-c(moddata,moddata[4]+4)
+
+for (i in c(1:5)){
+media <- mean(increases[(3*(i-1)+1):(3*(i-1) +3)])
+sdev <- sd(increases[(3*(i-1)+1):(3*(i-1) +3)])
+print(media)
+lines(c(x1[i],x2[i]),rep(media,2),lty=5,lwd=1.4, col='green4')
+arrows(x0=mean(c(x1[i],x2[i])), y0=media-sdev,
+       x1=mean(c(x1[i],x2[i])), y1= media+sdev,
+       code=3, #above and below arrows heads
+       angle=90, #angle of the arrows heads (default 30)
+       length = 0.15 #length of arrows heads
+       , col = 'green4')
+}
+points(x=(posvect),increases, col=cols,pch=c(15,19,17),cex=cexi)
+
+#points(x=(posvect+0.25),cor_arr['mean',], col=cols,pch=9,cex=cexi)
+axis(2, padj=0.5)
+axis(4, padj=-0.2)
+mtext("MIcorr/MI", side = 2, line = 1.9, adj=0.5, cex=1.3)
+legend('topright', legend=c('WA','WAPLS','MAT','mean ratio'), col=c(cols[1:3],'green4'),pch=c(15,19,17,NA),lty=c(NA,NA,NA,5),lwd = 2, cex = 1.1,box.col = 'black',bg='grey95')
+
+axis(1, outer = T, padj = -0.3, line = -bottomar, labels = sites, at=posbottomtxt,tick=F, cex.axis=cexi*1.2)
+
+
 dev.off()
 
 

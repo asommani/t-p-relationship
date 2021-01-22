@@ -145,7 +145,7 @@ len.bar.arrows <- 0.06
 pch.rec <- 20
 pch.sim <-4
 lwdi <- 1
-pchs <- rep(c(15,16,17,3,4,7,9), length(filters_toplot))
+pchs <- rep(c(15,19,17,3,4,7,9), length(filters_toplot))
 cols <- rep(colmodels,length(filters_toplot))
 col_CRU <- 'black'
 colCC <- 'red'
@@ -165,10 +165,10 @@ prop <- 1.3
 # modelssensitiv[,'MIS_>2000',,] <-NA
 
 widthp <- 7
-prop <- 1.3
-pdf(paste0(basedrive,"/sirius/plots/plot_thesis/synthesis_hydrological_sens.pdf"), width = widthp, height = (widthp*prop))
-# prop <- 1
-# pdf(paste0(basedrive,"/sirius/plots/plot_thesis/synthesis_hydrological_sens2.pdf"), width = widthp, height = (widthp*prop))
+ #prop <- 1.3
+ #pdf(paste0(basedrive,"/sirius/plots/plot_thesis/synthesis_hydrological_sens.pdf"), width = widthp, height = (widthp*prop))
+ prop <- 1
+  pdf(paste0(basedrive,"/sirius/plots/plot_thesis/synthesis_hydrological_sens2.pdf"), width = widthp, height = (widthp*prop))
 
 par(mfrow=c(6,1),mar = c(0,0,0,0),cex.axis=cexi,cex.lab=cexi, oma = c(3.5,7,0,2))
 
@@ -193,7 +193,7 @@ pos <- legend(x=1,y=17.0627, legend = c(models[1:3],'Tmam-Pjja MNT',models[4:7])
               col= c(colmodels[1:3],colmodels[3],colmodels[4:7]),
               pch = c(15,16,17,1,3,4,7,9),
               pt.cex=1.7,bty='n', ncol=2,cex=cexleg)
-legend(x=pos$rect$w+ pos$rect$left,y= pos$rect$top, legend= c('CRU observations (1901-2019) at location','Causius-Clapeyron range','Equilibrium evapotranspiration range')
+legend(x=19,y= pos$rect$top, legend= c('CRU observations (1901-2019) at loc.','Causius-Clapeyron range','Equilibrium evapotranspiration range')
        , col=c(col_CRU,colCC,coleqev), pch=c(1,NA,NA), lty=c(NA,1,1),bty='n', pt.cex=1.7,cex=cexleg)
 
 toadd <- c(pos$text$x[4],pos$text$y[4])
@@ -234,7 +234,7 @@ plot(NULL,xaxt='n',ylim=ylims[,s],xlim=xlims,xlab = '',yaxt='n') #xaxs = 'i',yax
   points(posvect, modelssensitiv[s,,1,1], col =colmodels,
          pch=pchs, cex=cexi, lwd=lwdi)
   arrows(x0=posvect, x1=posvect, y0=modelssensitiv[s,,1,1]+modelssensitiv[s,,1,2],y1=modelssensitiv[s,,1,1]-modelssensitiv[s,,1,2],
-         col=colmodels, length = 0.05,angle=90,code=3)
+         col=adjustcolor(colmodels,0.5), length = 0.05,angle=90,code=3)
   
   if (s=='MNT'){
     
@@ -288,4 +288,12 @@ text(x = extramodern,
 dev.off()
 
 
+
+
+s <- 'SHL'
+
+micorr <- lfiltar[[s]]['WAPLS','MI',,'allts']
+miunc <- lfiltar[[s]]['WAPLS','MI_unc',,'allts']
+micorper <-prc.anom(micorr)
+miuncper <-prc.anom(miunc)
 
