@@ -1,2 +1,0 @@
-"Modern_Data_(Siberia_and_China).xlsx" datatable given by Nils to me, received by Ulrike, they are going to publish it, with modern pollen taxae for Siberia and China  
-"modern_pdb_russia_harmonized.csv" datatable given by Nils to me, received by Ulrike by mistake, with taxae for Siberia. 
