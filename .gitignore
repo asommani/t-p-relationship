@@ -31,12 +31,12 @@
 **/naturalearth
 **/pollenpcn-data
 **/nature_astronomy
-/data/Raw_data
-/data/Processed_data/Pollen_calibation_fossil/SHL_for_reconstruciton.Rdata
-/data/Processed_data/Pollen_calibation_fossil/CAO_for_reconstruciton.Rdata
-/data/Processed_data/Pollen_calibation_fossil/SHL_moderndata_no_MI.Rdata
-/data/Processed_data/Pollen_calibation_fossil/AP_list.rds
-/data/Processed_data/Var_select/randtf
+**/data/Raw_data
+**/data/Processed_data/Pollen_calibation_fossil/SHL_for_reconstruciton.Rdata
+**/data/Processed_data/Pollen_calibation_fossil/CAO_for_reconstruciton.Rdata
+**/data/Processed_data/Pollen_calibation_fossil/SHL_moderndata_no_MI.Rdata
+**/data/Processed_data/Pollen_calibation_fossil/AP_list.rds
+**/data/Processed_data/Var_select/randtf
 
 folders_details_ignored_by_git.txt
 sirius_folder_ordering_rules.txt
