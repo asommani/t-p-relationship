@@ -1,9 +1,13 @@
 ###3 Synthesis power spectra
-
+basedrive = '/Users/annarella/Dropbox'
 steep_err_arr<-readRDS(file=paste0(basedrive,'/sirius/data/Processed_data/Analysis/PSD_scalings_millennialorb.rds'))
 
+plottedd_steep_err_arr <- readRDS(file=paste0(basedrive,'/sirius/data/Processed_data/Analysis/PSD_scalings_all_ts_recs.rds'))
+# correction with only plotted betas:
+steep_err_arr[,,,c('WA','WAPLS','MAT')] <- plottedd_steep_err_arr[,,,c('WA','WAPLS','MAT')]
 
-basedrive = '/Users/annarella/Dropbox'
+
+
 #basedrive="/stacywork"
 
 source(paste0(basedrive,'/sirius/src/functions/plot_fun_for_reconstructions_thesis.R'))
@@ -100,15 +104,17 @@ prop <- 1.3
 # modelssensitiv[,'MIS_>10000',,] <-NA
 # modelssensitiv[,'MIS_>5000',,] <-NA
 # modelssensitiv[,'MIS_>2000',,] <-NA
+logsi<-F
+
 
 widthp <- 7
-prop <- 1.3
-pdf(paste0(basedrive,"/sirius/plots/plot_thesis/synthesis_PSD_scalings.pdf"), width = widthp, height = (widthp*prop))
+#prop <- 1.3
+#pdf(paste0(basedrive,"/sirius/plots/plot_thesis/synthesis_PSD_scalings.pdf"), width = widthp, height = (widthp*prop))
 #prop <- 1
 #pdf(paste0(basedrive,"/sirius/plots/plot_thesis/synthesis_PSD_scalings2.pdf"), width = widthp, height = (widthp*prop))
 
-#prop <- 0.8
-#pdf(paste0(basedrive,"/sirius/plots/plot_thesis/synthesis_PSD_scalings3.pdf"), width = widthp, height = (widthp*prop))
+prop <- 0.8
+pdf(paste0(basedrive,"/sirius/plots/plot_thesis/synthesis_PSD_scalings3.pdf"), width = widthp, height = (widthp*prop))
 
 
 par(mfrow=c(4,1),mar = c(0,0,0,0),cex.axis=cexi,cex.lab=cexi, oma = c(3.5,7,0,2))
@@ -136,14 +142,26 @@ pos <- legend('bottomleft', legend = c(models[1:3],models[4:7]),
 #toadd <- c(pos$text$x[4],pos$text$y[4])
 #points(c(toadd[1]-3.1,toadd[1]-2.1),c(toadd[2],toadd[2]),cex=1.7,col=colmodels[1:2])
 
-for (v in c('Tann','Pann')){
+for (v in c('Pann','Tann')){
   #toadd <- c(pos$text$x[length(pos$text$x)],pos$text$y[length(pos$text$x)])
   #points(c(toadd[1]-1.5,toadd[1]-2.3),c(toadd[2],toadd[2]),cex=1.8,col=colmodels[1:2])
+  if (logsi){
   plot(NULL,xaxt='n',ylim=ylims[,v],xlim=xlims,xlab = '',yaxt='n',log='y') #xaxs = 'i',yaxs = 'i')
+    abline(h = lgrid(exp.from = -1, exp.to = 1), col='grey92',lty=2)
+    axis(2,las=1) #numbers
+    
+  } else {
+    plot(NULL,xaxt='n',ylim=ylims[,v],xlim=xlims,xlab = '',yaxt='n') #xaxs = 'i',yaxs = 'i')
+    abline(h = seq(0,4,by=0.5), col='grey92',lty=2)
+    abline(h = seq(0,4,by=1), col='grey88',lty=2)
+    axis(2,las=1, at=c(0,1,2,3)) #numbers
+    axis(2, labels=F, at =seq(0,4,by=0.5)) #ticks
+    
+    
+  }
   abline(v = moddata,lty=1,col='grey')
   abline(v = rec_sim_div,lty=2,col='grey85')
-  abline(h = lgrid(exp.from = -1, exp.to = 1), col='grey92',lty=2)
-  
+
   if (v =='Tann'){
   mtext(expression(beta[Tann]),side = 2, line = 3.5, cex=cexitx,las=1,padj=-1.8)
   } else {   mtext(expression(beta[Pann]),side = 2, line = 3.5, cex=cexitx,las=1,padj=-1.8)
@@ -152,10 +170,8 @@ for (v in c('Tann','Pann')){
   }
   #mtext(expression(frac(1,'yr')),side = 2, line = 3.5, cex=cexitx*0.8,las=1)
   
-  axis(2, labels=F) #ticks
   #axis(2, at=0, labels=F, tck=-0.1) #biggerone at 0
-  axis(2,las=1) #numbers
-  
+
   
   points(posvect, modelssensitiv[v,,1], col =colmodels,
          pch=pchs, cex=cexi, lwd=lwdi)
@@ -179,10 +195,19 @@ fracs_err <- fracs * sqrt( ((modelssensitiv['Tann',,2]/ modelssensitiv['Tann',,1
 ylims <- range(c(fracs-fracs_err,fracs+fracs_err))
 
 #points(c(toadd[1]-1.5,toadd[1]-2.3),c(toadd[2],toadd[2]),cex=1.8,col=colmodels[1:2])
+if (logsi){
 plot(NULL,xaxt='n',ylim=ylims,xlim=xlims,xlab = '',yaxt='n', log='y') #xaxs = 'i',yaxs = 'i')
+  abline(h = lgrid(exp.from = -1, exp.to = 1), col='grey92',lty=2)
+  
+} else { plot(NULL,xaxt='n',ylim=ylims,xlim=xlims,xlab = '',yaxt='n')
+  abline(h = seq(0,4,by=0.25), col='grey92',lty=2)
+  abline(h = seq(0,4,by=0.5), col='grey88',lty=2)
+  axis(2, labels=F, at =seq(0,4,by=0.25)) #ticks
+  
+  
+  }
 abline(v = moddata,lty=1,col='grey')
 abline(v = rec_sim_div,lty=2,col='grey85')
-abline(h = lgrid(exp.from = -1, exp.to = 1), col='grey92',lty=2)
 
 mtext(expression(frac(beta[Pann], beta[Tann])),side = 2, line = 3.5, cex=cexitx,las=1)
 

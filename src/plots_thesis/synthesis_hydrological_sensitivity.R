@@ -168,9 +168,10 @@ widthp <- 7
  #prop <- 1.3
  #pdf(paste0(basedrive,"/sirius/plots/plot_thesis/synthesis_hydrological_sens.pdf"), width = widthp, height = (widthp*prop))
  prop <- 1
+ yleg<-17
   pdf(paste0(basedrive,"/sirius/plots/plot_thesis/synthesis_hydrological_sens2.pdf"), width = widthp, height = (widthp*prop))
 
-par(mfrow=c(6,1),mar = c(0,0,0,0),cex.axis=cexi,cex.lab=cexi, oma = c(3.5,7,0,2))
+par(mfrow=c(6,1),mar = c(0,0,0,0),cex.axis=cexi,cex.lab=cexi, oma = c(5,7,0,2))
 
 
   
@@ -183,17 +184,18 @@ ylims[1,4] = -19.8
 ylims[2,4] = 19.8
 ylims[2,5] = 19.8
 
-
+##### change to same lims
+ylims <- array(rep(c(-20,20),5), dim=c(2,5), dimnames = list(c('low','high'),sites))
 
 xlims<- a*c(1,extramodern)
 
 plot(NULL,axes = FALSE,ylim=ylims[,s],xlim=xlims) #xaxs = 'i',yaxs = 'i')
 # -0.69,
-pos <- legend(x=1,y=17.0627, legend = c(models[1:3],'Tmam-Pjja MNT',models[4:7]),
+pos <- legend(x=1,y=yleg, legend = c(models[1:3],'Tmam-Pjja MNT',models[4:7]),
               col= c(colmodels[1:3],colmodels[3],colmodels[4:7]),
               pch = c(15,16,17,1,3,4,7,9),
               pt.cex=1.7,bty='n', ncol=2,cex=cexleg)
-legend(x=19,y= pos$rect$top, legend= c('CRU observations (1901-2019) at loc.','Causius-Clapeyron range','Equilibrium evapotranspiration range')
+legend(x=19,y= pos$rect$top, legend= c('CRU observations (1901-2019) at loc.','Clausius-Clapeyron range','Penman-Monteith range')
        , col=c(col_CRU,colCC,coleqev), pch=c(1,NA,NA), lty=c(NA,1,1),bty='n', pt.cex=1.7,cex=cexleg)
 
 toadd <- c(pos$text$x[4],pos$text$y[4])
@@ -228,7 +230,7 @@ plot(NULL,xaxt='n',ylim=ylims[,s],xlim=xlims,xlab = '',yaxt='n') #xaxs = 'i',yax
   
   axis(2, labels=F) #ticks
   #axis(2, at=0, labels=F, tck=-0.1) #biggerone at 0
-  axis(2,las=1) #numbers
+  axis(2,las=1, at=c(20,10,0,-10)) #numbers
   
   
   points(posvect, modelssensitiv[s,,1,1], col =colmodels,
@@ -270,7 +272,7 @@ plot(NULL,xaxt='n',ylim=ylims[,s],xlim=xlims,xlab = '',yaxt='n') #xaxs = 'i',yax
 
 lab <- c('unfilt.','>0.1ka','>0.5ka','>1ka','>2ka','>5ka','>10ka')
 text(x = moddata-3,
-     y = par("usr")[3] - 2,
+     y = par("usr")[3] - 3,
      labels = lab,
      xpd = NA,
      ## Rotate the labels by 35 degrees.
@@ -278,7 +280,7 @@ text(x = moddata-3,
      cex = cex.bottom.tx)
 
 text(x = extramodern,
-     y = par("usr")[3] - 4.2,
+     y = par("usr")[3] - 6,
      labels = 'CRU \n 1901-2019',
      xpd = NA,
      ## Rotate the labels by 35 degrees.
@@ -290,10 +292,5 @@ dev.off()
 
 
 
-s <- 'SHL'
 
-micorr <- lfiltar[[s]]['WAPLS','MI',,'allts']
-miunc <- lfiltar[[s]]['WAPLS','MI_unc',,'allts']
-micorper <-prc.anom(micorr)
-miuncper <-prc.anom(miunc)
 

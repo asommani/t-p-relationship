@@ -20,6 +20,10 @@ for (s in sites){
   TP_modern[s,'W'] <- mod_cors_per_site_and_model[[s]][['WA']]['Tann','Pann']
   TP_modern[s,'MAT'] <- mod_cors_per_site_for_MAT[[s]]['Tann','Pann']
 }
+PjjaMNT_Modern <- c(1:2)
+PjjaMNT_Modern[1] <- mod_cors_per_site_and_model[['MNT']][['WA']]['Pjja','Tmam']
+PjjaMNT_Modern[2] <- mod_cors_per_site_for_MAT[['MNT']]['Pjja','Tmam']
+
 
 
 colclimods <- c("#CC79A7", "#009E73",'blue2',"#D55E00" )
@@ -99,76 +103,86 @@ pchs <- rep(c(15,19,17,3,4,7,9), length(filters_toplot))
 cols <- rep(colmodels,length(filters_toplot))
 widthp <- 9
 razi <- 0.7
-pdf(paste0(basedrive,"/sirius/plots/plot_thesis/TP_filtered_correlations_expanded.pdf"), width = widthp, height = (widthp/razi))
-# razi <- 1.414
-#pdf(paste0(basedrive,"/sirius/plots/plot_thesis/TP_filtered_correlations.pdf"), width = widthp, height = (widthp/razi))
- #razi <- 1.1
- #pdf(paste0(basedrive,"/sirius/plots/plot_thesis/TP_filtered_correlations2.pdf"), width = widthp, height = (widthp/razi))
-# razi <- 0.9
-# pdf(paste0(basedrive,"/sirius/plots/plot_thesis/TP_filtered_correlations3.pdf"), width = widthp, height = (widthp/razi))
-par(mfrow=c(6,1),mar = c(0,0,0,0),cex.axis=cexi,cex.lab=cexi, oma = c(3.8,8.2,0,1))
-
-ylims <- c(-1,1)
-xlims<- a*c(1,extramodern)
-
-plot(NULL,axes = FALSE,ylim=ylims,xlim=xlims) #xaxs = 'i',yaxs = 'i')
-pos <- legend('bottomleft', legend = c(models[1:3],NA,models[4:7],'Modern training set WA-WAPLS','Modern training set MAT','Tmam-Pjja MNT'),
-       col= c(colmodels[1:3],NA,colmodels[4:7],'black','black',colmodels[3]),
-       pch = c(c(15,16,17,NA,3,4,7,9),0,2,1),
-       pt.cex=1.8,bty='n', ncol=3,cex=cexitx)
-toadd <- c(pos$text$x[length(pos$text$x)],pos$text$y[length(pos$text$x)])
-points(c(toadd[1]-1.5,toadd[1]-2.3),c(toadd[2],toadd[2]),cex=1.8,col=colmodels[1:2])
-for (s in sites){
-plot(NULL,xaxt='n',ylim=ylims,xlim=xlims,xlab = '',yaxt='n') #xaxs = 'i',yaxs = 'i')
-abline(v = moddata,lty=1,col='grey')
-abline(v = rec_sim_div,lty=2,col='grey85')
-
-#abline(h = c(0),lty=2,col='grey80') # horiz lines
-for (i in seq(0,1,by=0.25)){
-abline(h = i,lty=2,col=adjustcolor('coral3', (i)))
-}
-for (i in seq(-1,0,by=0.25)){
-  abline(h = i,lty=2,col=adjustcolor('cornflowerblue', abs(i)))
-}
-# abline(h = seq(-1,1,by=0.25),lty=2,col='grey80') # horiz lines
-# abline(h = c(-0.5,0.5),lty=2,col='grey60') # horiz lines
-# abline(h = c(0),lty=2,col='grey50') # horiz lines
-
-mtext(s,side = 2, line = 4.5, cex=cexitx,las=1,padj=-1)
-mtext(expression(rho[T-P]),side = 2, line = 4.5, cex=cexitx,las=1)
-
-axis(2, at=seq(-1,1,by=0.5), labels=F) #ticks
-#axis(2, at=0, labels=F, tck=-0.1) #biggerone at 0
-axis(2, at=seq(-0.75,0.75,by=0.5),las=1) #numbers
-
-points(posvect, modelscorrelations[s,], col =cols,
-       pch=pchs, cex=(abs(modelscorrelations[s,])+1.2), lwd=lwdi)
-
-points(extramodern,TP_modern[s,'W'], pch=0,cex=(abs(TP_modern[s,'W'])+1.2),lwd=lwdi)
-points(extramodern,TP_modern[s,'MAT'], pch=2,cex=(abs(TP_modern[s,'MAT'])+1.2),lwd=lwdi)
-
-  if (s =='MNT'){
-    points(posvect,extraTmamPjjaMNT,pch=1, col=cols,lwd=lwdi,cex=(abs(extraTmamPjjaMNT)+1.2))
+  ystep <- 0.24
+  pdf(paste0(basedrive,"/sirius/plots/plot_thesis/TP_filtered_correlations_expanded.pdf"), width = widthp, height = (widthp/razi))
+   #razi <- 1.414
+  #ystep<- 0.36
+  #pdf(paste0(basedrive,"/sirius/plots/plot_thesis/TP_filtered_correlations.pdf"), width = widthp, height = (widthp/razi))
+  # razi <- 1.1
+  #ystep<- 0.36
+  # pdf(paste0(basedrive,"/sirius/plots/plot_thesis/TP_filtered_correlations2.pdf"), width = widthp, height = (widthp/razi))
+   #razi <- 0.9
+  #ystep<- 0.36
+   #pdf(paste0(basedrive,"/sirius/plots/plot_thesis/TP_filtered_correlations3.pdf"), width = widthp, height = (widthp/razi))
+  par(mfrow=c(6,1),mar = c(0,0,0,0),cex.axis=cexi,cex.lab=cexi, oma = c(3.8,8.2,0,3))
+  
+  ylims <- c(-1,1)
+  xlims<- a*c(1,extramodern)
+  
+  plot(NULL,axes = FALSE,ylim=ylims,xlim=xlims) #xaxs = 'i',yaxs = 'i')
+  pos <- legend('bottomleft', legend = c(models[1:3],NA,models[4:7],'Modern training set WA-WAPLS','Modern training set MAT','Tmam-Pjja MNT'),
+         col= c(colmodels[1:3],NA,colmodels[4:7],'black','black',colmodels[3]),
+         pch = c(c(15,16,17,NA,3,4,7,9),0,2,1),
+         pt.cex=1.8,bty='n', ncol=3,cex=cexitx)
+  toadd <- c(pos$text$x[length(pos$text$x)],pos$text$y[length(pos$text$x)])
+  points(c(toadd[1]-1.5,toadd[1]-2.3),c(toadd[2],toadd[2]),cex=1.8,col=colmodels[1:2])
+  for (s in sites){
+  plot(NULL,xaxt='n',ylim=ylims,xlim=xlims,xlab = '',yaxt='n') #xaxs = 'i',yaxs = 'i')
+  abline(v = moddata,lty=1,col='grey')
+  abline(v = rec_sim_div,lty=2,col='grey85')
+  
+  #abline(h = c(0),lty=2,col='grey80') # horiz lines
+  for (i in seq(0,1,by=0.25)){
+  abline(h = i,lty=2,col=adjustcolor('coral3', (i)))
   }
-
-}
-
-
-lab <- c('0.1-1 ka','0.5-1 ka','1-10 ka','2-10 ka','3-10 ka','5-10 ka','7-10 ka','>10 ka')
-text(x = moddata-3,
-     y = par("usr")[3] - 0.2,
-     labels = lab,
-     xpd = NA,
-     ## Rotate the labels by 35 degrees.
-     srt = 0,
-     cex = 1.8)
-
-text(x = extramodern,
-     y = par("usr")[3] - 0.4,
-     labels = 'Modern\ntraning set',
-     xpd = NA,
-     ## Rotate the labels by 35 degrees.
-     srt = 0,
-     cex = 1.5)
-dev.off()
-
+  for (i in seq(-1,0,by=0.25)){
+    abline(h = i,lty=2,col=adjustcolor('cornflowerblue', abs(i)))
+  }
+  # abline(h = seq(-1,1,by=0.25),lty=2,col='grey80') # horiz lines
+  # abline(h = c(-0.5,0.5),lty=2,col='grey60') # horiz lines
+  # abline(h = c(0),lty=2,col='grey50') # horiz lines
+  
+  mtext(s,side = 2, line = 4.5, cex=cexitx,las=1,padj=-1)
+  mtext(expression(rho[T-P]),side = 2, line = 4.5, cex=cexitx,las=1)
+  
+  axis(2, at=seq(-1,1,by=0.5), labels=F) #ticks
+  #axis(2, at=0, labels=F, tck=-0.1) #biggerone at 0
+  axis(2, at=seq(-0.75,0.75,by=0.5),las=1) #numbers
+  
+  points(posvect, modelscorrelations[s,], col =cols,
+         pch=pchs, cex=(abs(modelscorrelations[s,])+1.2), lwd=lwdi)
+  
+  points(extramodern,TP_modern[s,'W'], pch=0,cex=(abs(TP_modern[s,'W'])+1.2),lwd=lwdi)
+  points(extramodern,TP_modern[s,'MAT'], pch=2,cex=(abs(TP_modern[s,'MAT'])+1.2),lwd=lwdi)
+  
+    if (s =='MNT'){
+      points(posvect,extraTmamPjjaMNT,pch=1, col=cols,lwd=lwdi,cex=(abs(extraTmamPjjaMNT)+1.2))
+      # points(extramodern,PjjaMNT_Modern[1], pch=0,cex=(abs(PjjaMNT_Modern[2])+1.2),lwd=lwdi)
+      # points(extramodern,PjjaMNT_Modern[1], pch=1,cex=(abs(PjjaMNT_Modern[2])+1.2),lwd=lwdi)
+      # points(extramodern,PjjaMNT_Modern[2], pch=2,cex=(abs(PjjaMNT_Modern[2])+1.2),lwd=lwdi)
+      # points(extramodern,PjjaMNT_Modern[2], pch=1,cex=(abs(PjjaMNT_Modern[2])+1.2),lwd=lwdi)
+      
+      
+    }
+  
+  }
+  
+  
+  lab <- c('0.1-1 ka','0.5-1 ka','1-10 ka','2-10 ka','3-10 ka','5-10 ka','7-10 ka','10-500 ka')
+  text(x = moddata-3,
+       y = par("usr")[3] - 0.2,
+       labels = lab,
+       xpd = NA,
+       ## Rotate the labels by 35 degrees.
+       srt = 0,
+       cex = 1.8)
+  
+  text(x = extramodern+1.5,
+       y = par("usr")[3] - ystep, # - 0.4
+       labels = 'Modern\ntraning set',
+       xpd = NA,
+       ## Rotate the labels by 35 degrees.
+       srt = 0,
+       cex = 1.5)
+  dev.off()
+  

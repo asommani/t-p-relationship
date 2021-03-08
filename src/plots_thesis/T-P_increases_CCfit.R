@@ -73,9 +73,9 @@ lines(xt,predict(lmeq),col=coleqev)
 text(0.7,-2.9,paste0("Eq. evap.: ",round(lmeq$coefficients[2],2)," %/C"),col=coleqev,cex=cex.tx)
 
 # Prec
-yp <- prc.anom(ps_global_sum)
+yp <- prc.anom(ps_global)
 xt <- ts_global-mean(ts_global)
-plot(xt,yp, main = 'Global Pann~Tann 1901-2019 (CRU)',xlab='Temperature change [°C]',ylab='Precipitation anomaly [%]',
+plot(xt,yp, main = 'Global Pann~Tann 1901-2019 (CRU)',xlab='Temperature change [°C]',ylab='Precipitation change [%]',
      cex.axis=cexi,cex.lab=cexi)
 lm <- lm(yp~ xt)
 fitcoef <- summary(lm)$coefficients
@@ -117,16 +117,50 @@ percents_per_one_year<- readRDS(file= paste0(basedrive, '/sirius/data/CRU/Hsensi
 
 wtmeanp1 <- weighted_global_mean(percents_per_one_year)
 percents_per_one_year_per_map <- percents_per_one_year
+largevals <- percents_per_one_year
+smallvals <- percents_per_one_year
+
 percents_per_one_year_per_map[abs(percents_per_one_year_per_map)>2e+01] <- NA
-# percents_per_one_year_per_map[percents_per_one_year>20 & !is.na(percents_per_one_year)] <- 2e+01
+
+largevals[largevals<2e+01] <- NA
+smallvals[smallvals>-2e+01] <- NA
+
+closcre <- terrain.colors(255)
+
+par(new=TRUE)
+plot_CRU_slices(largevals,title = '' # paste0("Hydrological sensitivity 1901-2019 CRU")
+                ,colNAs='gray95',colorbarlab='',colp = closcre[255],legend = F)
+
+plot_CRU_slices(smallvals,title = '' # paste0("Hydrological sensitivity 1901-2019 CRU")
+                ,colNAs='gray95',colorbarlab='', colp = closcre[1], legend = F)
+par(new=TRUE)
+plot_CRU_slices(percents_per_one_year_per_map,title = '' # paste0("Hydrological sensitivity 1901-2019 CRU")
+                ,colorbarlab='')
+
+
+newtry <-  percents_per_one_year
+newtry[which(!is.na(largevals), arr.ind = T)] <- 21
+newtry[which(!is.na(smallvals), arr.ind = T)] <- -21
+plot_CRU_slices(newtry,title = '',colorbarlab='') ### yeees :D 
+
+
+
+# maskbig <- (newtry>2e+01 & !is.na(newtry))
+# masksmall <- (newtry<-2e+01 & !is.na(newtry))
+# newtry[maskbig] <- 20
+# newtry[masksmall] <- -20
+# plot_CRU_slices(newtry,title = '' # paste0("Hydrological sensitivity 1901-2019 CRU")
+#                 ,colNAs='gray95',colorbarlab='')
+# # percents_per_one_year_per_map[percents_per_one_year>20 & !is.na(percents_per_one_year)] <- 2e+01
 # percents_per_one_year_per_map[percents_per_one_year<-2e+01 & !is.na(percents_per_one_year)] <- -2e+01
 
 widthp <- 7
 ratio <- 2
 pdf(paste0(basedrive,"/sirius/plots/plot_thesis/sensitivityfits/CRU_world_map_hydro_sens.pdf"), width = widthp, height = widthp/ratio)
 par(mfrow=c(1,1),mar=c(2.2,2.7,0.3,1.2))
-plot_CRU_slices(percents_per_one_year_per_map,title = '' # paste0("Hydrological sensitivity 1901-2019 CRU")
-                ,colNAs='gray95',colorbarlab='')
+#plot_CRU_slices(percents_per_one_year_per_map,title = '' # paste0("Hydrological sensitivity 1901-2019 CRU")
+ #               ,colNAs='gray95',colorbarlab='')
+plot_CRU_slices(newtry,title = '',colorbarlab='') ### yeees :D 
 text(x = 235, y = 0, labels =expression(frac('%','°C')), xpd = NA,srt = 0, cex = 1)
 dev.off()
   

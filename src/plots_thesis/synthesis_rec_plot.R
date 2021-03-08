@@ -181,7 +181,7 @@ points(x=(posvect-0.25),Panns['mean',], col=cols,cex=cexi)
 axis(2, padj=0.5)
 axis(4, padj=-0.2)
 
-mtext("Pann [°C]", side = 2, line = 1.9, adj=0.5, cex=cexitx)
+mtext("Pann [mm/yr]", side = 2, line = 1.9, adj=0.5, cex=cexitx)
 arrows(x0=(posvect-0.25), y0=Panns['mean',]-Panns['sd',],
        x1=(posvect-0.25), y1= Panns['mean',]+Panns['sd',],
        code=3, #above and below arrows heads

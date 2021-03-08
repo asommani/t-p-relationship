@@ -274,7 +274,7 @@ bottomar <- 0.5
 cexi <- 1.5
 cexanal <- 0.8
 shiftpercnt <- 0.2
-savesignle <- T
+savesignle <- F
 if(!savesignle){
   pdf(paste0(basedrive,"/sirius/plots/plot_thesis/reconstructions_all_together_MI_corr.pdf"), width = widthp, height = (widthp/razi))
 }
@@ -321,7 +321,10 @@ for (s in sites){
              length = 0.1 #length of arrows heads
              , col = 'maroon')
       points(xlims[1]*0.001-2, mean(cor,na.rm = T),cex=0.7,col = 'maroon2')
- 
+    if (m == 'MAT'){
+     legend(45, ylims[2]+0.1, legend= c('MI_corr','MI'), col = c('#d46311',
+       'deepskyblue4') , bty='n', lty=1, cex=1.3)
+    }
       
       }
       if (v == vartoplot[length(vartoplot)]){

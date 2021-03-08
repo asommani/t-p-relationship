@@ -293,7 +293,7 @@ cor(mdata$mc[,vars],mdata$mc[,vars])['Pjja','Tmam']
 cor(mdata$mc[,vars],mdata$mc[,vars],method='spearman')['Pjja','Tmam']
 #0.60
 
-abs_mods <- list()  # absurd model
+abs_mods <- list()  # absurd model  
 for (v in vars){
 abs_mods[['WA']][[v]] <- WA(sqrt(mdata$mp),mdata$mc[,v],mono=T)
 abs_mods[['WAPLS']][[v]] <- WAPLS(sqrt(mdata$mp),mdata$mc[,v])
@@ -303,6 +303,7 @@ abs_mods[['MAT']][[v]] <- MAT(mdata$mp,mdata$mc[,v],k=10)
 
 periods <- c('allts','1000-10000','10000-500000')
 matpreds<-list()
+
 abs_recs <- array(dim=c(3,6,length(ft),length(periods)),dimnames = list(models,c('MI_unc',vars),ft,periods))
 for (v in vars){
   if (v=='MI'){
@@ -318,7 +319,7 @@ for (v in vars){
   abs_recs['MAT',v,,'allts']<- matpreds[[v]]$fit[,2]
   }
 }  
-
+library(weights)
 mat_moderncors <- array(dim = c(length(varstoreconstr_list[[s]]),length(varstoreconstr_list[[s]])),dimnames = list(varstoreconstr_list[[s]],varstoreconstr_list[[s]]))
 for (v in varstoreconstr_list[[s]]){
   for (w in varstoreconstr_list[[s]]){
@@ -357,7 +358,7 @@ for (m in dimnames(abs_recs)[[1]]){
 for (v in dimnames(abs_recs)[[2]]){
 tszoo <- zoo(abs_recs[m,v,,1],order.by = time_core)
 abs_recs[m,v,,'1000-10000'] <- gaussbandpass(tszoo,1000,10000)$filt
-abs_recs[m,v,,'10000-500000'] <- gaussbandpass(tszoo,1000,10000)$filt
+abs_recs[m,v,,'10000-500000'] <- gaussbandpass(tszoo,10000,500000)$filt
 }
 }
 # library(palaeoSig)

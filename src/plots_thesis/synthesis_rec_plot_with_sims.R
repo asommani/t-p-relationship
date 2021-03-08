@@ -54,6 +54,14 @@ cor_arr <- array(dim = c(2,15),dimnames = list(c('mean','sd'),paste0(siteplos,'_
 Mis <- array(dim = c(2,15),dimnames = list(c('mean','sd'),paste0(siteplos,'_',mods)))
 Tanns <- array(dim = c(2,15),dimnames = list(c('mean','sd'),paste0(siteplos,'_',mods)))
 Panns <- array(dim = c(2,15),dimnames = list(c('mean','sd'),paste0(siteplos,'_',mods)))
+
+errPanns <- array(dim = c(2,15),dimnames = list(c('mean','sd'),paste0(siteplos,'_',mods)))
+errTanns <- array(dim = c(2,15),dimnames = list(c('mean','sd'),paste0(siteplos,'_',mods)))
+
+
+errPannsmore <- array(dim = c(2,15),dimnames = list(c('mean','sd'),paste0(siteplos,'_',mods)))
+errTannsmore <- array(dim = c(2,15),dimnames = list(c('mean','sd'),paste0(siteplos,'_',mods)))
+
 md_values <- array(dim = c(2,5,4),dimnames = list(c('mean','sd'),sites, c('MI','MI_diff','Tann','Pann')))
 for (s in sites){
   reconstructions_with_errors <- readRDS(file = paste0(basedrive,'/sirius/data/Processed_data/recons/',s,'_reconstructions_with_errors.rds'))
@@ -65,8 +73,30 @@ for (s in sites){
     Tanns['mean',paste0(s,'_',m)] <- mean(lfiltar[[s]][m,'Tann',,'>1000'])
     Tanns['sd',paste0(s,'_',m)] <- sd(lfiltar[[s]][m,'Tann',,'>1000'])
     
+    errTanns['mean',paste0(s,'_',m)]<- mean(lfiltar[[s]][m,'Tann',,'>1000'])
+    errTannsmore['mean',paste0(s,'_',m)]<- mean(lfiltar[[s]][m,'Tann',,'>1000'])
+    
+    if (m == 'MAT'){
+    errTanns['sd',paste0(s,'_',m)] <- mean(reconstructions_with_errors[[m]][['Tann']][['rec']]['pred',]-reconstructions_with_errors[[m]][['Tann']][['rec']]['lowval',])
+    errPanns['sd',paste0(s,'_',m)] <- mean(reconstructions_with_errors[[m]][['Pann']][['rec']]['pred',]-reconstructions_with_errors[[m]][['Pann']][['rec']]['lowval',])
+    } else {
+      errTanns['sd',paste0(s,'_',m)] <- mean(reconstructions_with_errors[[m]][['Tann']][['cv']][['l']]['RMSEP',])
+      errPanns['sd',paste0(s,'_',m)] <- mean(reconstructions_with_errors[[m]][['Pann']][['cv']][['l']]['RMSEP',])
+    }
+    if (m == 'MAT'){
+      errTannsmore['sd',paste0(s,'_',m)] <- mean(reconstructions_with_errors[[m]][['Tann']][['rec']]['pred',]-reconstructions_with_errors[[m]][['Tann']][['rec']]['lowval',])
+      errPannsmore['sd',paste0(s,'_',m)] <- mean(reconstructions_with_errors[[m]][['Pann']][['rec']]['pred',]-reconstructions_with_errors[[m]][['Pann']][['rec']]['lowval',])
+      
+    } else {
+      errTannsmore['sd',paste0(s,'_',m)] <- mean(reconstructions_with_errors[[m]][['Tann']][['cv']][['h']]['RMSEP',])
+      errPannsmore['sd',paste0(s,'_',m)] <- mean(reconstructions_with_errors[[m]][['Pann']][['cv']][['h']]['RMSEP',])
+    }
+    
     Panns['mean',paste0(s,'_',m)] <- mean(lfiltar[[s]][m,'Pann',,'>1000'])
     Panns['sd',paste0(s,'_',m)] <- sd(lfiltar[[s]][m,'Pann',,'>1000'])
+    
+    errPanns['mean',paste0(s,'_',m)]<- mean(lfiltar[[s]][m,'Pann',,'>1000'])
+    errPannsmore['mean',paste0(s,'_',m)]<- mean(lfiltar[[s]][m,'Pann',,'>1000'])
     
     Mis['mean',paste0(s,'_',m)] <- mean(lfiltar[[s]][m,'MI_unc',,'>1000'])
     Mis['sd',paste0(s,'_',m)] <- sd(lfiltar[[s]][m,'MI_unc',,'>1000'])
@@ -91,7 +121,7 @@ for (s in sites){
 ######################3
 widthp <- 9
 razi <- 1.414 #0.7
-pdf(paste0(basedrive,"/sirius/plots/plot_thesis/synthesis_recons_with_sims.pdf"), width = widthp, height = (widthp/razi))
+pdf(paste0(basedrive,"/sirius/plots/plot_thesis/synthesis_recons_with_sims_and_errors.pdf"), width = widthp, height = (widthp/razi))
 
 leftmar <- 0
 bottomar <- 0
@@ -104,7 +134,8 @@ pch.mod <- 1
 pch.sim <-4
 
 
-
+colerr <- adjustcolor('red3',0.3)
+colerrmore <- adjustcolor('gray65',0.9)
 
 
 test <- c(2,3,4,7,8,9,10,13)
@@ -139,13 +170,25 @@ plot(NULL,xaxt='n',ylim=ylims,xlim=xlims,xlab = '',yaxt='n')
 abline(v = moddata,lty=1,col='grey')
 abline(v = rec_sim_div,lty=2,col='grey85')
 
-abline( h= seq(ceiling(ylims)[1],ceiling(ylims)[2],by=1), col='grey90', lty=2)
-abline( h= seq(-10,25,by=5), col='grey80', lty=2)
+abline( h= seq(ceiling(ylims)[1],ceiling(ylims)[2],by=1), col='grey95', lty=2)
+abline( h= seq(-10,25,by=5), col='grey85', lty=2)
 
 axis(2, padj=0.5)
 axis(4, padj=-0.2)
 
 mtext("Tann [°C]", side = 2, line = 1.9, adj=0.5, cex=cexitx)
+arrows(x0=posvect[maskrec], y0=errTannsmore['mean',]-errTannsmore['sd',],
+       x1=posvect[maskrec], y1= errTannsmore['mean',]+errTannsmore['sd',],
+       code=3, #above and below arrows heads
+       angle=90, #angle of the arrows heads (default 30)
+       length = len.bar.arrows #length of arrows heads
+       , col = colerrmore)
+# arrows(x0=posvect[maskrec], y0=errTanns['mean',]-errTanns['sd',],
+#        x1=posvect[maskrec], y1= errTanns['mean',]+errTanns['sd',],
+#        code=3, #above and below arrows heads
+#        angle=0, #angle of the arrows heads (default 30)
+#        length = len.bar.arrows #length of arrows heads
+#        , col = colerr)
 points(x=posvect[maskrec],Tanns['mean',], col=cols,cex=cexi,pch=pch.rec)
 arrows(x0=posvect[maskrec], y0=Tanns['mean',]-Tanns['sd',],
        x1=posvect[maskrec], y1= Tanns['mean',]+Tanns['sd',],
@@ -153,6 +196,9 @@ arrows(x0=posvect[maskrec], y0=Tanns['mean',]-Tanns['sd',],
        angle=90, #angle of the arrows heads (default 30)
        length = len.bar.arrows #length of arrows heads
        , col = cols)
+
+
+
 points(posvect[maskmod],md_values['mean',,'Tann'],pch=pch.mod,cex=cexi)
 arrows(x0=posvect[maskmod], y0=md_values['mean',,'Tann']-md_values['sd',,'Tann'],
        x1=posvect[maskmod], y1= md_values['mean',,'Tann']+md_values['sd',,'Tann'],
@@ -175,8 +221,8 @@ ylims <- range(Panns['mean',]+Panns['sd',],Panns['mean',]-Panns['sd',],simPann['
                md_values['mean',,'Pann']+ md_values['sd',,'Pann'], md_values['mean',,'Pann']- md_values['sd',,'Pann'])
 plot(NULL, xaxt='n',ylim=ylims,xlim=xlims,xlab = '',yaxt='n')
 abline(v = moddata,lty=1,col='grey')
-abline( h= seq(0,2000,by=100), col='grey90', lty=2)
-abline( h= seq(0,2000,by=500), col='grey80', lty=2)
+abline( h= seq(0,2000,by=100), col='grey95', lty=2)
+abline( h= seq(0,2000,by=500), col='grey85', lty=2)
 abline(v = rec_sim_div,lty=2,col='grey85')
 
 
@@ -184,8 +230,25 @@ legend('topleft', legend=c( paste(c('WA','WAPLS','MAT'),'rec.'),paste(names(lcli
        cex = 1, bty='n',bg='white',pt.cex=cexi)
 axis(2, padj=0.5)
 axis(4, padj=-0.2)
+
+
+arrows(x0=posvect[maskrec], y0=errPannsmore['mean',]-errPannsmore['sd',],
+       x1=posvect[maskrec], y1= errPannsmore['mean',]+errPannsmore['sd',],
+       code=3, #above and below arrows heads
+       angle=90, #angle of the arrows heads (default 30)
+       length = len.bar.arrows #length of arrows heads
+       , col = colerrmore)
+
+# arrows(x0=posvect[maskrec], y0=errPanns['mean',]-errPanns['sd',],
+#        x1=posvect[maskrec], y1= errPanns['mean',]+errPanns['sd',],
+#        code=3, #above and below arrows heads
+#        angle=0, #angle of the arrows heads (default 30)
+#        length = len.bar.arrows #length of arrows heads
+#        , col = colerr)
+
+
 points(x=posvect[maskrec],Panns['mean',], col=cols,cex=cexi,pch=pch.rec)
-mtext("Pann [°C]", side = 2, line = 1.9, adj=0.5, cex=cexitx)
+mtext("Pann [mm/yr]", side = 2, line = 1.9, adj=0.5, cex=cexitx)
 arrows(x0=posvect[maskrec], y0=Panns['mean',]-Panns['sd',],
        x1=posvect[maskrec], y1= Panns['mean',]+Panns['sd',],
        code=3, #above and below arrows heads
@@ -210,5 +273,6 @@ arrows(x0=posvect[masksim], y0=simPann['mean',]-simPann['sd',],
 axis(1, outer = T, padj = -0.3, line = -bottomar, labels = sites, at= posbottomtxt,tick=F, cex.axis=cex.bottom.tx)
 
 dev.off()
+
 
 

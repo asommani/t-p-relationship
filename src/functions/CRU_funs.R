@@ -32,13 +32,16 @@ weighted_global_sd <- function(lonlatmatrix, wi= rep(cos(lat*pi/180), each=lengt
 
 plot_CRU_slices <- function(CRUslice, title ="",colorbarlab = "",
                             colp=rev(terrain.colors(255)), 
-                            moveticks = NA, colNAs='transparent'){
+                            moveticks = NA, colNAs='transparent', legend= NULL){
   r <- raster(t(CRUslice), xmn=min(lon), xmx=max(lon), ymn=min(lat), ymx=max(lat), crs=CRS("+proj=longlat +ellps=WGS84 +datum=WGS84 +no_defs+ towgs84=0,0,0"))
   r <- flip(r, direction='y')
+  
+  if (is.null(legend)){
+    legge=T} else {legge=legend}
   #png(paste0(plotdrive_temp,"/PET.png"), width = 654, height =505)
   if (is.na(moveticks)){
-    plot(r, main=title, col=colp, colNA=colNAs)
-  } else {plot(r, main=title, col=colp, colNA=colNAs, breaks=moveticks)} #, xlab= 'Longitude', ylab = 'Latitude') #it's raster plot!
+    plot(r, main=title, col=colp, colNA=colNAs, legend=legge)
+  } else {plot(r, main=title, col=colp, colNA=colNAs, breaks=moveticks,legend=legge)} #, xlab= 'Longitude', ylab = 'Latitude') #it's raster plot!
   #rotation = 0
   rotation = 0
   text(x = 210, y = 60, labels = colorbarlab, xpd = NA,srt = rotation, cex = 1)

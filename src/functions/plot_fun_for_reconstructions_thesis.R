@@ -697,12 +697,4 @@ get_real_h_dist <- function(s,v, foss.poll,foss.meta,modern.clim.db,modern.poll.
   return(vmranges)
 }
 
-summary(allsites_quantandmedian_per_dist$SHL$`3500`$medians)
-summary(allsites_quantandmedian_per_dist$MNT$`3000`$medians)
-summary(allsites_quantandmedian_per_dist$TUL$`2000`$medians)
-summary(allsites_quantandmedian_per_dist$TUL$`2500`$medians)
-summary(allsites_quantandmedian_per_dist$FAR$`3500`$medians)
-summary(allsites_quantandmedian_per_dist$FAR$`4500`$medians)
-summary(allsites_quantandmedian_per_dist$LIT$`3500`$medians)
-summary(allsites_quantandmedian_per_dist$LIT$`4500`$medians)
 
