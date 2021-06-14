@@ -62,6 +62,7 @@ Cru_sites_sensitivities[s,'Eq.ev','error'] <- round(summary(lmeq)$coefficients[2
 }
 
 
+
 #### test with inclined lines
 
 colclimods <- c("#CC79A7", "#009E73",'blue2',"#D55E00" )
@@ -119,6 +120,7 @@ rec_sim_div <- rep(2.75,xndata)+ c(0:(xndata-1))*(test[length(test)]+1)
 
 
 posvect <- a*(rep((test[length(test)]+1)*(c(1:xndata)-1),each= length(test))+ rep(test,xndata))
+
 # divisions
 
 length(posvect)
@@ -150,9 +152,9 @@ cols <- rep(colmodels,length(filters_toplot))
 col_CRU <- 'black'
 colCC <- 'red'
 coleqev <- 'forestgreen'
-widthp <- 7
-prop <- 1.3
-
+widthp <- 8
+prop <- 1.414
+yleg <- 22
 # modelssensitiv['TUL','WA_>10000',,] <-NA
 # modelssensitiv['LIT','WA_>10000',,] <-NA
 # 
@@ -164,12 +166,11 @@ prop <- 1.3
 # modelssensitiv[,'MIS_>5000',,] <-NA
 # modelssensitiv[,'MIS_>2000',,] <-NA
 
-widthp <- 7
  #prop <- 1.3
  #pdf(paste0(basedrive,"/sirius/plots/plot_thesis/synthesis_hydrological_sens.pdf"), width = widthp, height = (widthp*prop))
- prop <- 1
- yleg<-17
-  pdf(paste0(basedrive,"/sirius/plots/plot_thesis/synthesis_hydrological_sens2.pdf"), width = widthp, height = (widthp*prop))
+ #prop <- 1
+ #yleg<-17
+  pdf(paste0(basedrive,"/sirius/plots/plot_thesis/synthesis_hydrological_senspres.pdf"), width = widthp, height = (widthp/prop))
 
 par(mfrow=c(6,1),mar = c(0,0,0,0),cex.axis=cexi,cex.lab=cexi, oma = c(5,7,0,2))
 
@@ -272,7 +273,7 @@ plot(NULL,xaxt='n',ylim=ylims[,s],xlim=xlims,xlab = '',yaxt='n') #xaxs = 'i',yax
 
 lab <- c('unfilt.','>0.1ka','>0.5ka','>1ka','>2ka','>5ka','>10ka')
 text(x = moddata-3,
-     y = par("usr")[3] - 3,
+     y = par("usr")[3] - 4,
      labels = lab,
      xpd = NA,
      ## Rotate the labels by 35 degrees.
@@ -280,7 +281,7 @@ text(x = moddata-3,
      cex = cex.bottom.tx)
 
 text(x = extramodern,
-     y = par("usr")[3] - 6,
+     y = par("usr")[3] - 9,
      labels = 'CRU \n 1901-2019',
      xpd = NA,
      ## Rotate the labels by 35 degrees.

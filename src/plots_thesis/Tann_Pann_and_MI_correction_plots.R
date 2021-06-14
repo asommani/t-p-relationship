@@ -97,6 +97,9 @@ if(saveplot){
 }
 }
 
+
+
+
 #### MI plots
 par(mfrow=c(3,2),mar = c(bottomar,leftmar,0,0),cex.axis=cexi, oma = c(3,0,0.1,3.3))
 v<-'MI'
@@ -121,3 +124,56 @@ plot_recons_with_error(s=s,v=v,m=m, text=v, #Qanalogue = anal_qualities_in_the_s
                        reconstructions_with_errors = MI_corrections[[s]], foss.meta = foss.meta,
                        shifttext=1, xlims = c(73500,14700), ylims = ylims, is.correction = T,add = T)
 }
+
+
+
+s<-'SHL'
+v<-'MI'
+m<-'WAPLS'
+reconstructions_with_errors <- readRDS(file = paste0(basedrive,'/sirius/data/Processed_data/recons/',s,'_reconstructions_with_errors.rds'))
+
+areacol <- 'lightskyblue3'; meancol <- '#526d7d';ylabel <- paste0('[mm]')
+areacol <-  'deepskyblue1'; meancol <- 'deepskyblue4'
+ylabel <- ''
+addrmseerror<-T
+ft <- as.numeric(colnames(reconstructions_with_errors[[m]][[v]][['rec']]))
+
+modernvalue_at_site <- foss.meta[[s]]$modern.clim.var.at.fossil.site[v,]
+m.low <- modernvalue_at_site[1] - modernvalue_at_site[2]
+m.high <- modernvalue_at_site[1] + modernvalue_at_site[2]
+
+toplot <- reconstructions_with_errors[[m]][[v]][['rec']]
+
+  rmsehigh <-  toplot['pred',] + mean(reconstructions_with_errors[[m]][[v]][['cv']][['l']]['RMSEP',])
+  rmselow <-  toplot['pred',] - mean(reconstructions_with_errors[[m]][[v]][['cv']][['l']]['RMSEP',])
+ylims <- c(min(min(toplot),m.low, rmselow),max(max(toplot),m.high,rmsehigh))
+
+
+plotdata <- add_NA_per_ISR(x=ft, y = reconstructions_with_errors[[m]][[v]][['rec']]['pred',], ISR_threshold = 800)
+
+pdf('example_graph.pdf', width = 6, height =3, bg='transparent')
+
+par(mfrow=c(1,1),mar = c(0.5,0.5,0,0),cex.axis=2)
+
+plot(0,type='l', xlim=xlims*0.001, ylim=ylims,col=meancol, xlab ='',ylab='', xaxt='n', yaxt = 'n')
+grid(col=adjustcolor('lightgray',0.5))
+if (m %in% c('WA','WAPLS')){
+  if (addrmseerror){
+    polygon(c(ft*0.001, rev(ft*0.001)), c(rmsehigh, rev(rmselow)),
+            col = adjustcolor( areacol,0.3), border=NA)
+  }
+  polygon(c(ft*0.001, rev(ft*0.001)), c(toplot['highval',], rev(toplot['lowval',])),
+          col = adjustcolor(areacol,0.6), border=NA) 
+} else {
+  if (addrmseerror){
+    polygon(c(ft*0.001, rev(ft*0.001)), c(toplot['highval',], rev(toplot['lowval',])),
+            col = adjustcolor(areacol,0.3), border=NA) 
+  }
+}
+
+lines(plotdata$x*0.001,plotdata$y ,'l', xlim=xlims*0.001, ylim=ylims,col=meancol, xlab ='',ylab='', xaxt='n', yaxt = 'n')
+
+#axis(1,labels = F)
+#axis(2,labels = F)
+
+dev.off()

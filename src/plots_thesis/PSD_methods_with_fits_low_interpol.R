@@ -967,3 +967,14 @@ saveRDS(steep_err_arr, file=paste0(basedrive,'/sirius/data/Processed_data/Analys
 
 steep_err_arr_all_ts_recs[1,1,1,1]
 steep_err_arr[1,1,1,1]
+
+
+
+
+
+
+
+
+
+
+

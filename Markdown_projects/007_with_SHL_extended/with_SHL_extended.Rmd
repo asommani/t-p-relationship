@@ -102,9 +102,9 @@ source(file= paste0(projectdir,"/src/mapofsites.R"))
 ```
 ### AP timeseries
 ```{r, fig.width=5, fig.height=10}
-#pdf(paste0(plotsdir,"/APtimeseries.pdf"),bg= "transparent", width = 5, height = 10)
+pdf(paste0(plotsdir,"/APtimeseriesmis24.pdf"),bg= "transparent", width = 5, height = 10)
 source(file= paste0(projectdir,"/src/APtimeseries.R"))
-#dev.off()
+dev.off()
 ```
 
 ### curiosity regarding the similarities between sited (Mo' has done it)
