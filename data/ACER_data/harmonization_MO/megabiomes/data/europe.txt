@@ -1,0 +1,20 @@
+@article{FLETCHER20102839,
+title = "Millennial-scale variability during the last glacial in vegetation records from Europe",
+journal = "Quaternary Science Reviews",
+volume = "29",
+number = "21",
+pages = "2839 - 2864",
+year = "2010",
+note = "Vegetation Response to Millennial-scale Variability during the Last Glacial",
+issn = "0277-3791",
+doi = "https://doi.org/10.1016/j.quascirev.2009.11.015",
+url = "http://www.sciencedirect.com/science/article/pii/S0277379109003886",
+author = "William J. Fletcher and Maria Fernanda Sánchez Goñi and Judy R.M. Allen and Rachid Cheddadi and Nathalie Combourieu-Nebout and Brian Huntley and Ian Lawson and Laurent Londeix and Donatella Magri and Vasiliki Margari and Ulrich C. Müller and Filipa Naughton and Elena Novenko and Katy Roucoux and P.C. Tzedakis"
+}
+megabiome	char_taxa
+Warm-temperate forest	Quercus evergreen type, Quercus suber type, Buxus, Olea, Hedera, Pistacia, Phillyrea, Cistus, Coriaria myrtifolia, Myrtus, Cannabaceae, Castanea, Celtis, Fraxinus ornus, Juglans, Ostrya, Platanus, Pterocarya, Rhamnaceae, Tamarix, Vitis, Lonicera, Daphne, Ilex, Rhus, Ceratonia, Jasminum, Ligustrum, Syringa, Zelkova, Ziziphus
+Temperate forest	Quercus deciduous type, Alnus, Acer, Corylus, Fagus, Carpinus, Fraxinus, Ulmus, Tilia, Viscum, Salix, Viburnum, Sambucus, Cornus, Euonymus, Frangula, Myrica, Prunus, Sorbus, Taxus, Cedrus
+Boreal forest	Picea, Abies, Larix, Betula, Populus
+Eurythermic conifers	Pinus*(Excluded from pollen sum in marine records.), Juniperus
+Grassland and dry shrubland	Ericaceae, Calluna, Hippophae, Ulex, Poaceae, Cyperaceae, other NAP
+Xerophytic steppe	Artemisia, Chenopodiaceae, Ephedra

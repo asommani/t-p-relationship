@@ -41,7 +41,7 @@ for (s in sites){ print(s)
 
 ### h distances...
 #######
-# do in loop fo all of the sites (when they would be ready!!!)
+# do in loop of all of the sites 
 #### evaluate distances
 if (file.exists(paste0(basedrive,'/sirius/data/Processed_data/recons/realhs.Rdata'))){
 load(file=paste0(basedrive,'/sirius/data/Processed_data/recons/realhs.Rdata'))

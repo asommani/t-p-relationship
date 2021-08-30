@@ -1,0 +1,19 @@
+@article{HESSLER20102882,
+title = "Millennial-scale changes in vegetation records from tropical Africa and South America during the last glacial",
+journal = "Quaternary Science Reviews",
+volume = "29",
+number = "21",
+pages = "2882 - 2899",
+year = "2010",
+note = "Vegetation Response to Millennial-scale Variability during the Last Glacial",
+issn = "0277-3791",
+doi = "https://doi.org/10.1016/j.quascirev.2009.11.029",
+url = "http://www.sciencedirect.com/science/article/pii/S0277379109004028",
+author = "Ines Hessler and Lydie Dupont and Raymonde Bonnefille and Hermann Behling and Catalina González and Karin F. Helmens and Henry Hooghiemstra and Judicael Lebamba and Marie-Pierre Ledru and Anne-Marie Lézine and Jean Maley and Fabienne Marret and Annie Vincens"
+}
+megabiome	char_taxa
+Temperate mountain Forest	Podocarpus, Olea capensis, Myrica, Ploylepis-Acaena, Quercus
+Warm-temperate Forest	Olea capensis
+Tropical forest	Brachystegia, Uapaca-type kirkiana, Isoberlinia, Mallotus
+Savannah and xerophytic shrubland	Poaceae, Tribulus, Chenopodiaceae
+Grassland and dry shrubland	Poaceae, Ericaceae

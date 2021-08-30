@@ -1,0 +1,20 @@
+@article{JIMENEZMORENO20102865,
+title = "Millennial-scale variability during the last glacial in vegetation records from North America",
+journal = "Quaternary Science Reviews",
+volume = "29",
+number = "21",
+pages = "2865 - 2881",
+year = "2010",
+note = "Vegetation Response to Millennial-scale Variability during the Last Glacial",
+issn = "0277-3791",
+doi = "https://doi.org/10.1016/j.quascirev.2009.12.013",
+url = "http://www.sciencedirect.com/science/article/pii/S0277379109004326",
+author = "Gonzalo Jiménez-Moreno and R. Scott Anderson and Stéphanie Desprat and Laurie D. Grigg and Eric C. Grimm and Linda E. Heusser and Bonnie F. Jacobs and Constancia López-Martínez and Cathy L. Whitlock and Debra A. Willard"
+}
+megabiome	char_taxa
+Tundra	Artemisia, Poaceae, Cyperaceae, Geum, Polygonum bistortoides, Betula, Salix, Saxifragaceae
+Boreal Forest	Picea, Abies, Betula, Tsuga mertensiana, Alnus, Populus, Salix
+Temperate Forest	Pinus, Pseudotsuga, Tsuga heterophylla/canadensis, Sequoia, Picea, Abies, Populus, Carya, Acer, Quercus, Fagus, Castanea, Cupressaceae, Ulmus, Fraxinus, Ostrya/Carpinus, Betula, Alnus
+Warm-temperate Forest	Quercus, Prosopis, Juniperus-type, Pinus edulis, Liquidambar, Myrica, Taxodium
+Southeastern Pine Forest	Pinus
+Grassland and Dry Shrubland	Poaceae, Artemisia, Amaranthaceae, Asteraceae, Ephedra, Sarcobatus, Ambrosia, Quercus, Carya floridana, Ceratiola, Rhamnaceae

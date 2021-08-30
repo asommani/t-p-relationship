@@ -1,0 +1,17 @@
+@article{TAKAHARA20102900,
+title = "Millennial-scale variability in vegetation records from the East Asian Islands: Taiwan, Japan and Sakhalin",
+journal = "Quaternary Science Reviews",
+volume = "29",
+number = "21",
+pages = "2900 - 2917",
+year = "2010",
+note = "Vegetation Response to Millennial-scale Variability during the Last Glacial",
+issn = "0277-3791",
+doi = "https://doi.org/10.1016/j.quascirev.2009.11.026",
+url = "http://www.sciencedirect.com/science/article/pii/S0277379109003990",
+author = "Hikaru Takahara and Yaeko Igarashi and Ryoma Hayashi and Fujio Kumon and Ping-Mei Liew and Masanobu Yamamoto and Sayuri Kawai and Tadamichi Oba and Tomohisa Irino"
+}
+megabiome	char_taxa
+Temperate Forest	Acer, Araliaceae, Castanea, Fraxinus, Ostrya/Carpinus, Phellodendron, Pterocarya/Juglans, Quercus subg. Lepidobalanus, Sorbus, Tilia, Ulmus, Abies, Tsuga
+Boreal Forest	Picea and Pinus, Larix
+Grassland and dry shrubland	Apiaceae, Artemisia, Asteraceae subf. Asteroideae, Brassicaceae, Caryophyllaceae, Chenopodiaceae/Amaranthaceae, Geranium, Impatiens, Lamiaceae, Leguminosae, Poaceae(Gramineae), Polemonium, Polygonum, Ranunculus, Sanguisorba, Thalictrum, Valerianaceae

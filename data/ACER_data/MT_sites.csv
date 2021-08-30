@@ -1,0 +1,6 @@
+;site_id;site_name;lat;long;elev;site_type;min_age;max_age;ISR;count_type;dated_samples;no_unique_taxa;basin_size;catch_size
+1;SHL;Sihailongwan;42.286;126.6;797;TERR;184;89314;69;PCNT;1293;82;SMAL;SMAL
+2;37;Lago Grande di Monticchio;40.931;15.605;656;TERR;10034;100417;167;COUN;542;164;MEDI;SMAL
+3;24;Lake Tulane;27.58;-81.50;36;TERR;871;60731;221;COUN;271;191;MEDI;MEDI
+5;27;Little Lake;44.16;-123.58;217;TERR;14144;42677;219;COUN;130;65;SMAL;SMAL
+4;7;Fargher Lake;45.88;-122.58;200;TERR;18477;58290;306;COUN;130;59;SMAL;MEDI

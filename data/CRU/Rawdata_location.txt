@@ -1,2 +1,14 @@
 raw monthly CRY TS v4.04 data in: 
 /obs/present_obs/CRU
+
+Here: annual means; *: inferred by me from given means
+
+cld, clouds
+es*, saturation vapor pressure
+Hsensititvity*, hydrological sensitivity
+MI*, moisture index (dP%/dT)
+PET, potential evapotranspiration
+PRE, precipiation
+RH, relative humidity
+tmp, temperature
+vap, vapore pressure
