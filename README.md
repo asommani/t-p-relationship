@@ -1,6 +1,6 @@
-# Temperature to precipitation reletionship from pollen records and climate simulations during the last Glacial. 
+# Temperature-precipitation relationship from pollen-based climate reconstructions and simulations during the Last Glacial. 
 
-This repository contains code, plots, and data output produced during my master thesis research work. The pdf of the master thesis can be found here "Temperature-precipitation relationship frompollen-based climate reconstructions andsimulations during the Last Glacial" https://heibox.uni-heidelberg.de/f/28b342b6a1464c8e8514/.
+This repository contains code, plots, and data output produced during my master thesis research work. The pdf of the master thesis can be found here "Temperature-precipitation relationship from pollen-based climate reconstructions and simulations during the Last Glacial" https://heibox.uni-heidelberg.de/f/28b342b6a1464c8e8514/.
 
 The project directory is organized as following:
 
