@@ -1,6 +1,6 @@
 # Temperature-precipitation relationship from pollen-based climate reconstructions and simulations during the Last Glacial. 
 
-This repository contains code, plots, and data output produced during my master thesis research work. The pdf of the master thesis can be found here "Temperature-precipitation relationship from pollen-based climate reconstructions and simulations during the Last Glacial" https://heibox.uni-heidelberg.de/f/28b342b6a1464c8e8514/.
+This repository contains code, plots, and data output produced during my master thesis research work with title "Temperature-precipitation relationship from pollen-based climate reconstructions and simulations during the Last Glacial". The pdf of the master thesis can be found here  https://heibox.uni-heidelberg.de/f/28b342b6a1464c8e8514/.
 
 The project directory is organized as following:
 
@@ -13,3 +13,6 @@ The project directory is organized as following:
 **temp** has temporary material (e.g. checks or hacks).
 
 **code_projects** and **Markdown_projects** contain subproject, carried out for curiosity, data processing or conferences. 
+
+The following pubblication is based on this work:
+Sommani, A., Weitzel, N., and Rehfeld, K.: Northern Hemisphere temperature to precipitation relationships during the last Glacial from pollen records and climate simulations, EGU 2020, Display: view, doi:10.5194/egusphere-egu2020-7293.
