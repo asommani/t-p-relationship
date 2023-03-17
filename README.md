@@ -15,4 +15,4 @@ The project directory is organized as following:
 **code_projects** and **Markdown_projects** contain subproject, carried out for curiosity, data processing or conferences. 
 
 The following pubblication is based on this work:
-Sommani, A., Weitzel, N., and Rehfeld, K.: Northern Hemisphere temperature to precipitation relationships during the last Glacial from pollen records and climate simulations, EGU 2020, Display: view, doi:10.5194/egusphere-egu2020-7293.
+Sommani, A., Weitzel, N., and Rehfeld, K.: Northern Hemisphere temperature to precipitation relationships during the last Glacial from pollen records and climate simulations, EGU 2020, https://doi.org/10.5194/egusphere-egu2020-7293.
